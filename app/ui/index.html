@@ -354,10 +354,13 @@ input.ipt::placeholder{color:var(--faint)}
         <div class="row"><span>CapCut 草稿資料夾</span><div style="display:flex;gap:8px;width:520px"><input class="ipt" id="setDraft" readonly><button class="btn w sm" onclick="app.pickSetting('draft_folder')">變更</button></div></div>
         <div class="row"><span>成品資料夾（CapCut 匯出位置）</span><div style="display:flex;gap:8px;width:520px"><input class="ipt" id="setExport" readonly placeholder="尚未設定"><button class="btn w sm" onclick="app.pickSetting('export_folder')">變更</button></div></div>
         <div class="row"><span>音樂庫資料夾</span><div style="display:flex;gap:8px;width:520px"><input class="ipt" id="setMusic" readonly placeholder="尚未設定"><button class="btn w sm" onclick="app.pickSetting('music_folder')">變更</button></div></div>
-        <div class="row"><span>待製作清單網址（備援）</span><div style="display:flex;gap:8px;width:520px"><input class="ipt" id="setTodo" placeholder="沒填工具密碼時才會用的上架排程表網址" onchange="app.saveTodoUrl(this.value)"></div></div>
+        <div class="row"><span>待製作清單網址（備援）</span><div style="display:flex;gap:8px;width:520px"><input class="ipt" id="setTodo" placeholder="沒登入時才會用的上架排程表網址" onchange="app.saveTodoUrl(this.value)"></div></div>
       </div>
       <div class="card" style="padding:16px;display:flex;flex-direction:column;gap:12px">
-        <div class="row"><span>工具密碼（同官網批次中心）</span><div style="display:flex;gap:8px;width:520px"><input class="ipt" id="setPw" type="password" placeholder="輸入後才能上傳 YouTube／放到商品頁" onchange="app.savePw(this.value)"><button class="btn w sm" onclick="app.cloudCheck()">測試</button></div></div>
+        <div class="row"><span>帳號</span><div style="width:520px">
+          <div id="authOut" style="display:flex;gap:8px"><input class="ipt" id="authEmail" type="email" placeholder="信箱" style="flex:1"><input class="ipt" id="authPw" type="password" placeholder="密碼" style="width:160px" onkeydown="if(event.key==='Enter')app.authLogin()"><button class="btn k sm" onclick="app.authLogin()">登入</button></div>
+          <div id="authIn" style="display:none;align-items:center;gap:8px"><span id="authWho" style="flex:1"></span><button class="btn w sm" onclick="app.cloudCheck()">測試</button><button class="btn w sm" onclick="app.authLogout()">登出</button></div>
+        </div></div>
         <div class="row"><span>LINE 通知</span><div style="display:flex;gap:8px;width:520px;align-items:center"><span id="lineState" style="flex:1;color:var(--mute)">—</span><button class="btn w sm" onclick="app.lineSetup()">設定</button><button class="btn w sm" onclick="app.lineTest()">傳測試</button></div></div>
         <div class="row"><span>YouTube 頻道</span><div style="display:flex;gap:8px;width:520px;align-items:center"><span id="ytState" style="flex:1;color:var(--mute)">—</span><button class="btn w sm" onclick="app.ytSetup()">設定／授權</button></div></div>
       </div>
@@ -403,7 +406,7 @@ const app = {
   async init() {
     this.state = await this.call('get_state') || {settings:{},models:[],music:{tracks:[]},history:[],beauty:[]};
     this.applyTheme(this.state.settings.theme||document.documentElement.dataset.theme||'light');
-    if(this.state.settings.tool_password) this.cloudCheck();
+    if(this.state.auth&&this.state.auth.logged_in) this.cloudCheck();
     setTimeout(()=>this.checkUpdate(false), 4000);
     setTimeout(()=>this.reloadBg(), 1500);
     this.renderSettings(); this.renderMusicSel(); this.renderMusic(); this.renderModels(); this.renderHistory();
@@ -1023,8 +1026,12 @@ const app = {
   toggleOpt(k,el){ const v=!el.classList.contains('on'); el.classList.toggle('on',v); this.setOpt(k,v); },
   renderSettings(){ const s=this.state.settings; $('#optMax').value=s.max_total; $('#optMid1').value=(s.mid_closeup||[1.5,2])[0]; $('#optMid2').value=(s.mid_closeup||[1.5,2])[1];
     $('#optCenter').classList.toggle('on',!!s.person_center); $('#optStab').classList.toggle('on',!!s.stabilize); $('#optBeauty').classList.toggle('on',!!s.beauty);
-    $('#setDraft').value=s.draft_folder||''; $('#setExport').value=s.export_folder||''; $('#setMusic').value=s.music_folder||''; $('#setTodo').value=s.todo_url||''; $('#setPw').value=s.tool_password||''; },
-  async savePw(v){ v=(v||'').trim(); this.state.settings.tool_password=v; await this.call('save_settings',{tool_password:v}); this.cloudCheck(); },
+    $('#setDraft').value=s.draft_folder||''; $('#setExport').value=s.export_folder||''; $('#setMusic').value=s.music_folder||''; $('#setTodo').value=s.todo_url||''; this.renderAuth(); },
+  renderAuth(){ const a=this.state.auth||{}; $('#authOut').style.display=a.logged_in?'none':'flex'; $('#authIn').style.display=a.logged_in?'flex':'none'; $('#authWho').textContent=a.logged_in?`已登入：${a.email||''}`:''; },
+  async authLogin(){ const em=$('#authEmail').value.trim(), pw=$('#authPw').value; if(!em||!pw){ this.toast('請填信箱和密碼',true); return; }
+    const r=await this.call('auth_login',em,pw); if(!r||!r.ok){ this.toast(r?r.error:'登入失敗',true); return; }
+    $('#authPw').value=''; this.state.auth={logged_in:true,email:em}; this.renderAuth(); this.toast(`已登入 ${r.user&&r.user.name?r.user.name:em}`); this.cloudCheck(); this.todo=null; },
+  async authLogout(){ await this.call('auth_logout'); this.state.auth={logged_in:false,email:''}; this.renderAuth(); $('#ytState').textContent='—'; },
   async cloudCheck(){ const el=$('#ytState'); el.textContent='檢查中…'; const r=await this.call('cloud_ping'); this.cloud=r;
     if(!r||!r.ok){ el.textContent=r?r.error:'無法連線'; return; }
     if(r.todo_url && !this.state.settings.todo_url){ this.state.settings.todo_url=r.todo_url; this.call('save_settings',{todo_url:r.todo_url}); $('#setTodo').value=r.todo_url; }
@@ -1048,7 +1055,7 @@ const app = {
     $('#modal').classList.remove('show'); await this.call('open_url', r.authUrl); this.toast('已開啟瀏覽器，授權完成後回來按「測試」');
   },
   async saveTodoUrl(v){ v=(v||'').trim(); this.state.settings.todo_url=v; await this.call('save_settings',{todo_url:v}); this.todo=null; this.toast('已儲存');
-    if(this.state.settings.tool_password){ const r=await this.call('cloud_setup','','',null,v); if(r&&r.ok) this.toast('已儲存，並同步給所有同事'); } },
+    if(this.state.auth&&this.state.auth.logged_in){ const r=await this.call('cloud_setup','','',null,v); if(r&&r.ok) this.toast('已儲存，並同步給所有同事'); } },
   async pickSetting(k){ const p=await this.call('choose_folder'); if(!p) return; this.state.settings[k]=p; await this.call('save_settings',{[k]:p}); this.renderSettings(); if(k==='music_folder'){ this.state.music=await this.call('music_set_folder',p); this.renderMusic(); this.renderMusicSel(); } },
 
   /* ---------- generate ---------- */

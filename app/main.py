@@ -159,7 +159,6 @@ DEFAULT_SETTINGS = {
     "theme": "light",
     "bg_root": "",
     "cloud_url": "https://asia-east1-vvdouble-shopline.cloudfunctions.net/reels",
-    "tool_password": "",
 }
 SITE_URL = "https://www.vvdouble.com"
 TODO_CACHE = os.path.join(DATA_DIR, "todo_cache.json")
@@ -288,6 +287,111 @@ def _probe_info(path):
     except Exception:
         mbps = 0.0
     return dur, fps, mbps
+
+
+# ---------- 每人一組帳號（Firebase Authentication）----------
+# 登入後把 refresh token 存在本機（Windows 用 DPAPI 加密，只有這台電腦這個使用者解得開），之後自動換短效 id token 呼叫雲端
+AUTH_FILE = os.path.join(DATA_DIR, "auth.bin")
+FIREBASE_INIT_URL = "https://vvdouble-shopline.web.app/__/firebase/init.json"      # 公開的 web 設定（apiKey 設計上就是公開的）
+_fb_cfg = {}
+_auth = {"refresh": "", "email": "", "id_token": "", "exp": 0}
+
+
+def _dpapi(data: bytes, protect: bool) -> bytes:
+    if sys.platform != "win32":
+        return data
+    import ctypes
+    from ctypes import wintypes
+
+    class BLOB(ctypes.Structure):
+        _fields_ = [("cbData", wintypes.DWORD), ("pbData", ctypes.POINTER(ctypes.c_char))]
+    buf = ctypes.create_string_buffer(data, len(data))
+    inp = BLOB(len(data), ctypes.cast(buf, ctypes.POINTER(ctypes.c_char)))
+    out = BLOB()
+    fn = ctypes.windll.crypt32.CryptProtectData if protect else ctypes.windll.crypt32.CryptUnprotectData
+    if not fn(ctypes.byref(inp), None, None, None, None, 0, ctypes.byref(out)):
+        raise OSError("DPAPI 失敗")
+    try:
+        return ctypes.string_at(out.pbData, out.cbData)
+    finally:
+        ctypes.windll.kernel32.LocalFree(out.pbData)
+
+
+def _auth_load():
+    try:
+        raw = _dpapi(open(AUTH_FILE, "rb").read(), False)
+        d = json.loads(raw.decode("utf-8"))
+        _auth.update({"refresh": d.get("refresh", ""), "email": d.get("email", ""), "id_token": "", "exp": 0})
+    except Exception:
+        pass
+
+
+def _auth_save():
+    os.makedirs(DATA_DIR, exist_ok=True)
+    if not _auth["refresh"]:
+        try:
+            os.remove(AUTH_FILE)
+        except Exception:
+            pass
+        return
+    raw = json.dumps({"refresh": _auth["refresh"], "email": _auth["email"]}).encode("utf-8")
+    with open(AUTH_FILE, "wb") as f:
+        f.write(_dpapi(raw, True))
+
+
+def _fb_api_key():
+    import urllib.request
+    if not _fb_cfg:
+        with urllib.request.urlopen(FIREBASE_INIT_URL, timeout=15) as r:
+            _fb_cfg.update(json.loads(r.read().decode("utf-8")))
+    return _fb_cfg["apiKey"]
+
+
+def _fb_post(url, payload):
+    import urllib.request
+    import urllib.error
+    req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return json.loads(r.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        try:
+            msg = json.loads(e.read().decode("utf-8")).get("error", {}).get("message", "")
+        except Exception:
+            msg = ""
+        nice = {"INVALID_PASSWORD": "密碼錯誤", "EMAIL_NOT_FOUND": "沒有這個帳號", "INVALID_LOGIN_CREDENTIALS": "信箱或密碼錯誤",
+                "USER_DISABLED": "這個帳號已停用", "TOO_MANY_ATTEMPTS_TRY_LATER": "錯太多次，請稍後再試", "TOKEN_EXPIRED": "登入已過期，請重新登入"}
+        raise RuntimeError(nice.get(msg.split(" ")[0], msg or f"HTTP {e.code}"))
+
+
+def _auth_login(email, password):
+    j = _fb_post(f"https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key={_fb_api_key()}",
+                 {"email": email, "password": password, "returnSecureToken": True})
+    _auth.update({"refresh": j["refreshToken"], "email": j.get("email", email), "id_token": j["idToken"], "exp": time.time() + int(j.get("expiresIn", 3600)) - 60})
+    _auth_save()
+
+
+def _auth_token():
+    """回傳有效的 id token；沒登入回 None"""
+    if not _auth["refresh"]:
+        return None
+    if _auth["id_token"] and time.time() < _auth["exp"]:
+        return _auth["id_token"]
+    try:
+        j = _fb_post(f"https://securetoken.googleapis.com/v1/token?key={_fb_api_key()}", {"grant_type": "refresh_token", "refresh_token": _auth["refresh"]})
+    except RuntimeError:
+        _auth.update({"refresh": "", "id_token": "", "exp": 0}); _auth_save()
+        return None
+    _auth.update({"id_token": j["id_token"], "exp": time.time() + int(j.get("expires_in", 3600)) - 60, "refresh": j.get("refresh_token", _auth["refresh"])})
+    return _auth["id_token"]
+
+
+def _auth_logout():
+    _auth.update({"refresh": "", "email": "", "id_token": "", "exp": 0})
+    _auth_save()
+
+
+_auth_load()
 
 
 def _maybe_transcode(path, emit=None):
@@ -474,6 +578,7 @@ class Api:
             "vision_ok": bool(vision and vision.available()),
             "vision_error": VISION_ERROR or ("" if (vision and vision.available()) else getattr(vision, "LOAD_ERROR", "模型或套件缺少")),
             "version": VERSION,
+            "auth": self.auth_state(),
             "disk": {"free_gb": round(_disk_free_gb(DATA_DIR), 1), "transcode_mb": _dir_size(TRANSCODE_DIR) // 1_000_000 if os.path.isdir(TRANSCODE_DIR) else 0},
             # 版型（LOOKBOOK／相機／郵票…）已停用，改用開頭動畫；設定 show_layouts=true 可叫回來
             "layouts": layouts.list_layouts() if (layouts and self.settings.get("show_layouts")) else [],
@@ -945,11 +1050,11 @@ class Api:
                 "history_skus": [h.get("sku") for h in self.history if h.get("ok") and h.get("sku")]}
 
     def todo_list(self, force=False, days=90):
-        """待製作清單：直接從 Shopline 抓近期商品（依排程上架日分檔期）；沒有工具密碼時才退回上架排程試算表"""
+        """待製作清單：直接從 Shopline 抓近期商品（依排程上架日分檔期）；沒登入時才退回上架排程試算表"""
         cache = _load_json(TODO_CACHE, None)
         data, err, source = None, "", "shopline"
         fresh = cache and cache.get("source") == "shopline" and cache.get("days") == days and (dt.datetime.now().timestamp() - cache.get("ts", 0) < 300)
-        if (self.settings.get("tool_password") or "").strip():
+        if _auth_token():
             if fresh and not force:
                 data = cache.get("data")
             else:
@@ -962,7 +1067,7 @@ class Api:
                     err = f"Shopline 讀取失敗：{type(e).__name__}: {e}"
                     data = cache.get("data") if (cache and cache.get("source") == "shopline") else None
         else:
-            err = "設定頁還沒填工具密碼"
+            err = "設定頁還沒登入"
         if not data:
             url = (self.settings.get("todo_url") or "").strip()
             if url:
@@ -1043,7 +1148,7 @@ class Api:
             if now - self._err_sent.get(key, 0) < 600:
                 return
             self._err_sent[key] = now
-            if not (self.settings.get("tool_password") or "").strip():
+            if not _auth_token():
                 return
             try:
                 with open(LOG_FILE, encoding="utf-8", errors="replace") as f:
@@ -1058,7 +1163,7 @@ class Api:
 
     def _cloud_event(self, kind, name, extra=""):
         """產草稿／匯出／上傳 回報雲端（每日 LINE 摘要用），背景送、失敗不管"""
-        if not (self.settings.get("tool_password") or "").strip():
+        if not _auth_token():
             return
         payload = {"kind": kind, "name": name, "by": os.environ.get("COMPUTERNAME", "") or os.environ.get("USERNAME", ""), "extra": extra}
         threading.Thread(target=lambda: self._safe_cloud("event", payload), daemon=True).start()
@@ -1192,13 +1297,13 @@ class Api:
         import urllib.request
         import urllib.error
         url = (self.settings.get("cloud_url") or "").strip()
-        pw = (self.settings.get("tool_password") or "").strip()
         if not url:
             raise RuntimeError("尚未設定雲端網址")
-        if not pw:
-            raise RuntimeError("尚未輸入工具密碼（設定頁）")
+        tk = _auth_token()
+        if not tk:
+            raise RuntimeError("尚未登入（設定頁）")
         body = json.dumps(dict(payload or {}, action=action), ensure_ascii=False).encode("utf-8")
-        req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json", "X-Tool-Password": pw})
+        req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json", "Authorization": "Bearer " + tk})
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 return json.loads(resp.read().decode("utf-8"))
@@ -1208,6 +1313,22 @@ class Api:
                 raise RuntimeError(j.get("error") or f"HTTP {e.code}")
             except ValueError:
                 raise RuntimeError(f"HTTP {e.code}")
+
+    def auth_state(self):
+        return {"logged_in": bool(_auth["refresh"]), "email": _auth["email"]}
+
+    def auth_login(self, email, password):
+        try:
+            _auth_login((email or "").strip(), password or "")
+            me = self._cloud("me", timeout=20)
+            return {"ok": True, "user": me.get("user")}
+        except Exception as e:
+            _auth_logout()
+            return {"ok": False, "error": str(e)}
+
+    def auth_logout(self):
+        _auth_logout()
+        return {"ok": True}
 
     def cloud_ping(self):
         try:
@@ -1253,7 +1374,7 @@ class Api:
         ql = q.lower().replace(" ", "")
         out, hints, err = [], [], ""
         # ---- Shopline ----
-        if (self.settings.get("tool_password") or "").strip():
+        if _auth_token():
             try:
                 r = self._cloud("findProducts", {"name": q}, timeout=20)
                 groups = {}
@@ -1286,7 +1407,7 @@ class Api:
             except Exception as e:
                 err = str(e)
         else:
-            hints.append("Shopline：設定頁還沒填工具密碼")
+            hints.append("Shopline：設定頁還沒登入")
         # ---- 排程表（快取）：補 Shopline 沒有的款，或補模特尺碼 ----
         try:
             cache = _load_json(TODO_CACHE, None) or {}
@@ -1457,7 +1578,7 @@ class Api:
     def _warm_todo(self):
         """開啟時在背景先抓排程表，之後查找才不會等"""
         try:
-            if (self.settings.get("tool_password") or self.settings.get("todo_url") or "").strip():
+            if (_auth_token() or self.settings.get("todo_url") or ""):
                 self.todo_list()
         except Exception:
             pass
