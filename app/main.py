@@ -736,6 +736,10 @@ class Api:
                     try:
                         embs = face.clip_embeddings(fp)
                         ranked = self._faces.scores(embs) if embs else []
+                        if not embs:
+                            _fr = face._decode_sampled(fp, n=3)
+                            print(f"人臉診斷 {os.path.basename(src)}：取幀 {0 if _fr is None else len(_fr)} 格"
+                                  f"{'' if _fr is None else ' ' + 'x'.join(map(str, _fr.shape[1:3]))}；ffmpeg={vision._ffmpeg() if vision else '?'}")
                         if embs:
                             self._face_cache[fp] = embs
                             who, who_score = self._faces.identify(embs)

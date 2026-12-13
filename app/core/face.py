@@ -29,7 +29,7 @@ REF_PTS = np.array([[38.2946, 51.6963], [73.5318, 51.5014], [56.0252, 71.7366],
                     [41.5493, 92.3655], [70.7299, 92.2041]], dtype=np.float32)
 
 SAME_PERSON = 0.363     # SFace 官方 cosine 門檻
-AUTO_FILL = 0.50        # 自動填模特要比門檻高不少（寧可留空）；實測不同人最高約 0.49、同一人正面 0.6 以上
+AUTO_FILL = 0.45        # 實測：同一人影片對棚拍照 0.50–0.62，不同人最高 0.37（照片對照片的離群值 0.49 靠 TOPK 平均與 MARGIN 擋）
 MARGIN = 0.10           # 第一名要領先第二名這麼多才算
 TOPK = 2                # 每格跟某人「最像的 2 個樣本」取平均，單一離群樣本不會主導
 
@@ -182,27 +182,47 @@ def faces_in(img, min_size=40):
     return out
 
 
-def _decode_sampled(path, fps=1.0, width=960, limit=60):
-    """每 1/fps 秒取一格（比關鍵影格密），回傳 [n,h,w,3] BGR 或 None"""
+def _duration(path):
     import re
     import subprocess
     try:
-        r = subprocess.run([vision._ffmpeg(), "-hide_banner", "-i", path,
-                            "-vf", f"fps={fps},scale={width}:-2,showinfo", "-frames:v", str(limit), "-vsync", "0",
-                            "-f", "rawvideo", "-pix_fmt", "bgr24", "-"],
-                           capture_output=True, timeout=300,
+        r = subprocess.run([vision._ffmpeg(), "-hide_banner", "-i", path], capture_output=True, timeout=60,
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        m = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", r.stderr.decode("utf-8", "ignore"))
+        if m:
+            return int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
     except Exception:
+        pass
+    return 0.0
+
+
+def _decode_sampled(path, n=10, width=960):
+    """平均取 n 個時間點各抓一格（用 -ss 跳著解，4K 檔也只要幾秒），回傳 [k,h,w,3] BGR 或 None"""
+    import subprocess
+    dur = _duration(path)
+    if dur <= 0:
         return None
-    log = r.stderr.decode("utf-8", "ignore")
-    size = re.search(r"\bs:(\d+)x(\d+)", log)
-    if not size:
+    ts = [dur * (i + 0.5) / n for i in range(n)]
+    frames = []
+    for t in ts:
+        try:
+            # 跟 _has_person 同一種抓法（實測 Windows 上穩定）：固定寬度，高度由資料長度推回來，不靠 showinfo
+            r = subprocess.run([vision._ffmpeg(), "-hide_banner", "-ss", f"{t:.2f}", "-i", path, "-frames:v", "1",
+                                "-vf", f"scale={width}:-2", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"],
+                               capture_output=True, timeout=120,
+                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except Exception:
+            continue
+        raw = r.stdout
+        if not raw or len(raw) % (width * 3):
+            continue
+        h = len(raw) // (width * 3)
+        frames.append(np.frombuffer(raw, dtype=np.uint8).reshape(h, width, 3))
+    if not frames:
         return None
-    w, h = int(size.group(1)), int(size.group(2))
-    n = len(r.stdout) // (w * h * 3)
-    if n == 0:
-        return None
-    return np.frombuffer(r.stdout[: n * w * h * 3], dtype=np.uint8).reshape(n, h, w, 3)
+    # 不同格尺寸理論上相同；保險起見只留跟第一格一樣大的
+    h0, w0 = frames[0].shape[:2]
+    return np.stack([f for f in frames if f.shape[:2] == (h0, w0)])
 
 
 def clip_embeddings(path, n=10, width=960, min_size=22):
@@ -210,7 +230,7 @@ def clip_embeddings(path, n=10, width=960, min_size=22):
     if not _load():
         return []
     from PIL import Image
-    frames = _decode_sampled(path, width=width)
+    frames = _decode_sampled(path, n=n, width=width)
     if frames is None or len(frames) == 0:
         frames, _ = vision.decode_keyframes(path, width=width)
     if frames is None or len(frames) == 0:
@@ -280,7 +300,7 @@ class Gallery:
             return []
         E = np.asarray(embs, np.float32)
         ranked = []
-        for name, vs in self.data.items():
+        for name, vs in list(self.data.items()):
             if not vs:
                 continue
             V = np.asarray(vs, np.float32)
