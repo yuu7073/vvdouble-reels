@@ -934,6 +934,8 @@ class Api:
                 r["music"] = (spec.get("music") or {}).get("path")
                 r["colors"] = spec.get("colors") or []
                 r["sku"] = spec.get("sku") or ""
+                r["extras"] = [{"name": (e.get("name") or "").strip(), "sku": (e.get("sku") or "").strip()}
+                               for e in (spec.get("extras") or []) if (e.get("name") or "").strip()]
                 r["features"] = spec.get("features") or []
                 r["background"] = spec.get("background") or ""
                 r["opening"] = r.get("opening") or ""
@@ -949,7 +951,7 @@ class Api:
                     self.history.append({k: v for k, v in r.items() if k not in ("trace",)})
                     _save_json(HISTORY_FILE, self.history)
                     self._face_learn_spec(spec)
-                    self._status_set(r.get("sku") or name, {"name": name, "draft_at": r["created"],
+                    self._status_set_rec(r, {"name": name, "draft_at": r["created"],
                                                              "draft_by": os.environ.get("COMPUTERNAME", "")})
                     if r.get("music"):
                         self._music_touch(r["music"], bpm=r.get("bpm"), start=r.get("music_start"))
@@ -1017,7 +1019,7 @@ class Api:
         rec["exported"] = True
         rec["exported_at"] = rec.get("exported_at") or dt.datetime.now().isoformat(timespec="seconds")
         _save_json(HISTORY_FILE, self.history)
-        self._status_set(rec.get("sku") or rec["name"], {"name": rec["name"], "exported_at": rec["exported_at"], "export_file": r[0]})
+        self._status_set_rec(rec, {"name": rec["name"], "exported_at": rec["exported_at"], "export_file": r[0]})
         return {"ok": True, "file": r[0], "record": rec}
 
     def mark_exported(self, hist_id, exported):
@@ -1031,7 +1033,7 @@ class Api:
         rec["export_file"] = found if exported else None
         rec["exported_at"] = dt.datetime.now().isoformat(timespec="seconds") if exported else None
         _save_json(HISTORY_FILE, self.history)
-        for key in {rec.get("sku") or "", rec["name"]}:
+        for key in set(self._rec_keys(rec)) | {rec["name"]}:
             self._status_set(key, {"name": rec["name"], "exported_at": rec["exported_at"], "export_file": rec["export_file"]})
         uses = None
         if exported:
@@ -1066,6 +1068,18 @@ class Api:
 
     def _status_index(self):
         return _load_json(self._status_path(), {}) or {}
+
+    @staticmethod
+    def _rec_keys(rec):
+        """待製作清單用的鍵：主商品（貨號或品名）＋每件搭配商品"""
+        keys = [rec.get("sku") or rec.get("name") or ""]
+        for e in rec.get("extras") or []:
+            keys.append(e.get("sku") or e.get("name") or "")
+        return [k for k in keys if k]
+
+    def _status_set_rec(self, rec, patch):
+        for k in self._rec_keys(rec):
+            self._status_set(k, patch)
 
     def _status_set(self, key, patch):
         if not key:
@@ -1639,6 +1653,19 @@ class Api:
         except Exception as e:
             return {"ok": False, "error": str(e)}
 
+    def find_products_rec(self, hist_id):
+        """完成頁上傳框用：主商品＋每件搭配商品各自的同名各色（分組）"""
+        rec = next((h for h in self.history if h.get("id") == hist_id), None)
+        if not rec:
+            return {"ok": False, "error": "找不到紀錄"}
+        groups = []
+        for it in [{"name": rec.get("name", ""), "main": True}] + [{"name": e.get("name", ""), "main": False} for e in (rec.get("extras") or [])]:
+            q = self.find_products(it["name"])
+            if not q.get("ok"):
+                return q
+            groups.append({"name": it["name"], "main": it["main"], "items": q.get("items", [])})
+        return {"ok": True, "groups": groups}
+
     def publish(self, hist_id, title, product_ids, options=None):
         rec = next((h for h in self.history if h.get("id") == hist_id), None)
         if not rec:
@@ -1687,11 +1714,7 @@ class Api:
                             title = ""
                     ids = it.get("product_ids")
                     if ids is None and options.get("embed", True):
-                        try:
-                            fp = self.find_products(rec["name"])
-                            ids = [x["id"] for x in fp.get("items", []) if x.get("exact")]
-                        except Exception:
-                            ids = []
+                        ids = [i for grp in self._product_groups(rec) for i in grp["ids"]]
                     if not options.get("embed", True):
                         ids = []
                     ok = self._publish_one(rec, path, title, list(ids or []), options)
@@ -1744,18 +1767,39 @@ class Api:
         for k in ("youtube_id", "youtube_url", "youtube_title", "embedded"):
             rec.pop(k, None)
         _save_json(HISTORY_FILE, self.history)
-        self._status_set(rec.get("sku") or rec["name"], {"youtube": "", "embedded": []})
+        self._status_set_rec(rec, {"youtube": "", "embedded": []})
         return {"ok": True, "msg": "；".join(msgs)}
 
-    @staticmethod
-    def _yt_description(rec, product_ids):
-        """YouTube 說明欄固定格式：品名、商品頁連結（帶 UTM）、品牌一句、官網、標籤"""
+    def _product_groups(self, rec):
+        """[{name, sku, ids:[exact 商品 id…]}]：主商品在前，搭配商品在後（各自用品名去後台找同名各色）"""
+        out = []
+        for i, it in enumerate([{"name": rec.get("name", ""), "sku": rec.get("sku", "")}] + list(rec.get("extras") or [])):
+            ids = []
+            try:
+                fp = self.find_products(it.get("name", ""))
+                ids = [x["id"] for x in fp.get("items", []) if x.get("exact")]
+            except Exception:
+                pass
+            out.append({"name": it.get("name", ""), "sku": it.get("sku", ""), "ids": ids})
+        return out
+
+    def _yt_description(self, rec, product_ids):
+        """YouTube 說明欄固定格式：品名、商品頁連結（帶 UTM）、品牌一句、官網、標籤；有搭配商品時每件各一行連結"""
         sku = (rec.get("sku") or "").strip()
-        pid = (product_ids or [None])[0]
-        link = f"https://www.vvdouble.com/products/{pid}" if pid else "https://www.vvdouble.com"
         utm = f"?utm_source=youtube&utm_medium=shorts&utm_campaign={sku or 'reels'}"
-        lines = [rec.get("name", ""), "",
-                 f"商品頁 → {link}{utm}", "",
+        chosen = [str(x) for x in (product_ids or [])]
+        names = [rec.get("name", "")] + [e.get("name", "") for e in (rec.get("extras") or []) if e.get("name")]
+        link_lines = []
+        if rec.get("extras"):
+            for grp in self._product_groups(rec):
+                pid = next((i for i in grp["ids"] if str(i) in chosen), (grp["ids"] or [None])[0])
+                link = f"https://www.vvdouble.com/products/{pid}" if pid else "https://www.vvdouble.com"
+                link_lines.append(f"{grp['name']} → {link}{utm}")
+        else:
+            pid = (product_ids or [None])[0]
+            link = f"https://www.vvdouble.com/products/{pid}" if pid else "https://www.vvdouble.com"
+            link_lines.append(f"商品頁 → {link}{utm}")
+        lines = ["＋".join(names) if len(names) > 1 else names[0], ""] + link_lines + ["",
                  "VV DOUBLE｜大尺碼不是特例，而是我的日常",
                  "SM–5L6L 全尺碼實穿，棉花糖女孩的日常衣櫃。",
                  "官網 https://www.vvdouble.com", "",
@@ -1852,7 +1896,7 @@ class Api:
                 results = r.get("results", [])
                 rec["embedded"] = sorted(set((rec.get("embedded") or []) + [x["id"] for x in results if x.get("ok")]))
                 _save_json(HISTORY_FILE, self.history)
-            self._status_set(rec.get("sku") or rec["name"], {"youtube": rec["youtube_url"], "embedded": rec.get("embedded", [])})
+            self._status_set_rec(rec, {"youtube": rec["youtube_url"], "embedded": rec.get("embedded", [])})
             self._emit("pub_done", {"id": hid, "ok": True, "youtube_url": rec["youtube_url"], "results": results, "record": rec})
             self._cloud_event("upload", rec.get("name", ""), rec.get("youtube_url", ""))
             return True

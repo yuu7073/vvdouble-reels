@@ -169,7 +169,7 @@ def card_text(model, size, fit):
         f"{model['體重']}KG" if model["體重"] else "") if x)
     if hw:
         lines.append(hw)
-    if size.startswith("著"):
+    if size.startswith(("著", "上身", "下身")):      # 套裝：「上身F 下身M」整句照放、不加舒適度
         lines.append(size)
     elif size:
         lines.append(f"著{size} {fit}".strip())

@@ -199,6 +199,10 @@ input.ipt::placeholder{color:var(--faint)}
         <button class="btn w" onclick="app.pickFolder()">＋ 加入資料夾</button>
         <button class="btn w" onclick="app.pickBatch()" title="大資料夾裡每個子資料夾一個商品，自動配對商品、分配開頭與音樂">＋ 匯入大資料夾</button>
       </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:28px">
+        <span style="font-size:12px;color:var(--mute);flex:none">搭配商品</span><div id="extraChips" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"></div>
+        <div style="position:relative;flex:1;min-width:220px;max-width:420px"><input class="ipt" id="extraQ" style="height:28px;font-size:12.5px" placeholder="＋ 套裝另一件（輸入品名查找）" oninput="app.lookupExtra(this.value)" onfocus="app.lookupExtra(this.value)" onblur="setTimeout(()=>$('#lookupX').style.display='none',200)"><div id="lookupX" class="card" style="display:none;position:absolute;left:0;right:0;top:32px;z-index:5;max-height:300px;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.15)"></div></div>
+      </div>
       <div style="display:flex;align-items:center;gap:8px;color:var(--mute)" id="filterBar">
         <span class="chip k" id="cntAll">全部 0</span>
         <span class="chip w" id="cntModel"></span>
@@ -478,6 +482,29 @@ const app = {
         <div style="font-size:12px;color:var(--mute)">${esc(it.sku||'')}${it.colors&&it.colors.length?'・'+esc(it.colors.join('・')):''}${(it.models||[]).filter(m=>m.size).length?'・'+it.models.filter(m=>m.size).map(m=>esc(m.name)+' '+esc(m.size)).join('／'):''}</div></div></div>`).join('');
     }, 350);
   },
+  _lkx:null,
+  lookupExtra(q){
+    clearTimeout(this._lkx); const box=$('#lookupX'); q=(q||'').trim();
+    if(q.length<2){ box.style.display='none'; return; }
+    this._lkx=setTimeout(async()=>{
+      box.style.display='block'; box.innerHTML=`<div style="padding:12px;font-size:12px;color:var(--mute)">查找中…</div>`;
+      const r=await this.call('product_lookup', q); if(!r) return;
+      if(($('#extraQ').value||'').trim()!==q) return;
+      this._lkxItems=(r.items||[]).filter(it=>it.name!==this.P().name);
+      if(!this._lkxItems.length){ box.innerHTML=`<div style="padding:12px;font-size:12px;color:var(--mute)">沒有找到</div>`; return; }
+      box.innerHTML=this._lkxItems.map((it,i)=>`<div class="li" style="cursor:pointer;gap:10px" onmousedown="app.addExtra(${i})"><span class="chip ${it.source==='sheet'?'b':'w'}" style="flex:none">${it.source==='sheet'?esc(it.tab||'排程表'):'Shopline'}</span><div style="flex:1;min-width:0"><div style="font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(it.name)}</div><div style="font-size:12px;color:var(--mute)">${esc(it.sku||'')}${it.colors&&it.colors.length?'・'+esc(it.colors.join('・')):''}</div></div></div>`).join('');
+    }, 350);
+  },
+  addExtra(i){ const it=this._lkxItems[i]; if(!it) return; const P=this.P(); P.extras=P.extras||[]; if(P.extras.some(e=>e.name===it.name)) return;
+    const ms={}; (it.models||[]).forEach(m=>{ ms[m.name.toUpperCase()]=m.size||''; });
+    P.extras.push({name:it.name, sku:it.sku||'', modelSizes:ms, bottom:/裙|褲/.test(it.name)});
+    // 片段帶上這件的尺碼（第一件搭配商品才算尺碼）
+    if(P.extras.length===1) P.clips.forEach(c=>{ if(c.closeup||c.multi||!c.model) return; const sz=ms[c.model.toUpperCase()]; if(sz) c.size2=sz; });
+    $('#extraQ').value=''; $('#lookupX').style.display='none'; this.renderExtras(); this.renderGrid(); this.toast('已加入搭配商品'+(Object.keys(ms).length?'，帶入模特尺碼':'')); },
+  removeExtra(i){ const P=this.P(); (P.extras||[]).splice(i,1); this.renderExtras(); this.renderGrid(); },
+  // 套裝尺碼句：主商品與第一件搭配商品，裙／褲算下身，另一件算上身；沒有舒適度
+  setSizeText(P,c){ const ex=(P.extras||[])[0]; if(!ex) return ''; const mainBottom=/裙|褲/.test(P.name||'')&&!ex.bottom; const a=c.size||'?', b=c.size2||'?'; return mainBottom?`上身${b} 下身${a}`:(ex.bottom?`上身${a} 下身${b}`:`上身${a} 下身${b}`); },
+  renderExtras(){ const P=this.P(); const el=$('#extraChips'); if(!el) return; el.innerHTML=(P.extras||[]).map((e,i)=>`<span class="chip w" style="gap:6px">${esc(e.name)}<a href="#" style="color:var(--mute);text-decoration:none" onclick="app.removeExtra(${i});return false" title="移除">✕</a></span>`).join(''); },
   applyLookup(i){
     const it=this._lkItems[i]; if(!it) return; const P=this.P();
     P.name=it.name; P.sku=it.sku||''; P.colors=it.colors||[]; P.features=it.features||[]; P.category=it.category||''; P.modelSizes={};
@@ -671,10 +698,18 @@ const app = {
     if(r.ai_error){ const msg=/credit balance/i.test(r.ai_error)?'AI 標題暫停：Anthropic API 餘額不足，目前是備用句':'AI 標題失敗（備用句）：'+r.ai_error; this.toast(msg,true); }
   },
   async loadProducts(r){
-    const el=$('#pubProducts'); const q=await this.call('find_products', r.name);
+    const el=$('#pubProducts');
+    const row=(x,on)=>`<label class="chip w" style="cursor:pointer;gap:6px"><input type="checkbox" value="${x.id}" ${on?'checked':''} style="margin:0;width:14px;height:14px;accent-color:var(--blue)">${esc(x.color||x.title)}${x.embedded?' <span style="color:var(--green)">●已有影片</span>':''}${x.status!=='active'?' <span style="color:var(--faint)">(未上架)</span>':''}</label>`;
+    if((r.extras||[]).length){
+      // 套裝：主商品＋搭配商品各自一組，預設全勾
+      const q=await this.call('find_products_rec', r.id);
+      if(!q||!q.ok){ el.innerHTML=`<span style="color:var(--red)">${esc(q?q.error:'無法連線')}</span>`; return; }
+      el.innerHTML=q.groups.map(g=>{ const items=g.items.filter(x=>x.exact); return `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;width:100%"><span style="flex:none;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(g.name)}">${g.main?'主商品':'搭配'}・${esc(g.name)}：</span>${items.length?items.map(x=>row(x,!x.embedded||x.embedded!==r.youtube_id)).join(''):`<span style="color:var(--orange)">找不到同名商品</span>`}</div>`; }).join('');
+      return;
+    }
+    const q=await this.call('find_products', r.name);
     if(!q||!q.ok){ el.innerHTML=`<span style="color:var(--red)">${esc(q?q.error:'無法連線')}</span>`; return; }
     const items=q.items.filter(x=>x.exact); const others=q.items.filter(x=>!x.exact);
-    const row=(x,on)=>`<label class="chip w" style="cursor:pointer;gap:6px"><input type="checkbox" value="${x.id}" ${on?'checked':''} style="margin:0;width:14px;height:14px;accent-color:var(--blue)">${esc(x.color||x.title)}${x.embedded?' <span style="color:var(--green)">●已有影片</span>':''}${x.status!=='active'?' <span style="color:var(--faint)">(未上架)</span>':''}</label>`;
     el.innerHTML=`<span style="flex:none">放到商品頁：</span>`+(items.length?items.map(x=>row(x,!x.embedded||x.embedded!==r.youtube_id)).join(''):`<span style="color:var(--orange)">Shopline 找不到同名商品</span>`)+(others.length?`<span style="color:var(--faint)">　其他相近：</span>`+others.slice(0,6).map(x=>row(x,false)).join(''):'');
   },
   async doPublish(id){
@@ -848,7 +883,7 @@ const app = {
   applyToRest(i) { const src=this.P().clips[i]; this.P().clips.forEach((c,j)=>{ if(j>i && !c.closeup && !c.multi){c.model=src.model;c.size=src.size;c.fit=src.fit;} }); this.renderGrid(); this.toast('已套用到後面的片段'); },
   move(from,to) { const a=this.P().clips; const [x]=a.splice(from,1); a.splice(to,0,x); this.renderGrid(); },
 
-  renderAll() { this.renderList(); $('#prodName').value=this.P().name; this.renderGrid(); this.renderMusicSel(); this.renderLayoutSel(); this.renderBgPick(); this.renderOpening(); },
+  renderAll() { this.renderList(); $('#prodName').value=this.P().name; this.renderExtras(); this.renderGrid(); this.renderMusicSel(); this.renderLayoutSel(); this.renderBgPick(); this.renderOpening(); },
   /* 製作頁內容本機暫存：每 3 秒比對一次，有變才存；關閉視窗時也存一次 */
   sessionSave(force) {
     if (!this._sessionReady) return;
@@ -910,9 +945,10 @@ const app = {
           <select class="sel" onchange="app.setClip(${i},'model',this.value)">${ms.map(m=>`<option ${m.name===c.model?'selected':''}>${esc(m.name)}</option>`).join('')}${ms.some(m=>m.name===c.model)?'':`<option selected>${esc(c.model||'選模特')}</option>`}</select>
           <select class="sel" onchange="app.setClip(${i},'size',this.value)">${SIZES.map(s=>`<option ${s===c.size?'selected':''}>${s}</option>`).join('')}</select>
         </div>
+        ${(P.extras||[]).length?`<div class="two"><span style="font-size:12px;color:var(--mute);align-self:center">搭配件尺碼</span><select class="sel" onchange="app.setClip(${i},'size2',this.value)">${SIZES.map(s=>`<option ${s===c.size2?'selected':''}>${s}</option>`).join('')}${SIZES.includes(c.size2)?'':`<option selected>${esc(c.size2||'?')}</option>`}</select></div>`:''}
         <div class="two"><input class="ipt" value="${esc(c.fit)}" placeholder="舒適" oninput="app.setClip(${i},'fit',this.value)"><button class="btn l sm" onclick="app.editDone(${i})">完成</button></div>
         <div style="display:flex;gap:8px;font-size:12px"><a href="#" onclick="app.applySame(${i});return false">套用到其他 ${P.clips.filter((x,j)=>j!==i&&!x.closeup&&x.model===c.model).length} 支${esc(c.model||'')}</a><div class="sp"></div><a href="#" style="color:var(--mute)" onclick="app.setClip(${i},'closeup',true);return false">改成近拍</a><a href="#" style="color:var(--mute)" onclick="app.setClip(${i},'multi',true);return false">改成多人</a></div>`:`
-        <div class="pill ${noModel?'bad':(noSize?'warn':'')}" onclick="app.editOpen(${i})" title="${c.autoFace?'人臉辨識自動填入，點一下可改':(c.face_guess?'人臉辨識：'+esc(c.face_guess)+'（點一下選）':'點一下編輯')}">${c.autoFace?'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="color:var(--green);flex:none"><circle cx="12" cy="9" r="4"/><path d="M5 20c0-3.5 3-6 7-6s7 2.5 7 6"/></svg>':''}${noModel?'選模特':esc(c.model)+'・'+esc(c.size||'?')+'・'+esc(c.fit||'')}</div>`))}
+        <div class="pill ${noModel?'bad':(noSize?'warn':'')}" onclick="app.editOpen(${i})" title="${c.autoFace?'人臉辨識自動填入，點一下可改':(c.face_guess?'人臉辨識：'+esc(c.face_guess)+'（點一下選）':'點一下編輯')}">${c.autoFace?'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="color:var(--green);flex:none"><circle cx="12" cy="9" r="4"/><path d="M5 20c0-3.5 3-6 7-6s7 2.5 7 6"/></svg>':''}${noModel?'選模特':esc(c.model)+'・'+((P.extras||[]).length?esc(this.setSizeText(P,c)):esc(c.size||'?')+'・'+esc(c.fit||''))}</div>`))}
         <div class="row" style="min-height:22px"><span style="color:var(--mute);font-size:12px">從第幾秒</span><input class="ipt" style="width:64px;height:22px;font-size:12px" placeholder="自動" value="${esc(c.start)}" oninput="app.setClip(${i},'start',this.value)"></div>
       </div>`;
     };
@@ -1065,14 +1101,14 @@ const app = {
   async pickSetting(k){ const p=await this.call('choose_folder'); if(!p) return; this.state.settings[k]=p; await this.call('save_settings',{[k]:p}); this.renderSettings(); if(k==='music_folder'){ this.state.music=await this.call('music_set_folder',p); this.renderMusic(); this.renderMusicSel(); } },
 
   /* ---------- generate ---------- */
-  spec(P){ return { name:P.name||'未命名', clips:P.clips.filter(c=>c.use!==false).map((c,i)=>({path:c.path, name:c.name, model:(c.closeup||c.multi)?'':c.model, size_text:(c.closeup||c.multi)?'':('著'+c.size+(c.fit||'')), closeup:!!c.closeup, multi:!!c.multi, start:c.start===''?null:+c.start, order:i})), music:P.music?{path:P.music.path, start:P.musicStart===''?null:+P.musicStart}:null, colors:P.colors||[], sku:P.sku||'', features:P.features||[], category:P.category||'', background:P.background||'', layout:P.layout||'', opening:(P.opening===undefined?'random':P.opening), options:{length_mode:P.lengthMode||this.state.settings.length_mode||'20'} }; },
+  spec(P){ return { name:P.name||'未命名', extras:(P.extras||[]).map(e=>({name:e.name, sku:e.sku||''})), clips:P.clips.filter(c=>c.use!==false).map((c,i)=>({path:c.path, name:c.name, model:(c.closeup||c.multi)?'':c.model, size_text:(c.closeup||c.multi)?'':((P.extras||[]).length?this.setSizeText(P,c):('著'+c.size+(c.fit||''))), closeup:!!c.closeup, multi:!!c.multi, start:c.start===''?null:+c.start, order:i})), music:P.music?{path:P.music.path, start:P.musicStart===''?null:+P.musicStart}:null, colors:P.colors||[], sku:P.sku||'', features:P.features||[], category:P.category||'', background:P.background||'', layout:P.layout||'', opening:(P.opening===undefined?'random':P.opening), options:{length_mode:P.lengthMode||this.state.settings.length_mode||'20'} }; },
   setLength(m){ const P=this.P(); if(!P) return; P.lengthMode=m; this.state.settings.length_mode=m; this.call('save_settings',{length_mode:m}); this.renderEstimate(); },
   async generate(all){
     const list=all?this.products:[this.P()];
     const bad=list.filter(p=>!p.clips.length); if(bad.length){ this.toast('有商品還沒放影片',true); return; }
     const noname=list.filter(p=>!p.name.trim()); if(noname.length){ this.toast('請輸入商品名稱',true); return; }
     const nomodel=list.flatMap(p=>p.clips).filter(c=>!c.closeup&&!c.multi&&!c.model); if(nomodel.length){ this.toast('有片段還沒選模特',true); return; }
-    const nosize=list.flatMap(p=>p.clips).filter(c=>c.use!==false&&!c.closeup&&!c.multi&&c.model&&!c.size); if(nosize.length){ this.toast(`${[...new Set(nosize.map(c=>c.model))].join('、')} 還沒填著用尺碼（商品頁沒有她的資料，點模特名稱旁的尺碼填）`,true); return; }
+    const nosize=list.flatMap(p=>p.clips.map(c=>({c,p}))).filter(({c,p})=>c.use!==false&&!c.closeup&&!c.multi&&c.model&&(!c.size||((p.extras||[]).length&&!c.size2))).map(x=>x.c); if(nosize.length){ this.toast(`${[...new Set(nosize.map(c=>c.model))].join('、')} 還沒填著用尺碼（商品頁沒有她的資料，點模特名稱旁的尺碼填）`,true); return; }
     const r=await this.call('generate', list.map(p=>this.spec(p)));
     if(!r||!r.ok){ this.toast(r?r.error:'無法開始',true); return; }
     this.busy=true; this.results=[]; this._jobsN=list.length; this.updateCapcut(false); $('#doneList').innerHTML=''; this.go('done');
@@ -1127,7 +1163,7 @@ const app = {
     if(!r.ok){ d.innerHTML=`<div style="padding:24px"><div class="chip r" style="margin-bottom:10px">失敗</div><div style="font-weight:700;margin-bottom:8px">${esc(r.name)}</div><div class="log">${esc(r.error)}\n${esc(r.trace||'')}</div></div>`; return; }
     const rows=(r.segments||[]).map((s,i)=>`<div class="li"><span style="width:18px;color:var(--faint)">${i+1}</span><span style="flex:1">${esc(s.name)}</span><span style="color:var(--mute)">${s.start}s 起・${s.dur}s</span>${s.closeup?'<span class="chip b">CLOSE UP</span>':''}${s.stabilized?'<span class="chip o">穩定</span>':''}${s.scale&&s.scale>1?`<span class="chip w">置中 ×${s.scale}</span>`:''}</div>`).join('');
     d.dataset.id=r.id||'';
-    d.innerHTML=`<div style="padding:16px 18px;border-bottom:1px solid var(--line3);display:flex;align-items:center;gap:10px"><div class="ok">✓</div><div style="font-weight:700">${esc(r.name)}</div>${r.youtube_id?'':`<button class="btn l sm" onclick="app.rebindOpen('${r.id}')" title="草稿選錯商品時改綁">改綁商品</button>`}${r.exported?'':`<button class="btn l sm" onclick="app.pickExportFile('${r.id}')" title="成品檔名對不上時手動指定">指定成品檔</button>`}<div class="sp"></div><span class="chip b">${r.total_sec} 秒</span>${r.bpm?`<span class="chip b">${r.bpm} BPM</span>`:''}${(r.notes||[]).map(n=>`<span class="chip w">${esc(n)}</span>`).join('')}</div>
+    d.innerHTML=`<div style="padding:16px 18px;border-bottom:1px solid var(--line3);display:flex;align-items:center;gap:10px"><div class="ok">✓</div><div style="font-weight:700">${esc(r.name)}${(r.extras||[]).length?`<div style="font-weight:400;font-size:12px;color:var(--mute)">＋ ${esc(r.extras.map(e=>e.name).join('、'))}</div>`:''}</div>${r.youtube_id?'':`<button class="btn l sm" onclick="app.rebindOpen('${r.id}')" title="草稿選錯商品時改綁">改綁商品</button>`}${r.exported?'':`<button class="btn l sm" onclick="app.pickExportFile('${r.id}')" title="成品檔名對不上時手動指定">指定成品檔</button>`}<div class="sp"></div><span class="chip b">${r.total_sec} 秒</span>${r.bpm?`<span class="chip b">${r.bpm} BPM</span>`:''}${(r.notes||[]).map(n=>`<span class="chip w">${esc(n)}</span>`).join('')}</div>
       <div style="padding:10px 18px 0;font-size:12px;color:var(--mute)">草稿裡的順序</div><div style="overflow:auto;flex:1">${rows}</div>
       ${this.publishBox(r)}
       <div style="padding:12px 18px;border-top:1px solid var(--line3);display:flex;gap:10px;align-items:center"><span style="font-size:12px;color:var(--mute);flex:1;line-height:1.5">${r.skipped?`略過 ${r.skipped} 段以控制長度　`:''}${r.exported?'':'<b style="color:var(--text)">CapCut 匯出設定</b>　1080P・30fps・碼率「推薦」・MP4／H.264・檔名維持商品名稱'}</span><button class="btn w" onclick="app.go('work')">回去調整</button><button class="btn k" onclick="app.openCapCut()">打開 CapCut</button></div>`;
