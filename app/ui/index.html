@@ -32,7 +32,7 @@ a{color:var(--blue)}
 .pill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:14px;background:var(--sub);border:1px solid var(--line);font-size:12.5px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pill.warn{border-color:var(--orange);color:var(--orange)}
 .pill.bad{border-color:var(--red);color:var(--red)}
-.clip .warnchip{position:absolute;left:34px;bottom:8px;z-index:2;font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(0,0,0,.55);color:var(--orange)}
+.clip .warnchip{position:absolute;left:96px;bottom:8px;z-index:2;font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(0,0,0,.55);color:var(--orange)}
 .rb{border-radius:5px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;line-height:1.25;overflow:hidden;white-space:nowrap;min-width:0}
 .rb.l{background:#3b3f6e;color:#cfd2ff}.rb.m{background:var(--blue-bg);color:var(--blue)}.rb.d{background:var(--orange-bg);color:var(--orange)}
 .thumb .use{position:absolute;right:6px;top:6px;width:22px;height:22px;border-radius:4px;border:1px solid rgba(255,255,255,.7);background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;cursor:pointer;z-index:2}
@@ -89,6 +89,8 @@ input.ipt::placeholder{color:var(--faint)}
 .num{position:absolute;top:8px;left:8px;width:26px;height:26px;border-radius:13px;background:var(--ink);color:var(--onink);font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
 .clip.closeup .num{background:var(--blue)}
 .clip.multi{border-color:#7a5cff}
+.thumb .fi{position:absolute;left:66px;bottom:6px;width:24px;height:24px;border-radius:6px;border:1px solid rgba(255,255,255,.6);background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;color:#fff;cursor:pointer;z-index:2}
+.thumb .fi.on{background:var(--green);border-color:var(--green);color:#0e1014}
 .thumb .mu{position:absolute;left:36px;bottom:6px;width:24px;height:24px;border-radius:6px;border:1px solid rgba(255,255,255,.6);background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;color:#fff;cursor:pointer;z-index:2}
 .thumb .mu.on{background:#7a5cff;border-color:#7a5cff}
 .dur{position:absolute;bottom:8px;right:8px;height:20px;padding:0 7px;border-radius:6px;background:rgba(0,0,0,.72);color:#fff;font-size:11px;font-weight:600;display:flex;align-items:center;border:1px solid rgba(255,255,255,.35);text-shadow:0 1px 2px rgba(0,0,0,.8);transition:right .12s}
@@ -831,6 +833,7 @@ const app = {
     this.renderAll();
   },
   removeClip(i) { this.P().clips.splice(i,1); this.renderGrid(); },
+  setFirst(i) { if(i===0) return; const cl=this.P().clips; const [c]=cl.splice(i,1); cl.unshift(c); this.renderGrid(); this.toast('已設為第一卡'); },
   async autoMusic(P){
     // 沒選音樂就隨機帶一首：同一批（本次製作清單）不重複，用完才重複
     const used=new Set(this.products.filter(x=>x!==P&&x.music).map(x=>x.music.path));
@@ -901,7 +904,7 @@ const app = {
       const warn=(c.duration&&c.duration<2.5)?'太短':(seen[c.path]>1?'重複':'');
       const edit=c._edit;
       return `<div class="card clip ${c.closeup?'closeup':''} ${c.multi?'multi':''} ${c.use===false?'unused':''}" draggable="true" data-i="${i}">
-        <div class="thumb">${c.thumb?`<img src="${c.thumb}" alt="">`:''}<div class="use ${c.use===false?'':'on'}" title="選入／不選入" onclick="app.setClip(${i},'use',${c.use===false?'true':'false'})">${c.use===false?'':'✓'}</div>${c.strip?`<div class="strip" style="background-image:url(${c.strip})" onmousemove="app.scrub(this,event)"><i><b></b></i></div>`:''}<div class="num">${i+1}</div><div class="dur">${c.duration}s</div><div class="cu ${c.closeup?'on':''}" title="${c.closeup?'近拍（點一下改滿版）':'標為近拍'}" onclick="app.setClip(${i},'closeup',${!c.closeup})"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.2-4.2"/></svg></div><div class="mu ${c.multi?'on':''}" title="${c.multi?'多人（點一下改滿版）':'標為多人'}" onclick="app.setClip(${i},'multi',${!c.multi})"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M2.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><path d="M14 18.5c.3-2.4 1.6-3.7 4-3.7 2 0 3.5 1.2 3.5 3.2"/></svg></div>${warn?`<span class="warnchip">${warn}</span>`:''}<button class="del" onclick="app.removeClip(${i})" title="移除">✕</button></div>
+        <div class="thumb">${c.thumb?`<img src="${c.thumb}" alt="">`:''}<div class="use ${c.use===false?'':'on'}" title="選入／不選入" onclick="app.setClip(${i},'use',${c.use===false?'true':'false'})">${c.use===false?'':'✓'}</div>${c.strip?`<div class="strip" style="background-image:url(${c.strip})" onmousemove="app.scrub(this,event)"><i><b></b></i></div>`:''}<div class="num">${i+1}</div><div class="dur">${c.duration}s</div><div class="cu ${c.closeup?'on':''}" title="${c.closeup?'近拍（點一下改滿版）':'標為近拍'}" onclick="app.setClip(${i},'closeup',${!c.closeup})"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.2-4.2"/></svg></div><div class="mu ${c.multi?'on':''}" title="${c.multi?'多人（點一下改滿版）':'標為多人'}" onclick="app.setClip(${i},'multi',${!c.multi})"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M2.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><path d="M14 18.5c.3-2.4 1.6-3.7 4-3.7 2 0 3.5 1.2 3.5 3.2"/></svg></div><div class="fi ${i===0?'on':''}" title="${i===0?'第一卡（開頭用這支）':'設為第一卡'}" onclick="app.setFirst(${i})"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16"/><path d="M6 10l6-6 6 6"/></svg></div>${warn?`<span class="warnchip">${warn}</span>`:''}<button class="del" onclick="app.removeClip(${i})" title="移除">✕</button></div>
         ${c.closeup?`<div class="pill" style="color:var(--orange);border-color:var(--orange)">近拍 CLOSE UP</div>`:(c.multi?`<div class="pill" style="color:#b9a6ff;border-color:#7a5cff">多人 ALL SIZES</div>`:(edit?`
         <div class="two">
           <select class="sel" onchange="app.setClip(${i},'model',this.value)">${ms.map(m=>`<option ${m.name===c.model?'selected':''}>${esc(m.name)}</option>`).join('')}${ms.some(m=>m.name===c.model)?'':`<option selected>${esc(c.model||'選模特')}</option>`}</select>
