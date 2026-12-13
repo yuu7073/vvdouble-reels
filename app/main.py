@@ -731,7 +731,8 @@ class Api:
                     strip = ""
                 person, multi = _has_person(fp, dur)
                 who, who_score, guess = "", 0.0, ""
-                if self._faces and person and not multi:
+                # person 可能是 None（人物偵測未啟用）：這時仍跑人臉辨識，只有明確判成近拍／多人才略過
+                if self._faces and person is not False and not multi:
                     try:
                         embs = face.clip_embeddings(fp)
                         ranked = self._faces.scores(embs) if embs else []
