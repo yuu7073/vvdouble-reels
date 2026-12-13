@@ -297,8 +297,7 @@ input.ipt::placeholder{color:var(--faint)}
         <div id="rhythm" style="display:flex;gap:2px;height:40px"></div>
         <div id="estUse" style="font-size:11.5px;color:var(--mute);line-height:1.5">—</div>
       </div>
-      <button class="btn k xl" id="btnGen" onclick="app.generate(false)">產生這支草稿</button>
-      <button class="btn w" id="btnGenAll" onclick="app.generate(true)">產生全部</button>
+      <div style="display:flex;gap:10px"><button class="btn k xl" id="btnGen" style="flex:3" onclick="app.generate(false)">產生這支草稿</button><button class="btn w xl" id="btnGenAll" style="flex:1;font-size:13px" onclick="app.generate(true)">產生全部</button></div>
     </div>
   </div>
 
