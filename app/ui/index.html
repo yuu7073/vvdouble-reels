@@ -435,7 +435,7 @@ const app = {
     finally { this._polling=false; }
   },
   emit(ev, p) {
-    if (ev==='analyzing') { $('#analyzing').textContent = p.i<p.n ? `分析中 ${p.i+1}/${p.n}　${p.name}` : ''; }
+    if (ev==='analyzing') { clearTimeout(this._dropWait); $('#analyzing').textContent = p.i<p.n ? `分析中 ${p.i+1}/${p.n}　${p.name}` : ''; }
     else if (ev==='drop_start') { $('#analyzing').textContent = `讀取 ${p.n} 個檔案…`; document.body.classList.remove('dragging'); }
     else if (ev==='dropped') { clearTimeout(this._dropWait); this.ingest(p); }
     else if (ev==='opening_sync') { if(this.state.openings){ this.state.openings.sync=p; } else this.state.openings={items:[],sync:p}; this.renderOpening(); }
@@ -1186,7 +1186,7 @@ document.addEventListener('drop',async e=>{ if([...e.dataTransfer.types].include
     // Windows 上路徑由 Python 端的拖曳事件補上（會回 dropped 事件）；4 秒內沒回應才提示
     $('#analyzing').textContent='讀取中…';
     clearTimeout(app._dropWait);
-    app._dropWait=setTimeout(()=>{ $('#analyzing').textContent=''; app.toast('這個環境拖曳拿不到檔案路徑，請用「＋ 加入影片」或「＋ 加入資料夾」', true); }, 4000);
+    app._dropWait=setTimeout(()=>{ $('#analyzing').textContent=''; app.toast('這個環境拖曳拿不到檔案路徑，請用「＋ 加入影片」或「＋ 加入資料夾」', true); }, 8000);
   } } });
 document.addEventListener('DOMContentLoaded', ()=>app.init());
 </script>
