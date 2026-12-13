@@ -119,6 +119,20 @@ input.ipt::placeholder{color:var(--faint)}
 .modal{position:fixed;inset:0;background:rgba(20,25,40,.35);display:none;align-items:center;justify-content:center;z-index:8}
 .modal.show{display:flex}
 .modal .box{width:720px;max-height:80vh;display:flex;flex-direction:column;overflow:hidden}
+.modal .box.pv{width:1040px;max-height:92vh}
+.pvStage{position:relative;width:324px;height:576px;background:#000;border-radius:10px;overflow:hidden;flex:none}
+.pvStage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pvStage .ov{position:absolute;inset:0;pointer-events:none}
+.pvCard{position:absolute;left:0;bottom:120px;background:#fff;color:#000;font-weight:700;font-size:11px;line-height:1.75;padding:8px 12px;white-space:pre;transform:translateY(0)}
+.pvAll{position:absolute;left:0;right:0;bottom:120px;text-align:center;color:#fff;font-weight:700;font-size:16px;letter-spacing:.2em;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.pvTitle{position:absolute;left:0;right:0;top:52px;text-align:center;color:#000;font-weight:700;font-size:10px;padding:0 20px}
+.pvTitle span{background:#fff;padding:3px 8px}
+.pvStrip{display:flex;gap:8px;overflow-x:auto;padding:6px 2px}
+.pvSeg{flex:none;width:72px;cursor:grab;border:2px solid transparent;border-radius:8px;padding:3px;position:relative}
+.pvSeg.on{border-color:var(--blue)}.pvSeg.ghost{opacity:.4}.pvSeg.ins-left{box-shadow:-3px 0 0 var(--blue)}.pvSeg.ins-right{box-shadow:3px 0 0 var(--blue)}
+.pvSeg img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:5px;background:#222;display:block}
+.pvSeg .k{position:absolute;left:6px;top:6px;font-size:9px;padding:1px 4px;border-radius:3px;background:rgba(0,0,0,.6);color:#fff}
+.pvSeg .d{font-size:10.5px;color:var(--mute);text-align:center;margin-top:2px}
 .view{display:none;flex:1;min-height:0}.view.on{display:flex}
 .bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:12px}
 .bgit{position:relative;border-radius:10px;overflow:hidden;background:#111;aspect-ratio:3/4;cursor:pointer;border:2px solid transparent}
@@ -451,7 +465,7 @@ const app = {
     else if (ev==='job_start') { this.progress(p.job, 0, 1, '準備中'); $('#progLog').style.display='block'; $('#progLog').textContent=''; this.go('done'); }
     else if (ev==='log') { const l=$('#progLog'); l.textContent += p.msg+'\n'; l.scrollTop=l.scrollHeight; }
     else if (ev==='progress') { this.progress(p.job, p.i, p.n, p.name); }
-    else if (ev==='job_done') { this.results.push(p); if (p.ok) this.state.history.push(p); this.renderHistory(); this.showDetail(p); }
+    else if (ev==='job_done') { this.results.push(p); if (p.ok){ if(p.replaces) this.state.history=this.state.history.filter(h=>h.id!==p.replaces); this.state.history.push(p); } this.renderHistory(); this.showDetail(p); }
     else if (ev==='all_done') { this.busy=false; this.updateCapcut(false); $('#progTitle').textContent='全部完成'; $('#progSub').textContent=''; $('#progBar').style.width='100%'; this.toast('草稿已產生，可以打開 CapCut'); }
     else if (ev==='update_progress') { const m=$('#updMsg'); if(m) m.textContent=p.msg; }
     else if (ev==='pub_progress') { const b=$('#pubBox'); if(b&&b.dataset.id===p.id){ $('#pubMsg').textContent=p.msg; if(p.pct!=null) $('#pubBar').style.width=Math.round(p.pct*100)+'%'; } }
@@ -1163,12 +1177,121 @@ const app = {
     if(!r.ok){ d.innerHTML=`<div style="padding:24px"><div class="chip r" style="margin-bottom:10px">失敗</div><div style="font-weight:700;margin-bottom:8px">${esc(r.name)}</div><div class="log">${esc(r.error)}\n${esc(r.trace||'')}</div></div>`; return; }
     const rows=(r.segments||[]).map((s,i)=>`<div class="li"><span style="width:18px;color:var(--faint)">${i+1}</span><span style="flex:1">${esc(s.name)}</span><span style="color:var(--mute)">${s.start}s 起・${s.dur}s</span>${s.closeup?'<span class="chip b">CLOSE UP</span>':''}${s.stabilized?'<span class="chip o">穩定</span>':''}${s.scale&&s.scale>1?`<span class="chip w">置中 ×${s.scale}</span>`:''}</div>`).join('');
     d.dataset.id=r.id||'';
-    d.innerHTML=`<div style="padding:16px 18px;border-bottom:1px solid var(--line3);display:flex;align-items:center;gap:10px"><div class="ok">✓</div><div style="font-weight:700">${esc(r.name)}${(r.extras||[]).length?`<div style="font-weight:400;font-size:12px;color:var(--mute)">＋ ${esc(r.extras.map(e=>e.name).join('、'))}</div>`:''}</div>${r.youtube_id?'':`<button class="btn l sm" onclick="app.rebindOpen('${r.id}')" title="草稿選錯商品時改綁">改綁商品</button>`}${r.exported?'':`<button class="btn l sm" onclick="app.pickExportFile('${r.id}')" title="成品檔名對不上時手動指定">指定成品檔</button>`}<div class="sp"></div><span class="chip b">${r.total_sec} 秒</span>${r.bpm?`<span class="chip b">${r.bpm} BPM</span>`:''}${(r.notes||[]).map(n=>`<span class="chip w">${esc(n)}</span>`).join('')}</div>
+    d.innerHTML=`<div style="padding:16px 18px;border-bottom:1px solid var(--line3);display:flex;align-items:center;gap:10px"><div class="ok">✓</div><div style="font-weight:700">${esc(r.name)}${(r.extras||[]).length?`<div style="font-weight:400;font-size:12px;color:var(--mute)">＋ ${esc(r.extras.map(e=>e.name).join('、'))}</div>`:''}</div><button class="btn l sm" onclick="app.previewOpen('${r.id}')">預覽</button>${r.youtube_id?'':`<button class="btn l sm" onclick="app.rebindOpen('${r.id}')" title="草稿選錯商品時改綁">改綁商品</button>`}${r.exported?'':`<button class="btn l sm" onclick="app.pickExportFile('${r.id}')" title="成品檔名對不上時手動指定">指定成品檔</button>`}<div class="sp"></div><span class="chip b">${r.total_sec} 秒</span>${r.bpm?`<span class="chip b">${r.bpm} BPM</span>`:''}${(r.notes||[]).map(n=>`<span class="chip w">${esc(n)}</span>`).join('')}</div>
       <div style="padding:10px 18px 0;font-size:12px;color:var(--mute)">草稿裡的順序</div><div style="overflow:auto;flex:1">${rows}</div>
       ${this.publishBox(r)}
       <div style="padding:12px 18px;border-top:1px solid var(--line3);display:flex;gap:10px;align-items:center"><span style="font-size:12px;color:var(--mute);flex:1;line-height:1.5">${r.skipped?`略過 ${r.skipped} 段以控制長度　`:''}${r.exported?'':'<b style="color:var(--text)">CapCut 匯出設定</b>　1080P・30fps・碼率「推薦」・MP4／H.264・檔名維持商品名稱'}</span><button class="btn w" onclick="app.go('work')">回去調整</button><button class="btn k" onclick="app.openCapCut()">打開 CapCut</button></div>`;
     if(r.exported && !r.youtube_id) this.loadPublish(r);
     else if(r.youtube_id) this.loadProducts(r);
+  },
+  /* ---------- 完成頁預覽：瀏覽器照草稿順序播、拖曳換順序、改起點／字卡、重新產生 ---------- */
+  _pv:null,
+  async previewOpen(id){
+    const r=await this.call('preview_info', id); if(!r||!r.ok){ this.toast(r?r.error:'失敗',true); return; }
+    const rec=this.state.history.find(x=>x.id===id)||{};
+    const clips=((rec.spec||{}).clips||[]);
+    this._pv={id, segs:r.segments.map(s=>({...s, beats:s.beats||null})), opening:r.opening_url, openingEnd:+r.opening_end||0, music:r.music_url, musicStart:+r.music_start||0, name:r.name, clips, canRegen:r.can_regen, cur:0, playing:false, dirty:false};
+    $('#modalBox').classList.add('pv');
+    $('#modalBox').innerHTML=`<div style="padding:14px 18px;border-bottom:1px solid var(--line3);display:flex;align-items:center;gap:10px"><div style="font-weight:700;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.name)}</div><span id="pvTime" style="font-size:12px;color:var(--mute)"></span><button class="btn w sm" onclick="app.pvClose()">關閉</button></div>
+      <div style="display:flex;gap:16px;padding:14px 18px;min-height:0">
+        <div class="pvStage" id="pvStage" onclick="app.pvToggle()">
+          <video id="pvA" muted playsinline preload="auto"></video><video id="pvB" muted playsinline preload="auto" style="display:none"></video>
+          <video id="pvOp" muted playsinline preload="auto" style="display:none;object-fit:contain"></video>
+          <div class="ov" id="pvOv"></div>
+          <div id="pvPlay" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:44px;text-shadow:0 2px 12px rgba(0,0,0,.6)">▶</div>
+          <audio id="pvMusic" preload="auto"></audio>
+        </div>
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:10px">
+          <div style="font-size:12px;color:var(--mute)">順序（拖曳可換）</div>
+          <div class="pvStrip" id="pvStrip"></div>
+          <div id="pvEdit" class="card" style="padding:12px;display:flex;flex-direction:column;gap:10px"></div>
+          <div class="sp"></div>
+          <div style="display:flex;gap:8px;align-items:center"><span id="pvNote" style="font-size:12px;color:var(--mute)"></span><div class="sp"></div><button class="btn k" id="pvRegen" onclick="app.pvRegen()" ${r.can_regen?'':'disabled title="較舊版本做的紀錄沒有產生設定"'}>重新產生草稿</button></div>
+        </div></div>`;
+    $('#modal').classList.add('show');
+    this.pvRenderStrip(); this.pvSelect(0); this.pvShowFrame(0);
+    const m=$('#pvMusic'); if(this._pv.music){ m.src=this._pv.music; }
+  },
+  pvClose(){ this.pvStop(); $('#modal').classList.remove('show'); $('#modalBox').classList.remove('pv'); this._pv=null; },
+  pvRenderStrip(){
+    const pv=this._pv; const el=$('#pvStrip'); if(!pv||!el) return;
+    el.innerHTML=pv.segs.map((s,i)=>`<div class="pvSeg ${i===pv.cur?'on':''}" draggable="true" data-i="${i}" onclick="app.pvSelect(${i});app.pvShowFrame(${i})">${s.thumb?`<img src="${s.thumb}" alt="">`:'<div style="aspect-ratio:9/16;background:#222;border-radius:5px"></div>'}<span class="k">${s.how==='版型'?'版型':(s.closeup?'近拍':(s.multi?'多人':esc(s.model||'')))}</span><div class="d">${s.dur}s</div></div>`).join('');
+    el.querySelectorAll('.pvSeg').forEach(d=>{
+      d.addEventListener('dragstart',e=>{ e.dataTransfer.setData('text/plain',d.dataset.i); d.classList.add('ghost'); });
+      d.addEventListener('dragend',()=>d.classList.remove('ghost'));
+      d.addEventListener('dragover',e=>{ e.preventDefault(); const r=d.getBoundingClientRect(); const right=(e.clientX-r.left)>r.width/2; d.classList.toggle('ins-left',!right); d.classList.toggle('ins-right',right); });
+      d.addEventListener('dragleave',()=>d.classList.remove('ins-left','ins-right'));
+      d.addEventListener('drop',e=>{ e.preventDefault(); const from=+e.dataTransfer.getData('text/plain'); const right=d.classList.contains('ins-right'); d.classList.remove('ins-left','ins-right'); let to=+d.dataset.i+(right?1:0); if(from<to) to--; if(isNaN(from)||to===from) return; const [x]=pv.segs.splice(from,1); pv.segs.splice(to,0,x); pv.dirty=true; pv.cur=to; this.pvRenderStrip(); this.pvSelect(to); this.pvShowFrame(to); });
+    });
+    const tot=pv.segs.reduce((a,s)=>a+(+s.dur||0),0); $('#pvTime').textContent=`${pv.segs.length} 段・${tot.toFixed(1)} 秒`;
+    $('#pvNote').textContent=pv.dirty?'已修改，按「重新產生草稿」才會套用（會另存一支新草稿）':'';
+  },
+  pvSelect(i){
+    const pv=this._pv; if(!pv) return; pv.cur=i; const s=pv.segs[i]; if(!s) return;
+    document.querySelectorAll('.pvSeg').forEach((d,j)=>d.classList.toggle('on',j===i));
+    const el=$('#pvEdit');
+    if(s.how==='版型'){ el.innerHTML=`<div style="font-size:12px;color:var(--mute)">版型段（固定）</div>`; return; }
+    const same=pv.clips.filter(c=>!c.closeup&&!c.multi&&(c.model||'')===(s.model||'')&&c.path!==s.path);
+    const kindSel=s.closeup?'close':(s.multi?'multi':'clip');
+    el.innerHTML=`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <span style="font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.name)}</span>
+        <select class="sel" style="width:100px" onchange="app.pvSetKind(${i},this.value)"><option value="clip" ${kindSel==='clip'?'selected':''}>滿版</option><option value="close" ${kindSel==='close'?'selected':''}>近拍</option><option value="multi" ${kindSel==='multi'?'selected':''}>多人</option></select>
+        <span style="font-size:12px;color:var(--mute)">從第幾秒</span><input class="ipt" style="width:70px" value="${esc(s.start)}" onchange="app.pvSetStart(${i},this.value)">
+        <button class="btn l sm" onclick="app.pvRemove(${i})">移除這段</button></div>
+      ${same.length?`<div style="display:flex;gap:8px;align-items:center"><span style="font-size:12px;color:var(--mute)">換成</span><select class="sel" style="flex:1" onchange="if(this.value){app.pvSwap(${i},this.value);this.value='';}"><option value="">同模特的其他片段…</option>${same.map(c=>`<option value="${esc(c.path)}">${esc(c.name)}</option>`).join('')}</select></div>`:''}
+      ${(!s.closeup&&!s.multi&&s.model)?`<div style="display:flex;gap:8px;align-items:flex-start"><span style="font-size:12px;color:var(--mute);padding-top:6px">字卡</span><textarea class="ipt" style="flex:1;height:64px;font-size:12px;line-height:1.5;resize:none" onchange="app.pvSetCard(${i},this.value)">${esc(s.card||'')}</textarea></div>`:''}`;
+  },
+  pvSetKind(i,k){ const s=this._pv.segs[i]; s.closeup=(k==='close'); s.multi=(k==='multi'); if(k!=='clip') s.card=''; this._pv.dirty=true; this.pvRenderStrip(); this.pvSelect(i); this.pvShowFrame(i); },
+  pvSetStart(i,v){ const s=this._pv.segs[i]; s.start=v===''?'':+v; s.thumb=''; this._pv.dirty=true; this.pvRenderStrip(); this.pvShowFrame(i); },
+  pvSetCard(i,v){ this._pv.segs[i].card=v; this._pv.dirty=true; this.pvShowFrame(i); },
+  pvRemove(i){ const pv=this._pv; if(pv.segs.filter(s=>s.how!=='版型').length<=1){ this.toast('至少要留一段',true); return; } pv.segs.splice(i,1); pv.dirty=true; pv.cur=Math.max(0,Math.min(i,pv.segs.length-1)); this.pvRenderStrip(); this.pvSelect(pv.cur); this.pvShowFrame(pv.cur); },
+  pvSwap(i,path){ const pv=this._pv; const c=pv.clips.find(x=>x.path===path); if(!c) return; const s=pv.segs[i]; Object.assign(s,{path:c.path, name:c.name, start:'', thumb:'', url:'/media?p='+encodeURIComponent(c.path), missing:false}); pv.dirty=true; this.pvRenderStrip(); this.pvSelect(i); this.pvShowFrame(i); },
+  pvOverlay(s, t){
+    const pv=this._pv; const ov=$('#pvOv'); if(!ov) return;
+    const inOpening=(pv.cur===0 && t<pv.openingEnd && pv.opening);
+    let html='';
+    if(!inOpening){
+      if(s.multi) html+=`<div class="pvAll">ALL SIZES</div>`;
+      else if(s.card) html+=`<div class="pvCard">${esc(s.card)}</div>`;
+      html+=`<div class="pvTitle"><span>${esc(pv.name)}</span></div>`;
+    }
+    ov.innerHTML=html;
+  },
+  pvShowFrame(i){
+    const pv=this._pv; if(!pv) return; const s=pv.segs[i]; if(!s) return;
+    this.pvStop();
+    const v=$('#pvA'); $('#pvB').style.display='none'; v.style.display='block';
+    if(s.url){ v.src=s.url+'#t='+(+s.start||0); v.currentTime=+s.start||0; v.style.transform=`scale(${s.scale||1}) translateX(${((s.tx||0)*50)}%)`; }
+    this.pvOverlay(s, 1e9);
+  },
+  pvToggle(){ const pv=this._pv; if(!pv) return; if(pv.playing) this.pvStop(); else this.pvPlayFrom(pv.cur); },
+  pvStop(){ const pv=this._pv; if(!pv) return; pv.playing=false; clearTimeout(pv._t); ['pvA','pvB','pvOp'].forEach(id=>{ const v=$('#'+id); if(v){ v.pause(); } }); const m=$('#pvMusic'); if(m) m.pause(); const op=$('#pvOp'); if(op) op.style.display='none'; const b=$('#pvPlay'); if(b) b.style.display='flex'; },
+  pvPlayFrom(i){
+    const pv=this._pv; if(!pv) return; pv.playing=true; $('#pvPlay').style.display='none';
+    const segs=pv.segs; let idx=i; let vid=$('#pvA'), other=$('#pvB');
+    const elapsedBefore=segs.slice(0,i).reduce((a,s)=>a+(+s.dur||0),0);
+    const m=$('#pvMusic'); if(pv.music){ try{ m.currentTime=pv.musicStart+elapsedBefore; m.play().catch(()=>{}); }catch(e){} }
+    if(i===0 && pv.opening){ const op=$('#pvOp'); op.src=pv.opening; op.style.display='block'; op.currentTime=0; op.play().catch(()=>{}); setTimeout(()=>{ op.style.display='none'; if(pv.playing) this.pvOverlay(segs[pv.cur],1e9); }, pv.openingEnd*1000); }
+    const step=()=>{
+      if(!pv.playing) return;
+      if(idx>=segs.length){ this.pvStop(); pv.cur=0; this.pvRenderStrip(); this.pvShowFrame(0); return; }
+      const s=segs[idx]; pv.cur=idx; document.querySelectorAll('.pvSeg').forEach((d,j)=>d.classList.toggle('on',j===idx));
+      vid.style.display='block'; other.style.display='none';
+      if(s.url){ if(!vid.src.includes(encodeURIComponent(s.path))) vid.src=s.url; vid.currentTime=+s.start||0; vid.style.transform=`scale(${s.scale||1}) translateX(${((s.tx||0)*50)}%)`; vid.play().catch(()=>{}); }
+      this.pvOverlay(s, idx===0?0:1e9);
+      // 預載下一段
+      const nx=segs[idx+1]; if(nx&&nx.url){ other.src=nx.url; other.currentTime=+nx.start||0; }
+      pv._t=setTimeout(()=>{ idx++; [vid,other]=[other,vid]; step(); }, (+s.dur||1)*1000);
+    };
+    step();
+  },
+  async pvRegen(){
+    const pv=this._pv; if(!pv) return;
+    if(!confirm('會用目前的順序與設定另外產生一支新草稿（CapCut 要先關閉）。繼續？')) return;
+    const seq=pv.segs.map(s=>({kind:s.how==='版型'?'layout':(s.closeup?'close':(s.multi?'multi':'clip')), path:s.path, start:(s.start===''||s.start===undefined)?null:+s.start, beats:s.beats||null, card_text:s.card||''}));
+    const r=await this.call('regenerate', pv.id, seq);
+    if(!r||!r.ok){ this.toast(r?r.error:'失敗',true); return; }
+    this.pvClose(); this.go('done'); this.toast('重新產生中…');
   },
   rebindOpen(id){
     this._rebindId=id;

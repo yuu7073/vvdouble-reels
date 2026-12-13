@@ -936,6 +936,7 @@ class Api:
                 r["sku"] = spec.get("sku") or ""
                 r["extras"] = [{"name": (e.get("name") or "").strip(), "sku": (e.get("sku") or "").strip()}
                                for e in (spec.get("extras") or []) if (e.get("name") or "").strip()]
+                r["spec"] = {k: v for k, v in spec.items() if k not in ("sequence", "_replaces")}      # 預覽頁改順序後重新產生要用
                 r["features"] = spec.get("features") or []
                 r["background"] = spec.get("background") or ""
                 r["opening"] = r.get("opening") or ""
@@ -948,6 +949,9 @@ class Api:
                 r["id"] = hashlib.md5(f"{name}|{r['created']}".encode("utf-8")).hexdigest()[:10]
                 results.append(r)
                 if r.get("ok"):
+                    if spec.get("_replaces"):
+                        self.history = [h for h in self.history if h.get("id") != spec["_replaces"]]
+                        r["replaces"] = spec["_replaces"]
                     self.history.append({k: v for k, v in r.items() if k not in ("trace",)})
                     _save_json(HISTORY_FILE, self.history)
                     self._face_learn_spec(spec)
@@ -2279,6 +2283,53 @@ class Api:
             import random
             return random.choice(lst)
         return sorted(lst, key=lambda t: (t["uses"], (t["last_use"] or {}).get("date", "")))[0]
+
+    # ---------- 預覽（完成頁：瀏覽器直接播草稿順序） ----------
+    def preview_info(self, hist_id):
+        """每段的縮圖／播放網址、開頭動畫 webm、音樂；給完成頁的預覽播放器"""
+        from urllib.parse import quote
+        rec = next((h for h in self.history if h.get("id") == hist_id), None)
+        if not rec:
+            return {"ok": False, "error": "找不到紀錄"}
+        segs = []
+        for i, sg in enumerate(rec.get("segments") or []):
+            p = sg.get("path") or ""
+            d = dict(sg)
+            d["url"] = ("/media?p=" + quote(p)) if p and os.path.exists(p) else ""
+            d["missing"] = not (p and os.path.exists(p))
+            try:
+                key = hashlib.md5(f"{p}|{sg.get('start', 0)}".encode("utf-8")).hexdigest()
+                d["thumb"] = _thumb(p, float(sg.get("start") or 0) + 0.3, "seg_" + key) if d["url"] else ""
+            except Exception:
+                d["thumb"] = ""
+            segs.append(d)
+        op = rec.get("opening") or ""
+        webm = os.path.splitext(op)[0] + ".webm" if op else ""
+        mus = rec.get("music") or ""
+        return {"ok": True, "segments": segs,
+                "opening_url": ("/media?p=" + quote(webm)) if webm and os.path.exists(webm) else "",
+                "opening_end": rec.get("opening_end") or 0,
+                "music_url": ("/media?p=" + quote(mus)) if mus and os.path.exists(mus) else "",
+                "music_start": rec.get("music_start") or 0,
+                "name": rec.get("name", ""), "can_regen": bool(rec.get("spec"))}
+
+    def regenerate(self, hist_id, sequence):
+        """預覽頁改好的順序／起點／字卡 → 用原本的 spec 重新產生一支新草稿（同名會自動加 -2）；舊紀錄沒匯出、沒上傳就移除"""
+        rec = next((h for h in self.history if h.get("id") == hist_id), None)
+        if not rec or not rec.get("spec"):
+            return {"ok": False, "error": "這筆紀錄沒有保存產生設定（較舊版本做的），請回製作頁重做"}
+        spec = dict(rec["spec"])
+        seq = []
+        for it in sequence or []:
+            seq.append({"kind": it.get("kind") or "clip", "path": it.get("path") or "", "start": it.get("start"),
+                        "beats": it.get("beats"), "card_text": (it.get("card_text") or "").strip()})
+        if not any(q["kind"] != "layout" for q in seq):
+            return {"ok": False, "error": "沒有片段"}
+        spec["sequence"] = seq
+        spec["name"] = rec.get("name") or spec.get("name")
+        if not rec.get("exported") and not rec.get("youtube_id"):
+            spec["_replaces"] = hist_id          # 新草稿成功後才移除舊紀錄
+        return self.generate([spec])
 
     # ---------- 人臉 ----------
     def _face_learn_spec(self, spec):

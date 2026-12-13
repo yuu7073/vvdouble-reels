@@ -318,8 +318,31 @@ def build_draft(spec, models, log=None, progress=None):
     pattern = L["pattern"].split(",") if L else None
     length_mode = str(opt.get("length_mode") or "").strip() or ("fit" if g.MAX_TOTAL_SEC >= 28 else str(int(g.MAX_TOTAL_SEC)))
     mu_pairs = [(c.get("path"), c) for c in multis]
-    plan = P.build_sequence(groups, cl_pairs, pattern, length_mode, beat_len if beats else 0.5, layout_id, multis=mu_pairs)
-    sequence = [(kind, item[0] if item else None, item[1] if item else None, nb) for kind, item, nb in plan["seq"]]
+    fixed = spec.get("sequence") or None
+    if fixed:
+        # 預覽頁改過順序／起點／字卡：照指定順序排，不再由 planner 挑段；每項 {kind, path, start?, beats?, card_text?}
+        by_path = {c.get("path"): c for c in clips_in}
+        sequence = []
+        for it in fixed:
+            kind = it.get("kind") or "clip"
+            if kind == "layout":
+                sequence.append(("layout", None, None, None))
+                continue
+            c0 = by_path.get(it.get("path"))
+            if not c0:
+                continue
+            c = dict(c0)
+            if it.get("start") is not None and it.get("start") != "":
+                c["start"] = it["start"]
+            if it.get("card_text"):
+                c["card_text"] = it["card_text"]
+            nb = it.get("beats")
+            sequence.append((kind, c.get("path"), c, (int(nb) if nb else None)))
+        plan = {"seq": [], "skipped": [], "n_m": sum(1 for q in sequence if q[0] in ("clip", "multi")),
+                "n_d": sum(1 for q in sequence if q[0] == "close"), "n_mu": sum(1 for q in sequence if q[0] == "multi"), "total": 0}
+    else:
+        plan = P.build_sequence(groups, cl_pairs, pattern, length_mode, beat_len if beats else 0.5, layout_id, multis=mu_pairs)
+        sequence = [(kind, item[0] if item else None, item[1] if item else None, nb) for kind, item, nb in plan["seq"]]
     picked_groups = []
     for k, grp in groups:
         used = [it for it in grp if any(sq[1] == it[0] for sq in sequence if sq[0] == "clip")]
@@ -584,7 +607,7 @@ def build_draft(spec, models, log=None, progress=None):
             else:
                 close_runs.append([cursor, dur])
             out_segments.append({"path": full, "name": fname, "closeup": True, "start": round(start / SEC, 2),
-                                 "dur": round(dur / SEC, 2), "how": how,
+                                 "dur": round(dur / SEC, 2), "how": how, "beats": nb,
                                  "stabilized": mat.material_id in g.STABILIZE_IDS})
             _log(log, f"{fname} 從 {start / SEC:.1f}s 取 {dur / SEC:.1f}s（{how}，近拍）")
             next_start(full, start, dur)
@@ -612,7 +635,7 @@ def build_draft(spec, models, log=None, progress=None):
         how = g.maybe_stabilize(mat, full, skip, dur, how)
         cs = g.center_settings(info, skip / SEC, (skip + dur) / SEC, group=is_multi)
         clip_settings = None
-        scale = 1.0
+        scale, tx = 1.0, 0.0
         if cs:
             scale, tx = cs
             clip_settings = ClipSettings(scale_x=scale, scale_y=scale, transform_x=tx)
@@ -626,15 +649,17 @@ def build_draft(spec, models, log=None, progress=None):
             else:
                 multi_runs.append([cursor, dur])
         model = models.get(model_name.upper()) if model_name else None
+        text = ""
         if model:
             size_text = (c.get("size_text") or "").strip()
-            text = g.card_text(model, size_text, g.FIT_DEFAULT)
+            text = (c.get("card_text") or "").strip() or g.card_text(model, size_text, g.FIT_DEFAULT)
             if card_runs and card_runs[-1][0] == text and card_runs[-1][1] + card_runs[-1][2] == cursor:
                 card_runs[-1][2] += dur
             else:
                 card_runs.append([text, cursor, dur])
         out_segments.append({"path": full, "name": fname, "closeup": False, "multi": is_multi, "model": model_name,
-                             "start": round(skip / SEC, 2), "dur": round(dur / SEC, 2), "how": how,
+                             "start": round(skip / SEC, 2), "dur": round(dur / SEC, 2), "how": how, "beats": nb,
+                             "card": text, "tx": round(float(tx), 3),
                              "scale": round(scale, 2), "stabilized": mat.material_id in g.STABILIZE_IDS})
         _log(log, f"{fname} 從 {skip / SEC:.1f}s 取 {dur / SEC:.1f}s（{how}{'，多人' if is_multi else ''}）")
         next_start(full, skip, dur)
@@ -776,4 +801,5 @@ def build_draft(spec, models, log=None, progress=None):
             "notes": [str(x) for x in post], "skipped": skipped,
             "bpm": round(bpm) if bpm else None, "music_start": round(music_start, 1) if bgm else None,
             "opening": opening_path if opening_window else "",
+            "opening_end": round(opening_window[1] / SEC, 2) if opening_window else 0,
             "draft_path": os.path.join(g.DRAFT_FOLDER, name)}
