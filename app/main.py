@@ -521,6 +521,8 @@ class Api:
                     if vs and not self._faces.data.get(name):
                         self._faces.add(name, vs, check=False)
                 self._faces.save()
+                if not face._load():
+                    print(f"人臉模型載入失敗：{face.LOAD_ERROR}")
             except Exception as e:
                 print(f"人臉名單載入失敗：{e}")
                 self._faces = None
@@ -599,6 +601,7 @@ class Api:
             "face_ok": self._faces is not None,
             "face_counts": self._faces.counts() if self._faces else {},
             "face_learning": self._face_learning,
+            "face_error": (getattr(face, "LOAD_ERROR", "") if face else "face 模組缺少") if self._faces else "",
             "vision_error": VISION_ERROR or ("" if (vision and vision.available()) else getattr(vision, "LOAD_ERROR", "模型或套件缺少")),
             "version": VERSION,
             "auth": self.auth_state(),
@@ -739,7 +742,9 @@ class Api:
                                 who = ""        # 名單裡有、但模特資料已刪掉的人：不自動填
                         # 診斷：抓到幾格臉、前兩名分數（黑色視窗與卡片提示都看得到）
                         guess = "、".join(f"{n} {sc:.2f}" for sc, n in ranked[:2])
-                        print(f"人臉 {os.path.basename(src)}：{len(embs)} 格有臉；{guess or '沒有臉'} → {who or '未達門檻'}")
+                        if not embs:
+                            guess = ("模型載入失敗：" + face.LOAD_ERROR) if face.LOAD_ERROR else "沒抓到臉"
+                        print(f"人臉 {os.path.basename(src)}：{len(embs)} 格有臉；{guess} → {who or '未達門檻'}")
                     except Exception as e:
                         print(f"人臉辨識失敗 {os.path.basename(src)}：{e}")
                 out["clips"].append({
