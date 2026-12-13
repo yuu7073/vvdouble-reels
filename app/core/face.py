@@ -52,7 +52,7 @@ def _load():
             import onnxruntime as ort
             ort.set_default_logger_severity(3)
             so = ort.SessionOptions()
-            so.intra_op_num_threads = 2
+            so.intra_op_num_threads = 4
             _det = ort.InferenceSession(DET_MODEL, so, providers=["CPUExecutionProvider"])
             _rec = ort.InferenceSession(REC_MODEL, so, providers=["CPUExecutionProvider"])
             return True
@@ -182,7 +182,7 @@ def faces_in(img, min_size=40):
     return out
 
 
-def _decode_sampled(path, fps=0.5, width=720, limit=40):
+def _decode_sampled(path, fps=1.0, width=960, limit=60):
     """每 1/fps 秒取一格（比關鍵影格密），回傳 [n,h,w,3] BGR 或 None"""
     import re
     import subprocess
@@ -205,8 +205,8 @@ def _decode_sampled(path, fps=0.5, width=720, limit=40):
     return np.frombuffer(r.stdout[: n * w * h * 3], dtype=np.uint8).reshape(n, h, w, 3)
 
 
-def clip_embeddings(path, n=6, width=720, min_size=28):
-    """影片每 2 秒取一格、最多用 n 格，每格取最大的一張臉 → 嵌入清單（可能為空）"""
+def clip_embeddings(path, n=10, width=960, min_size=22):
+    """影片每秒取一格、最多用 n 格（平均分布），每格取最大的一張臉 → 嵌入清單（可能為空）"""
     if not _load():
         return []
     from PIL import Image
