@@ -727,21 +727,25 @@ class Api:
                 except Exception:
                     strip = ""
                 person, multi = _has_person(fp, dur)
-                who, who_score = "", 0.0
+                who, who_score, guess = "", 0.0, ""
                 if self._faces and person and not multi:
                     try:
                         embs = face.clip_embeddings(fp)
+                        ranked = self._faces.scores(embs) if embs else []
                         if embs:
                             self._face_cache[fp] = embs
                             who, who_score = self._faces.identify(embs)
                             if who and who.upper() not in {(m.get("name") or "").upper() for m in self.models}:
                                 who = ""        # 名單裡有、但模特資料已刪掉的人：不自動填
+                        # 診斷：抓到幾格臉、前兩名分數（黑色視窗與卡片提示都看得到）
+                        guess = "、".join(f"{n} {sc:.2f}" for sc, n in ranked[:2])
+                        print(f"人臉 {os.path.basename(src)}：{len(embs)} 格有臉；{guess or '沒有臉'} → {who or '未達門檻'}")
                     except Exception as e:
                         print(f"人臉辨識失敗 {os.path.basename(src)}：{e}")
                 out["clips"].append({
                     "id": key, "path": fp, "source": src, "name": os.path.basename(src), "duration": round(dur, 1),
                     "thumb": thumb, "strip": strip, "closeup": (person is False), "multi": bool(multi), "person": person,
-                    "transcoded": bool(note), "face": who or "", "face_score": round(float(who_score or 0), 2),
+                    "transcoded": bool(note), "face": who or "", "face_score": round(float(who_score or 0), 2), "face_guess": guess,
                 })
             except Exception as e:
                 out["clips"].append({"id": _file_key(fp), "path": fp, "name": os.path.basename(fp),
