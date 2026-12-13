@@ -52,6 +52,11 @@ try:
 except Exception as _e:
     vision = None
     VISION_ERROR = f"vision 載入失敗：{_e}"
+try:
+    import face  # noqa: E402
+except Exception as _e:
+    face = None
+    print(f"face 載入失敗：{_e}")
 
 APP_NAME = "VVReels"
 DATA_DIR = os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~"), APP_NAME)
@@ -129,6 +134,7 @@ SETTINGS_FILE = os.path.join(DATA_DIR, "settings.json")
 SESSION_FILE = os.path.join(DATA_DIR, "session.json")     # 上次關掉時製作頁的內容（商品、影片、設定），下次打開自動帶回
 MODELS_FILE = os.path.join(DATA_DIR, "models.json")
 HISTORY_FILE = os.path.join(DATA_DIR, "history.json")
+FACES_FILE = os.path.join(DATA_DIR, "faces.json")          # 人臉名單（每位模特多個特徵向量，不是照片）
 THUMB_DIR = os.path.join(DATA_DIR, "thumbs")
 os.makedirs(THUMB_DIR, exist_ok=True)
 MUSIC_INDEX_NAME = "音樂庫索引.json"
@@ -504,6 +510,20 @@ class Api:
         if self.models is None:
             self.models = self._migrate_models_csv()
         self.history = _load_json(HISTORY_FILE, [])
+        self._faces = None
+        self._face_cache = {}          # 影片路徑 → 這次讀入時算好的臉部特徵（產生草稿後用來學習）
+        self._face_learning = ""       # 背景學習進度文字
+        if face is not None and face.available():
+            try:
+                self._faces = face.Gallery(FACES_FILE)
+                seed = _load_json(os.path.join(CORE, "faces_seed.json"), {}).get("people", {})
+                for name, vs in seed.items():          # 內建樣本：只在這台還沒有這個人的樣本時補進去
+                    if vs and not self._faces.data.get(name):
+                        self._faces.add(name, vs, check=False)
+                self._faces.save()
+            except Exception as e:
+                print(f"人臉名單載入失敗：{e}")
+                self._faces = None
         self._busy = False
         self._events = []
         self._lock = threading.Lock()
@@ -576,6 +596,9 @@ class Api:
             "capcut_running": g.capcut_running(),
             "draft_folder_ok": os.path.isdir(self.settings["draft_folder"]),
             "vision_ok": bool(vision and vision.available()),
+            "face_ok": self._faces is not None,
+            "face_counts": self._faces.counts() if self._faces else {},
+            "face_learning": self._face_learning,
             "vision_error": VISION_ERROR or ("" if (vision and vision.available()) else getattr(vision, "LOAD_ERROR", "模型或套件缺少")),
             "version": VERSION,
             "auth": self.auth_state(),
@@ -704,10 +727,21 @@ class Api:
                 except Exception:
                     strip = ""
                 person, multi = _has_person(fp, dur)
+                who, who_score = "", 0.0
+                if self._faces and person and not multi:
+                    try:
+                        embs = face.clip_embeddings(fp)
+                        if embs:
+                            self._face_cache[fp] = embs
+                            who, who_score = self._faces.identify(embs)
+                            if who and who.upper() not in {(m.get("name") or "").upper() for m in self.models}:
+                                who = ""        # 名單裡有、但模特資料已刪掉的人：不自動填
+                    except Exception as e:
+                        print(f"人臉辨識失敗 {os.path.basename(src)}：{e}")
                 out["clips"].append({
                     "id": key, "path": fp, "source": src, "name": os.path.basename(src), "duration": round(dur, 1),
                     "thumb": thumb, "strip": strip, "closeup": (person is False), "multi": bool(multi), "person": person,
-                    "transcoded": bool(note),
+                    "transcoded": bool(note), "face": who or "", "face_score": round(float(who_score or 0), 2),
                 })
             except Exception as e:
                 out["clips"].append({"id": _file_key(fp), "path": fp, "name": os.path.basename(fp),
@@ -900,6 +934,7 @@ class Api:
                 if r.get("ok"):
                     self.history.append({k: v for k, v in r.items() if k not in ("trace",)})
                     _save_json(HISTORY_FILE, self.history)
+                    self._face_learn_spec(spec)
                     self._status_set(r.get("sku") or name, {"name": name, "draft_at": r["created"],
                                                              "draft_by": os.environ.get("COMPUTERNAME", "")})
                     if r.get("music"):
@@ -2187,6 +2222,107 @@ class Api:
             return random.choice(lst)
         return sorted(lst, key=lambda t: (t["uses"], (t["last_use"] or {}).get("date", "")))[0]
 
+    # ---------- 人臉 ----------
+    def _face_learn_spec(self, spec):
+        """草稿產生成功＝使用者確認過每支片段是誰：把這次讀入時算好的特徵加進名單"""
+        if not self._faces:
+            return
+        try:
+            n = 0
+            for c in spec.get("clips") or []:
+                name = (c.get("model") or "").strip()
+                if not name or c.get("closeup") or c.get("multi"):
+                    continue
+                embs = self._face_cache.pop(c.get("path", ""), None)
+                if embs:
+                    n += self._faces.add(name, embs)
+            if n:
+                self._faces.save()
+        except Exception as e:
+            print(f"人臉學習失敗：{e}")
+
+    def _face_learn_history(self, limit=120):
+        """開機背景：從過去的完成紀錄（片段＋模特）補樣本，每支片段只學一次"""
+        if not self._faces:
+            return
+        try:
+            seen = set(_load_json(FACES_FILE + ".seen", []))
+            todo = []
+            for rec in reversed(self.history):
+                for sgm in rec.get("segments") or []:
+                    p = sgm.get("path") or ""
+                    name = (sgm.get("model") or "").strip()
+                    if not p or not name or sgm.get("closeup") or sgm.get("multi") or sgm.get("how") == "版型":
+                        continue
+                    if p in seen or not os.path.exists(p):
+                        continue
+                    todo.append((p, name))
+                    seen.add(p)
+                    if len(todo) >= limit:
+                        break
+                if len(todo) >= limit:
+                    break
+            counts = {}
+            for i, (p, name) in enumerate(todo):
+                if (self._faces.counts().get(name, 0)) >= 40:
+                    continue
+                self._face_learning = f"學習人臉 {i + 1}/{len(todo)}"
+                try:
+                    embs = face.clip_embeddings(p)
+                    counts[name] = counts.get(name, 0) + self._faces.add(name, embs)
+                except Exception:
+                    pass
+                if i % 10 == 9:
+                    self._faces.save()
+            self._faces.save()
+            _save_json(FACES_FILE + ".seen", sorted(seen))
+            self._face_learning = ""
+            if counts:
+                print("人臉學習：" + "、".join(f"{k} +{v}" for k, v in counts.items()))
+        except Exception as e:
+            self._face_learning = ""
+            print(f"人臉背景學習失敗：{e}")
+
+    def face_state(self):
+        return {"ok": self._faces is not None, "counts": self._faces.counts() if self._faces else {},
+                "learning": self._face_learning,
+                "error": "" if self._faces else (getattr(face, "LOAD_ERROR", "") if face else "face 模組缺少")}
+
+    def face_add_photos(self, name):
+        """模特資料頁：選幾張這位模特的照片（正面清楚的）加進名單"""
+        name = (name or "").strip()
+        if not self._faces or not name:
+            return {"ok": False, "error": "人臉辨識未啟用或沒有名字"}
+        r = self._window.create_file_dialog(webview.FileDialog.OPEN, allow_multiple=True,
+                                           file_types=("照片 (*.jpg;*.jpeg;*.png;*.webp)", "所有檔案 (*.*)"))
+        paths = list(r or [])
+        if not paths:
+            return {"ok": False, "cancel": True}
+        from PIL import Image, ImageOps
+        embs, skipped = [], []
+        for p in paths:
+            try:
+                img = ImageOps.exif_transpose(Image.open(p).convert("RGB"))
+                img.thumbnail((1200, 1200))
+                fs = face.faces_in(img, min_size=60)
+                if not fs:
+                    skipped.append(os.path.basename(p))
+                    continue
+                fs.sort(key=lambda f: (f["box"][2] - f["box"][0]) * (f["box"][3] - f["box"][1]), reverse=True)
+                embs.append(fs[0]["emb"])
+            except Exception:
+                skipped.append(os.path.basename(p))
+        n = self._faces.add(name, embs, check=len(self._faces.data.get(name, [])) >= 3)
+        self._faces.save()
+        return {"ok": True, "added": n, "skipped": skipped, "counts": self._faces.counts()}
+
+    def face_reset(self, name):
+        if not self._faces:
+            return {"ok": False}
+        self._faces.data.pop((name or "").strip(), None)
+        self._faces.save()
+        return {"ok": True, "counts": self._faces.counts()}
+
     # ---------- 模特 ----------
     def save_models(self, models):
         self.models = [m for m in (models or []) if (m.get("name") or "").strip()]
@@ -2324,6 +2460,7 @@ def main():
     threading.Timer(3.0, api._warm_todo).start()
     threading.Thread(target=api._watch_exports, daemon=True).start()
     threading.Thread(target=_prune_transcode, daemon=True).start()     # 開機順便清轉檔快取
+    threading.Timer(20.0, api._face_learn_history).start()             # 開機 20 秒後背景從完成紀錄學人臉
     def _opening_sync_loop():
         while True:
             api._opening_sync()

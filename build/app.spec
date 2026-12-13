@@ -8,6 +8,9 @@ datas = [
     (os.path.join(root, "ui", "index.html"), "ui"),
     (os.path.join(root, "core", "person_detection.onnx"), "core"),
     (os.path.join(root, "core", "person_anchors.npy"), "core"),
+    (os.path.join(root, "core", "face_detector.onnx"), "core"),
+    (os.path.join(root, "core", "face_recognizer.onnx"), "core"),
+    (os.path.join(root, "core", "faces_seed.json"), "core"),
     (os.path.join(root, "core", "樣式.json"), "core"),
     (os.path.join(root, "core", "潤飾.json"), "core"),
     (os.path.join(root, "core", "版型文字模板.json"), "core"),
@@ -31,7 +34,7 @@ for pkg in ("onnxruntime", "pycapcut", "imageio_ffmpeg", "pymediainfo", "webview
         datas += d; binaries += b; hiddenimports += h
     except Exception as e:
         print("collect_all skip", pkg, e)
-hiddenimports += ["webview.platforms.winforms", "webview.platforms.edgechromium", "clr", "PIL.Image", "numpy", "generator", "engine", "vision", "layouts", "camera_overlay", "torn_overlay", "stamp_overlay", "planner", "truststore", "certifi", "version"]
+hiddenimports += ["webview.platforms.winforms", "webview.platforms.edgechromium", "clr", "PIL.Image", "numpy", "generator", "engine", "vision", "face", "layouts", "camera_overlay", "torn_overlay", "stamp_overlay", "planner", "truststore", "certifi", "version"]
 
 a = Analysis(
     [os.path.join(root, "main.py")],

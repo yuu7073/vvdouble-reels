@@ -340,10 +340,10 @@ input.ipt::placeholder{color:var(--faint)}
     <div style="padding:22px;display:flex;flex-direction:column;gap:14px;max-width:820px">
       <div class="row"><div class="h" style="font-size:15px;color:var(--ink)">模特資料</div><button class="btn l sm" onclick="app.refreshBeauty()">從「實穿模板」更新潤飾</button></div>
       <div class="card">
-        <div class="tr head" style="grid-template-columns:140px 100px 100px 1fr 40px"><span>名字</span><span>身高</span><span>體重</span><span>潤飾</span><span></span></div>
+        <div class="tr head" style="grid-template-columns:140px 90px 90px 1fr 190px 40px"><span>名字</span><span>身高</span><span>體重</span><span>潤飾</span><span>人臉辨識</span><span></span></div>
         <div id="modelRows"></div>
       </div>
-      <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn w" onclick="app.addModelRow()">＋ 新模特</button><button class="btn k" onclick="app.saveModels()">儲存</button></div>
+      <div style="display:flex;gap:10px;align-items:center"><span id="faceStatus" style="font-size:12px;color:var(--mute)"></span><div class="sp"></div><button class="btn w" onclick="app.addModelRow()">＋ 新模特</button><button class="btn k" onclick="app.saveModels()">儲存</button></div>
     </div>
   </div>
 
@@ -812,13 +812,14 @@ const app = {
       if (wear) { const m=wear.slice(1).match(/^(大碼|中碼|小碼|SM|ML|XL2L|3L4L|5L6L|XL|2L|3L|4L|5L|6L)(.*)$/i); if(m){ size=m[1]; fit=m[2]; } else { size=wear.slice(1); } }
       else if (parts[2] && SIZES.includes(parts[2])) size=parts[2];
       const startM=c.name.match(/@(\d+(?:\.\d+)?)/);
-      const modelName=(isClose||isMulti)?'':(byName?byName.name:(last?last.model:(s.last_model||(this.state.models[0]?.name||''))));
+      const byFace=(!isClose&&!isMulti&&c.face)?this.state.models.find(m=>m.name.toUpperCase()===String(c.face).toUpperCase()):null;
+      const modelName=(isClose||isMulti)?'':(byFace?byFace.name:(byName?byName.name:(last?last.model:(s.last_model||(this.state.models[0]?.name||'')))));
       const sheet=(P.modelSizes||{})[modelName.toUpperCase()]||null;   // 上架排程表裡這位模特的著用尺碼
       // 商品頁有尺寸表但沒有這位模特：尺碼留空（顯示 ?），不沿用上一支的，避免帶錯
       const sheetHas=Object.keys(P.modelSizes||{}).length>0;
       const fallbackSize=sheetHas?'':(last?last.size:(s.last_size||'大碼'));
       const fallbackFit=sheetHas?'':(last?last.fit:'舒適');
-      P.clips.push({...c, closeup:isClose, multi:isMulti, model: modelName,
+      P.clips.push({...c, closeup:isClose, multi:isMulti, model: modelName, autoFace: !!byFace,
         size: (isClose||isMulti)?'':(size||(sheet&&sheet.size)||fallbackSize),
         fit: fit||(sheet&&sheet.fit)||fallbackFit, start: startM?startM[1]:''});
     }
@@ -838,7 +839,7 @@ const app = {
     P.music={path:t.path, name:t.name, auto:true}; if(this.P()===P){ this.renderMusicSel(); this.renderList(); this.renderEstimate(); }
   },
   scrub(el,e){ const r=el.getBoundingClientRect(); const k=Math.max(0,Math.min(5,Math.floor((e.clientX-r.left)/r.width*6))); el.style.backgroundPosition=`${k*20}% 0`; const b=el.querySelector('b'); if(b) b.style.marginLeft=`${k*16.6}%`; },
-  setClip(i, k, v) { const c=this.P().clips[i]; if(k==='use'){ c.use=(v===true||v==='true'); this.renderGrid(); return; } c[k]=v; if(k==='closeup'||k==='multi'){ if(v){ c.model=''; c.size=''; if(k==='closeup') c.multi=false; else c.closeup=false; } else {c.model=c.model||this.state.models[0]?.name||''; c.size=c.size||'大碼';} this.renderGrid(); } else { if(k==='model'){ this.state.settings.last_model=v; const sh=(this.P().modelSizes||{})[String(v).toUpperCase()]; if(sh&&sh.size){ c.size=sh.size; if(sh.fit) c.fit=sh.fit; this.renderGrid(); return; } } if(k==='size') this.state.settings.last_size=v; this.renderCounts(); } },
+  setClip(i, k, v) { const c=this.P().clips[i]; if(k==='use'){ c.use=(v===true||v==='true'); this.renderGrid(); return; } c[k]=v; if(k==='closeup'||k==='multi'){ if(v){ c.model=''; c.size=''; if(k==='closeup') c.multi=false; else c.closeup=false; } else {c.model=c.model||this.state.models[0]?.name||''; c.size=c.size||'大碼';} this.renderGrid(); } else { if(k==='model'){ this.state.settings.last_model=v; c.autoFace=false; const sh=(this.P().modelSizes||{})[String(v).toUpperCase()]; if(sh&&sh.size){ c.size=sh.size; if(sh.fit) c.fit=sh.fit; this.renderGrid(); return; } } if(k==='size') this.state.settings.last_size=v; this.renderCounts(); } },
   applyToRest(i) { const src=this.P().clips[i]; this.P().clips.forEach((c,j)=>{ if(j>i && !c.closeup && !c.multi){c.model=src.model;c.size=src.size;c.fit=src.fit;} }); this.renderGrid(); this.toast('已套用到後面的片段'); },
   move(from,to) { const a=this.P().clips; const [x]=a.splice(from,1); a.splice(to,0,x); this.renderGrid(); },
 
@@ -906,7 +907,7 @@ const app = {
         </div>
         <div class="two"><input class="ipt" value="${esc(c.fit)}" placeholder="舒適" oninput="app.setClip(${i},'fit',this.value)"><button class="btn l sm" onclick="app.editDone(${i})">完成</button></div>
         <div style="display:flex;gap:8px;font-size:12px"><a href="#" onclick="app.applySame(${i});return false">套用到其他 ${P.clips.filter((x,j)=>j!==i&&!x.closeup&&x.model===c.model).length} 支${esc(c.model||'')}</a><div class="sp"></div><a href="#" style="color:var(--mute)" onclick="app.setClip(${i},'closeup',true);return false">改成近拍</a><a href="#" style="color:var(--mute)" onclick="app.setClip(${i},'multi',true);return false">改成多人</a></div>`:`
-        <div class="pill ${noModel?'bad':(noSize?'warn':'')}" onclick="app.editOpen(${i})" title="點一下編輯">${noModel?'選模特':esc(c.model)+'・'+esc(c.size||'?')+'・'+esc(c.fit||'')}</div>`))}
+        <div class="pill ${noModel?'bad':(noSize?'warn':'')}" onclick="app.editOpen(${i})" title="${c.autoFace?'人臉辨識自動填入，點一下可改':'點一下編輯'}">${c.autoFace?'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="color:var(--green);flex:none"><circle cx="12" cy="9" r="4"/><path d="M5 20c0-3.5 3-6 7-6s7 2.5 7 6"/></svg>':''}${noModel?'選模特':esc(c.model)+'・'+esc(c.size||'?')+'・'+esc(c.fit||'')}</div>`))}
         <div class="row" style="min-height:22px"><span style="color:var(--mute);font-size:12px">從第幾秒</span><input class="ipt" style="width:64px;height:22px;font-size:12px" placeholder="自動" value="${esc(c.start)}" oninput="app.setClip(${i},'start',this.value)"></div>
       </div>`;
     };
@@ -1159,7 +1160,12 @@ const app = {
   async openCapCut(){ const ok=await this.call('open_capcut'); if(!ok) this.toast('找不到 CapCut，請手動開啟',true); },
 
   /* ---------- models ---------- */
-  renderModels(){ const b=new Set((this.state.beauty||[]).map(x=>x.toUpperCase())); $('#modelRows').innerHTML=this.state.models.map((m,i)=>`<div class="tr" style="grid-template-columns:140px 100px 100px 1fr 40px"><input class="ipt" value="${esc(m.name)}" data-k="name" data-i="${i}"><input class="ipt" value="${esc(m.height)}" placeholder="cm" data-k="height" data-i="${i}"><input class="ipt" value="${esc(m.weight)}" placeholder="kg" data-k="weight" data-i="${i}">${b.has((m.name||'').toUpperCase())?'<span class="chip g">已有潤飾設定</span>':'<span class="chip o">尚未設定（在「實穿模板」套一段）</span>'}<button class="btn l sm" onclick="app.delModel(${i})">✕</button></div>`).join(''); },
+  renderModels(){ const b=new Set((this.state.beauty||[]).map(x=>x.toUpperCase())); const fc=this.state.face_counts||{}; const fok=!!this.state.face_ok;
+    $('#modelRows').innerHTML=this.state.models.map((m,i)=>{ const n=fc[m.name]||0; const faceCell=!fok?'<span class="chip w">未啟用</span>':`<span class="chip ${n>=3?'g':'o'}">${n>=3?'樣本 '+n:(n?'樣本 '+n+'（少）':'沒有樣本')}</span><button class="btn l sm" onclick="app.faceAdd(${i})">加照片</button>${n?`<button class="btn l sm" onclick="app.faceReset(${i})" title="清除這位的人臉樣本">清除</button>`:''}`;
+      return `<div class="tr" style="grid-template-columns:140px 90px 90px 1fr 190px 40px"><input class="ipt" value="${esc(m.name)}" data-k="name" data-i="${i}"><input class="ipt" value="${esc(m.height)}" placeholder="cm" data-k="height" data-i="${i}"><input class="ipt" value="${esc(m.weight)}" placeholder="kg" data-k="weight" data-i="${i}">${b.has((m.name||'').toUpperCase())?'<span class="chip g">已有潤飾設定</span>':'<span class="chip o">尚未設定（在「實穿模板」套一段）</span>'}<div style="display:flex;gap:6px;align-items:center">${faceCell}</div><button class="btn l sm" onclick="app.delModel(${i})">✕</button></div>`; }).join('');
+    const st=$('#faceStatus'); if(st) st.textContent=fok?(this.state.face_learning||'片段讀入時自動辨識；產生草稿後會繼續學習'):'人臉辨識未啟用（缺模型檔）'; },
+  async faceAdd(i){ this.collectModels(); const m=this.state.models[i]; if(!m||!m.name){ this.toast('先填名字'); return; } const r=await this.call('face_add_photos', m.name); if(!r||r.cancel) return; if(!r.ok){ this.toast(r.error||'失敗'); return; } this.state.face_counts=r.counts||{}; this.renderModels(); this.toast(`${m.name}：加入 ${r.added} 張${r.skipped&&r.skipped.length?'，'+r.skipped.length+' 張沒偵測到臉':''}`); },
+  async faceReset(i){ this.collectModels(); const m=this.state.models[i]; if(!m||!m.name) return; if(!confirm(`清除 ${m.name} 的人臉樣本？`)) return; const r=await this.call('face_reset', m.name); if(r&&r.ok){ this.state.face_counts=r.counts||{}; this.renderModels(); } },
   addModelRow(){ this.state.models.push({name:'',height:'',weight:''}); this.renderModels(); },
   delModel(i){ this.collectModels(); this.state.models.splice(i,1); this.renderModels(); },
   collectModels(){ document.querySelectorAll('#modelRows input').forEach(el=>{ this.state.models[+el.dataset.i][el.dataset.k]=el.value.trim(); }); },
