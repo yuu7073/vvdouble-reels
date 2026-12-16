@@ -351,7 +351,8 @@ FONT_NOTO_BOLD = os.path.join(g.HERE, "fonts", "NotoSansTC-Bold.otf")
 TALK_TITLE = "☆新品直播精華☆"
 TALK_TITLE_STYLE = {"size": 15.0, "color": (1.0, 0.93, 0.25), "letter_spacing": -2, "line_spacing": -1,
                     "scale_x": 1.0, "scale_y": 2.1, "transform_x": 46 / 1080, "transform_y": 1443 / 1920, "border": 4}
-TALK_NAME_Y = -0.83     # 商品名稱改放到網址上面
+TALK_NAME_Y = -1502 / 1920     # 商品名稱（Vivian 在 CapCut 調的：Y -1502、字級 15×33%、字距 2）
+TALK_SITE_Y = -1652 / 1920     # 網址（Y -1652、字級 4、字距 2）
 
 SUB_STYLES = {
     # 名稱: (字色 RGB 0~1, 底色 hex 或 None, 底透明度, 字型檔 或 None, 描邊)
@@ -740,10 +741,17 @@ def style_title(draft_name):
             new.update({"border_width": float(st0["strokes"][0].get("width", 0.008)), "border_color": "#000000", "border_alpha": 1.0,
                         "check_flag": int(mat.get("check_flag", 7)) | 8})
         texts[i] = new
-    # 商品名稱：預設組會把它放回上面，講解模式要放在網址上面
-    name_ids = {sg["material_id"]: sg for t in d["tracks"] if t["type"] == "text" and t.get("name") == "商品名稱" for sg in t["segments"]}
-    for sg in name_ids.values():
-        sg["clip"]["transform"] = {"x": 0.0, "y": TALK_NAME_Y}
+    # 商品名稱／網址：預設組會把位置改掉，講解模式照 Vivian 調的位置放
+    for t in d["tracks"]:
+        if t["type"] != "text":
+            continue
+        y = {"商品名稱": TALK_NAME_Y, "網址": TALK_SITE_Y}.get(t.get("name"))
+        if y is None:
+            continue
+        for sg in t["segments"]:
+            sg["clip"]["transform"] = {"x": 0.0, "y": y}
+            if t.get("name") == "商品名稱":
+                sg["clip"]["scale"] = {"x": 0.33, "y": 0.33}
     with open(path, "w", encoding="utf-8") as f:
         json.dump(d, f, ensure_ascii=False)
 
@@ -976,19 +984,19 @@ def build_talk_draft(spec, models, log=None, progress=None, transcribe=None, loo
         for s in out_segments:
             s["card"] = card_text
     ts = TALK_TITLE_STYLE
-    script.add_segment(cc.TextSegment(TALK_TITLE, cc.Timerange(0, cursor),
+    title_text = (opt.get("title") or "").strip() or TALK_TITLE
+    script.add_segment(cc.TextSegment(title_text, cc.Timerange(0, cursor),
                                       style=TextStyle(size=ts["size"], bold=True, color=ts["color"], align=1,
                                                       letter_spacing=ts["letter_spacing"], line_spacing=ts["line_spacing"]),
                                       border=cc.TextBorder(color=(0.0, 0.0, 0.0), width=ts["border"]),
                                       clip_settings=ClipSettings(scale_x=ts["scale_x"], scale_y=ts["scale_y"],
                                                                  transform_x=ts["transform_x"], transform_y=ts["transform_y"])), "主標")
-    title_size = min(4.0, 4.0 * 30 / max(len(base_name), 1))
     script.add_segment(cc.TextSegment(base_name, cc.Timerange(0, cursor),
-                                      style=TextStyle(size=title_size, bold=True, color=(1.0, 1.0, 1.0), align=1),
-                                      clip_settings=ClipSettings(transform_y=TALK_NAME_Y)), "商品名稱")
+                                      style=TextStyle(size=15.0, bold=True, color=(1.0, 1.0, 1.0), align=1, letter_spacing=2),
+                                      clip_settings=ClipSettings(scale_x=0.33, scale_y=0.33, transform_y=TALK_NAME_Y)), "商品名稱")
     script.add_segment(cc.TextSegment(g.SITE_TEXT, cc.Timerange(0, cursor),
                                       style=TextStyle(size=4.0, bold=True, align=1, letter_spacing=2),
-                                      clip_settings=ClipSettings(transform_y=g.SITE_Y)), "網址")
+                                      clip_settings=ClipSettings(transform_y=TALK_SITE_Y)), "網址")
 
     _log(log, "儲存草稿…")
     script.save()
