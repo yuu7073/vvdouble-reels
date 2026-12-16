@@ -1418,6 +1418,7 @@ class Api:
 
     # ---------- 整場直播分析（切款功能第一步：文字稿＋縮圖） ----------
     def live_pick(self):
+        import webview
         r = self._window.create_file_dialog(webview.FileDialog.OPEN, allow_multiple=False, file_types=("影片 (*.mp4;*.mov;*.mkv;*.ts)",))
         return {"ok": bool(r), "path": r[0] if r else ""}
 
