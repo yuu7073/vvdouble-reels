@@ -25,10 +25,16 @@ def _log(cb, msg):
             pass
 
 
-def _levels(path, hop=0.02):
-    """音軌 → 每 hop 秒一個 dBFS 音量（16kHz 單聲道 PCM 用 numpy 算），回傳 (levels ndarray, hop, duration)"""
+def _levels(path, hop=0.02, start=None, end=None):
+    """音軌 → 每 hop 秒一個 dBFS 音量（16kHz 單聲道 PCM 用 numpy 算），回傳 (levels ndarray, hop, duration)
+    start/end 給了就只讀那一段（整場直播切款用）"""
     import numpy as np
-    r = subprocess.run([vision._ffmpeg(), "-hide_banner", "-i", path, "-vn", "-ac", "1", "-ar", "16000",
+    pre = []
+    if start is not None:
+        pre += ["-ss", f"{max(0.0, float(start)):.3f}"]
+        if end is not None:
+            pre += ["-t", f"{max(0.1, float(end) - float(start)):.3f}"]
+    r = subprocess.run([vision._ffmpeg(), "-hide_banner"] + pre + ["-i", path, "-vn", "-ac", "1", "-ar", "16000",
                         "-f", "s16le", "-acodec", "pcm_s16le", "-"],
                        capture_output=True, timeout=600,
                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
@@ -42,11 +48,17 @@ def _levels(path, hop=0.02):
     return 20 * np.log10(rms), hop, pcm.size / 16000.0
 
 
-def detect_speech(path, noise_db=None, min_silence=0.45, pad=0.12, min_keep=0.4):
+def detect_speech(path, noise_db=None, min_silence=0.45, pad=0.12, min_keep=0.4, start=None, end=None):
     """找空拍：門檻用這支影片自己的底噪算（底噪 +10dB，介於 -48～-26dB），不用人選收音環境。
-    回傳 (keep_ranges[(start,end)], silences[(start,end)], duration, threshold_db)，單位秒"""
+    回傳 (keep_ranges[(start,end)], silences[(start,end)], duration, threshold_db)，單位秒
+    start/end：只看原片的這一段（回傳的時間仍是原片時間，duration 是 end）"""
     import numpy as np
-    lv, hop, duration = _levels(path)
+    if start is not None:
+        lv, hop, duration = _levels(path, start=start, end=end)
+        off = float(start)
+    else:
+        lv, hop, duration = _levels(path)
+        off = 0.0
     if lv is None or duration <= 0:
         return [], [], duration, noise_db or -35.0
     if noise_db is None:
@@ -81,6 +93,10 @@ def detect_speech(path, noise_db=None, min_silence=0.45, pad=0.12, min_keep=0.4)
     # 幾乎整支都被判成空拍（沒收到音、或根本沒講話）→ 整支保留，不要剪成碎片
     if duration > 0 and (not keep or sum(b - a for a, b in keep) < 0.2 * duration):
         keep, silences = [(0.0, duration)], []
+    if off:
+        keep = [(a + off, b + off) for a, b in keep]
+        silences = [(a + off, b + off) for a, b in silences]
+        duration = duration + off
     return keep, silences, duration, noise_db
 
 
@@ -812,14 +828,29 @@ def build_talk_draft(spec, models, log=None, progress=None, transcribe=None, loo
     min_silence = float(opt.get("min_silence", 0.45))
     pad = float(opt.get("pad", 0.12))
 
+    # 整場直播切出來的一款：只處理 range 這一段，逐字稿用分析好的那份
+    rng = main.get("range") or spec.get("range")
+    r0 = r1 = None
+    if rng and len(rng) == 2 and float(rng[1]) > float(rng[0]):
+        r0, r1 = float(rng[0]), float(rng[1])
+    pre_tx = spec.get("transcript") or None
+
     _log(log, "掃描空拍…")
-    keep, silences, duration, noise_db = detect_speech(full, noise_db=noise_db, min_silence=min_silence, pad=pad)
+    keep, silences, duration, noise_db = detect_speech(full, noise_db=noise_db, min_silence=min_silence, pad=pad, start=r0, end=r1)
     _log(log, f"門檻 {noise_db:.0f} dB（自動）")
     if duration <= 0:
         return {"ok": False, "error": "讀不到影片長度"}
     sentences = []
     stt_words = []
     want_stt = bool(opt.get("retakes", True)) and callable(transcribe)
+    if pre_tx and pre_tx.get("segments"):
+        segs_in = [x for x in pre_tx["segments"] if (r0 is None or float(x["end"]) > r0) and (r1 is None or float(x["start"]) < r1)]
+        stt_words = [w for w in (pre_tx.get("words") or []) if (r0 is None or float(w["s"]) >= r0 - 0.5) and (r1 is None or float(w["s"]) <= r1 + 0.5)]
+        sentences, drop = plan_sentences(segs_in, keep, retakes=True)
+        cut_n = sum(1 for x in sentences if not x["keep"])
+        _log(log, f"{len(sentences)} 句（用直播逐字稿），剪掉 {cut_n} 句（重講／語助詞／旁白）")
+        keep = subtract(keep, drop)
+        want_stt = False
     if want_stt:
         _log(log, "語音轉字…")
         try:
@@ -865,8 +896,9 @@ def build_talk_draft(spec, models, log=None, progress=None, transcribe=None, loo
     manual = spec.get("keep")
     if manual:
         keep = [(float(a), float(b)) for a, b in manual if float(b) > float(a)]
-    cut_total = duration - sum(b - a for a, b in keep)
-    _log(log, f"原長 {duration:.1f}s，空拍 {len(silences)} 處，剪掉 {cut_total:.1f}s → {sum(b - a for a, b in keep):.1f}s")
+    src_len = duration - (r0 or 0.0)
+    cut_total = src_len - sum(b - a for a, b in keep)
+    _log(log, f"原長 {src_len:.1f}s，空拍 {len(silences)} 處，剪掉 {cut_total:.1f}s → {sum(b - a for a, b in keep):.1f}s")
 
     draft_folder = cc.DraftFolder(g.DRAFT_FOLDER)
     base_name = name

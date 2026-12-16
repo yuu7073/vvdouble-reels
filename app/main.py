@@ -1465,6 +1465,171 @@ class Api:
         threading.Thread(target=work, daemon=True).start()
         return {"ok": True, "dir": out_dir}
 
+    # ---------- 整場直播切款 ----------
+    @staticmethod
+    def _live_lines(segs, t0, t1):
+        """逐字稿 → 「分:秒 文字」的行（相鄰短句併成一行，給 AI 讀）"""
+        lines, cur = [], None
+        for sg in segs:
+            if sg["start"] < t0 or sg["start"] >= t1:
+                continue
+            t = (sg.get("text") or "").strip()
+            if not t:
+                continue
+            if cur and len(cur[1]) < 60 and sg["start"] - cur[2] < 3:
+                cur[1] += " " + t
+                cur[2] = sg["end"]
+            else:
+                if cur:
+                    lines.append(cur)
+                cur = [sg["start"], t, sg["end"]]
+        if cur:
+            lines.append(cur)
+        return "\n".join(f"{int(a // 60)}:{int(a % 60):02d} {t}" for a, t, b in lines)
+
+    def live_split(self, out_dir):
+        """分析好的直播 → 每 25 分鐘一段交給 AI 對新品名單切款 → 合併 → segments.json"""
+        tx_path = os.path.join(out_dir, "transcript.json")
+        if not os.path.isfile(tx_path):
+            return {"ok": False, "error": "找不到逐字稿，請先分析整場直播"}
+
+        def work():
+            try:
+                tx = json.load(open(tx_path, encoding="utf-8"))
+                segs = tx.get("segments") or []
+                dur = float(tx.get("duration") or (segs[-1]["end"] if segs else 0))
+                self._emit("live_progress", {"msg": "抓新品名單…", "pct": 0.02})
+                pr = self._cloud("recentProducts", {"days": 21}, timeout=60)
+                styles = (pr or {}).get("styles") or []
+                names = [x["name"] for x in styles]
+                if not names:
+                    raise RuntimeError("後台抓不到最近上架的款式")
+                win, step = 25 * 60, 22 * 60
+                starts = list(range(0, max(1, int(dur)), step))
+                raw = []
+                prev = ""
+                for i, t0 in enumerate(starts):
+                    t1 = min(dur, t0 + win)
+                    if t1 - t0 < 60 and i > 0:
+                        break
+                    self._emit("live_progress", {"msg": f"AI 切款 {i+1}/{len(starts)}（{t0//60:.0f}–{t1//60:.0f} 分）", "pct": 0.05 + 0.85 * i / len(starts)})
+                    lines = self._live_lines(segs, t0, t1)
+                    if not lines.strip():
+                        continue
+                    r = self._cloud("liveSplit", {"lines": lines, "products": names, "prev": prev}, timeout=300)
+                    if not r or not r.get("ok"):
+                        raise RuntimeError((r or {}).get("error") or "雲端沒有回應")
+                    got = [x for x in (r.get("segments") or []) if x.get("end", 0) > x.get("start", 0)]
+                    raw.append((t0, t1, got))
+                    last = [x for x in got if x.get("product") not in ("閒聊", "")]
+                    prev = f"{last[-1]['product']}（{last[-1].get('note','')}）" if last else ""
+                merged = self._live_merge(raw, segs, names)
+                _save_json(os.path.join(out_dir, "segments.json"), {"path": tx.get("path"), "duration": dur, "styles": styles, "segments": merged, "raw": raw})
+                self._emit("live_progress", {"msg": f"切出 {len(merged)} 段", "pct": 1.0, "done": True, "split": True, "dir": out_dir})
+            except Exception as e:
+                self._emit("live_progress", {"msg": f"切款失敗：{e}", "pct": 1.0, "done": True, "error": str(e)})
+        threading.Thread(target=work, daemon=True).start()
+        return {"ok": True}
+
+    @staticmethod
+    def _live_merge(raw, segs, names):
+        """各視窗的結果接起來：重疊區以後一個視窗為準；同款相鄰合併；太短的併進鄰近同款或丟掉；邊界對齊到句子"""
+        out = []
+        for i, (t0, t1, got) in enumerate(raw):
+            cut_from = raw[i + 1][0] if i + 1 < len(raw) else None
+            for x in sorted(got, key=lambda z: z["start"]):
+                a, b = float(x["start"]), float(x["end"])
+                if cut_from is not None:
+                    if a >= cut_from:
+                        continue
+                    b = min(b, cut_from)
+                if out and a < out[-1]["end"]:
+                    a = out[-1]["end"]
+                if b - a < 1:
+                    continue
+                out.append({"product": x.get("product") or "其他", "start": a, "end": b, "colors": x.get("colors") or [], "note": x.get("note") or ""})
+        # 同款相鄰（中間只隔閒聊 ≤ 90 秒）合併
+        def is_chat(z):
+            return z["product"] in ("閒聊", "")
+        merged = []
+        for z in out:
+            if merged and merged[-1]["product"] == z["product"] and z["start"] - merged[-1]["end"] <= 1:
+                merged[-1]["end"] = z["end"]
+                merged[-1]["colors"] = list(dict.fromkeys(merged[-1]["colors"] + z["colors"]))
+                continue
+            if len(merged) >= 2 and is_chat(merged[-1]) and merged[-2]["product"] == z["product"] and (merged[-1]["end"] - merged[-1]["start"]) <= 90 and not is_chat(z):
+                merged.pop()
+                merged[-1]["end"] = z["end"]
+                merged[-1]["colors"] = list(dict.fromkeys(merged[-1]["colors"] + z["colors"]))
+                continue
+            merged.append(dict(z))
+        # 去掉閒聊；太短（< 40 秒）的丟掉
+        items = [z for z in merged if not is_chat(z) and z["end"] - z["start"] >= 40]
+        # 邊界對齊到句子：開頭對到第一句的開始、結尾對到最後一句的結束
+        for z in items:
+            inside = [sg for sg in segs if sg["end"] > z["start"] - 2 and sg["start"] < z["end"] + 2]
+            if inside:
+                z["start"] = round(max(0.0, min(sg["start"] for sg in inside if sg["end"] > z["start"] - 2)), 2)
+                z["end"] = round(max(sg["end"] for sg in inside if sg["start"] < z["end"] + 2), 2)
+            z["known"] = z["product"] in names
+            z["dur"] = round(z["end"] - z["start"], 1)
+        # 同一款出現第幾次
+        seen = {}
+        for z in items:
+            seen[z["product"]] = seen.get(z["product"], 0) + 1
+            z["nth"] = seen[z["product"]]
+        for z in items:
+            z["times"] = seen[z["product"]]
+        return items
+
+    def live_segments(self, out_dir):
+        """切款結果（含縮圖）給介面"""
+        p = os.path.join(out_dir, "segments.json")
+        if not os.path.isfile(p):
+            return {"ok": False, "error": "還沒切款"}
+        d = json.load(open(p, encoding="utf-8"))
+        path = d.get("path") or ""
+        for i, z in enumerate(d.get("segments") or []):
+            try:
+                key = hashlib.md5(f"live|{path}|{z['start']}".encode("utf-8")).hexdigest()
+                z["thumb"] = _thumb(path, float(z["start"]) + 5.0, "live_" + key) if os.path.exists(path) else ""
+            except Exception:
+                z["thumb"] = ""
+            z["idx"] = i
+        d["missing"] = not os.path.exists(path)
+        return {"ok": True, **d}
+
+    def live_make(self, out_dir, items, talk_options):
+        """把勾選的段落各做成一支講解草稿。items: [{idx, name}]"""
+        p = os.path.join(out_dir, "segments.json")
+        tx_path = os.path.join(out_dir, "transcript.json")
+        if not (os.path.isfile(p) and os.path.isfile(tx_path)):
+            return {"ok": False, "error": "找不到切款資料"}
+        d = json.load(open(p, encoding="utf-8"))
+        tx = json.load(open(tx_path, encoding="utf-8"))
+        path = d.get("path") or ""
+        if not os.path.exists(path):
+            return {"ok": False, "error": "找不到直播檔，請確認檔案還在原位置"}
+        segs_all = d.get("segments") or []
+        jobs = []
+        for it in items or []:
+            try:
+                z = segs_all[int(it.get("idx"))]
+            except Exception:
+                continue
+            a, b = float(z["start"]), float(z["end"])
+            name = (it.get("name") or z.get("product") or "未命名").strip()
+            nth = f" -{z['nth']}" if z.get("times", 1) > 1 else ""
+            sub = {"segments": [x for x in tx.get("segments") or [] if x["end"] > a - 1 and x["start"] < b + 1],
+                   "words": [w for w in tx.get("words") or [] if a - 1 <= w["s"] <= b + 1]}
+            jobs.append({"name": name + nth, "mode": "talk", "clips": [{"path": path, "name": os.path.basename(path), "model": "", "multi": True, "range": [a, b]}],
+                         "options": dict(talk_options or {}), "transcript": sub, "extras": []})
+        if not jobs:
+            return {"ok": False, "error": "沒有勾選任何段落"}
+        for j in jobs:
+            j["options"].setdefault("modelcard", False)
+        return self.generate(jobs)
+
     def cloud_set_openai(self, key):
         """設定頁：語音轉字（OpenAI）金鑰存到雲端（只有管理者；本機不留）"""
         try:
