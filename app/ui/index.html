@@ -1223,7 +1223,10 @@ const app = {
   /* ---------- 完成頁預覽：瀏覽器照草稿順序播、拖曳換順序、改起點／字卡、重新產生 ---------- */
   _pv:null,
   async previewOpen(id){
-    const r=await this.call('preview_info', id); if(!r||!r.ok){ this.toast(r?r.error:'失敗',true); return; }
+    // 先開視窗顯示載入中（每段要抓縮圖，4K 檔十幾段可能要十幾秒）
+    $('#modalBox').classList.add('pv'); $('#modalBox').innerHTML=`<div style="padding:40px;text-align:center;color:var(--mute)">準備預覽中（抓每段縮圖）…</div>`; $('#modal').classList.add('show');
+    let r=null; try{ r=await this.call('preview_info', id); }catch(e){ r={ok:false,error:String(e)}; }
+    if(!r||!r.ok){ this.toast(r?r.error:'失敗',true); $('#modal').classList.remove('show'); $('#modalBox').classList.remove('pv'); return; }
     const rec=this.state.history.find(x=>x.id===id)||{};
     const clips=((rec.spec||{}).clips||[]);
     const isTalk=r.mode==='talk';

@@ -2317,12 +2317,21 @@ class Api:
             d = dict(sg)
             d["url"] = ("/media?p=" + quote(p)) if p and os.path.exists(p) else ""
             d["missing"] = not (p and os.path.exists(p))
+            d["thumb"] = ""
+            segs.append(d)
+        # 縮圖平行抓（每段一張，4K 檔一張約 1 秒）
+        from concurrent.futures import ThreadPoolExecutor
+
+        def _one(d):
+            if not d["url"]:
+                return
             try:
-                key = hashlib.md5(f"{p}|{sg.get('start', 0)}".encode("utf-8")).hexdigest()
-                d["thumb"] = _thumb(p, float(sg.get("start") or 0) + 0.3, "seg_" + key) if d["url"] else ""
+                key = hashlib.md5(f"{d['path']}|{d.get('start', 0)}".encode("utf-8")).hexdigest()
+                d["thumb"] = _thumb(d["path"], float(d.get("start") or 0) + 0.3, "seg_" + key)
             except Exception:
                 d["thumb"] = ""
-            segs.append(d)
+        with ThreadPoolExecutor(max_workers=4) as ex:
+            list(ex.map(_one, segs))
         op = rec.get("opening") or ""
         webm = os.path.splitext(op)[0] + ".webm" if op else ""
         mus = rec.get("music") or ""
