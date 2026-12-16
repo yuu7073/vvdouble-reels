@@ -376,7 +376,7 @@ def build_talk_draft(spec, models, log=None, progress=None, transcribe=None, loo
     g.MODEL_BY_PATH.clear()
     model_name = (main.get("model") or "").strip()
     model = models.get(model_name.upper()) if model_name else None
-    g.MODEL_BY_PATH[full] = model_name.upper() if (model and beauty_on) else ""
+    g.MODEL_BY_PATH[full] = model_name.upper() if (model and beauty_on and not main.get("multi")) else ""
 
     mat = cc.VideoMaterial(full)
     cursor = 0
@@ -479,7 +479,13 @@ def build_talk_draft(spec, models, log=None, progress=None, transcribe=None, loo
 
     _log(log, "加入字卡…")
     card_text = ""
-    if model:
+    if main.get("multi"):
+        # 多人主講：不放 MODEL 卡，放一行 ALL SIZES（跟實穿快剪的多人段一樣）
+        script.add_track(cc.TrackType.text, "多人標示", relative_index=5)
+        script.add_segment(cc.TextSegment("ALL SIZES", cc.Timerange(0, cursor),
+                                          style=TextStyle(size=6.0, bold=True, color=(1.0, 1.0, 1.0), align=1, letter_spacing=4),
+                                          clip_settings=ClipSettings(transform_y=g.CARD_Y)), "多人標示")
+    elif model:
         size_text = (main.get("size_text") or "").strip()
         card_text = (main.get("card_text") or "").strip() or g.card_text(model, size_text, g.FIT_DEFAULT)
         script.add_segment(cc.TextSegment(card_text, cc.Timerange(0, cursor),

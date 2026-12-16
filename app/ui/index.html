@@ -1147,7 +1147,7 @@ const app = {
 
   /* ---------- generate ---------- */
   spec(P){ if(P.mode==='talk'){ const first=P.clips.find(c=>c.use!==false); const o=P.talk||{}; return { mode:'talk', name:P.name||'未命名', extras:(P.extras||[]).map(e=>({name:e.name, sku:e.sku||''})), sku:P.sku||'', colors:P.colors||[],
-      clips:first?[{path:first.path, name:first.name, model:first.model||'', size_text:(P.extras||[]).length?this.setSizeText(P,first):('著'+(first.size||'')+(first.fit||'')), closeup:false, multi:false, start:null, order:0, duration:first.duration||0}].concat(P.clips.filter(c=>c.use!==false&&c!==first).map((c,i)=>({path:c.path, name:c.name, closeup:!!c.closeup, tag:c.tag||(c.closeup?'近拍':'全身'), duration:c.duration||0, order:i+1}))):[],
+      clips:first?[{path:first.path, name:first.name, model:first.multi?'':(first.model||''), size_text:first.multi?'':((P.extras||[]).length?this.setSizeText(P,first):('著'+(first.size||'')+(first.fit||''))), closeup:false, multi:!!first.multi, start:null, order:0, duration:first.duration||0}].concat(P.clips.filter(c=>c.use!==false&&c!==first).map((c,i)=>({path:c.path, name:c.name, closeup:!!c.closeup, tag:c.tag||(c.closeup?'近拍':'全身'), duration:c.duration||0, order:i+1}))):[],
       options:{retakes:o.retakes!==false, cards:o.cards!==false, subtitles:!!o.subtitles, beauty:this.state.settings.beauty!==false} }; }
     return { name:P.name||'未命名', extras:(P.extras||[]).map(e=>({name:e.name, sku:e.sku||''})), clips:P.clips.filter(c=>c.use!==false).map((c,i)=>({path:c.path, name:c.name, model:(c.closeup||c.multi)?'':c.model, size_text:(c.closeup||c.multi)?'':((P.extras||[]).length?this.setSizeText(P,c):('著'+c.size+(c.fit||''))), closeup:!!c.closeup, multi:!!c.multi, start:c.start===''?null:+c.start, order:i})), music:P.music?{path:P.music.path, start:P.musicStart===''?null:+P.musicStart}:null, colors:P.colors||[], sku:P.sku||'', features:P.features||[], category:P.category||'', background:P.background||'', layout:P.layout||'', opening:(P.opening===undefined?'random':P.opening), options:{length_mode:P.lengthMode||this.state.settings.length_mode||'20'} }; },
   setLength(m){ const P=this.P(); if(!P) return; P.lengthMode=m; this.state.settings.length_mode=m; this.call('save_settings',{length_mode:m}); this.renderEstimate(); },
@@ -1155,7 +1155,7 @@ const app = {
     const list=all?this.products:[this.P()];
     const bad=list.filter(p=>!p.clips.length); if(bad.length){ this.toast('有商品還沒放影片',true); return; }
     const noname=list.filter(p=>!p.name.trim()); if(noname.length){ this.toast('請輸入商品名稱',true); return; }
-    const talkBad=list.filter(p=>p.mode==='talk').map(p=>p.clips.find(c=>c.use!==false)).filter(c=>c&&(!c.model||!c.size)); if(talkBad.length){ this.toast('主講片段還沒選模特或尺碼',true); return; }
+    const talkBad=list.filter(p=>p.mode==='talk').map(p=>p.clips.find(c=>c.use!==false)).filter(c=>c&&!c.multi&&(!c.model||!c.size)); if(talkBad.length){ this.toast('主講片段還沒選模特或尺碼（多人請按人物圖示切成多人）',true); return; }
     const nomodel=list.filter(p=>p.mode!=='talk').flatMap(p=>p.clips).filter(c=>!c.closeup&&!c.multi&&!c.model); if(nomodel.length){ this.toast('有片段還沒選模特',true); return; }
     const nosize=list.filter(p=>p.mode!=='talk').flatMap(p=>p.clips.map(c=>({c,p}))).filter(({c,p})=>c.use!==false&&!c.closeup&&!c.multi&&c.model&&(!c.size||((p.extras||[]).length&&!c.size2))).map(x=>x.c); if(nosize.length){ this.toast(`${[...new Set(nosize.map(c=>c.model))].join('、')} 還沒填著用尺碼（商品頁沒有她的資料，點模特名稱旁的尺碼填）`,true); return; }
     const r=await this.call('generate', list.map(p=>this.spec(p)));
