@@ -361,9 +361,20 @@ def split_subtitles(sentences, max_chars=14):
         # 片語太長再硬切；太短的往前併
         chunks = []
         for p in parts:
-            while len(p) > max_chars:
-                chunks.append(p[:max_chars])
-                p = p[max_chars:]
+            if len(p) > max_chars:
+                # 平均切，不要 13＋2 這種尾巴；優先在「的／了／就／會／是」等字後面斷
+                n_cut = -(-len(p) // max_chars)
+                step = -(-len(p) // n_cut)
+                rest = p
+                while len(rest) > max_chars:
+                    cut = step
+                    for k in range(step, max(step - 3, 2), -1):
+                        if rest[k - 1] in "的了就會是在也把跟和":
+                            cut = k
+                            break
+                    chunks.append(rest[:cut])
+                    rest = rest[cut:]
+                p = rest
             if chunks and len(chunks[-1]) + len(p) <= max_chars:
                 chunks[-1] += p
             else:
@@ -411,11 +422,11 @@ def zoom_settings(scale, person, focus="chest"):
         cx = float(person.get("cx", 0.5))
         top, bottom = float(person.get("top", 0.2)), float(person.get("bottom", 0.9))
         cy = top + (bottom - top) * (0.30 if focus == "chest" else 0.12)
-    # CapCut 位移單位：半個畫面 = 1；把目標點移到中心 → 位移 = -(p)*scale
+    # CapCut 位移單位：半個畫面 = 1。以目標點為錨放大（目標點留在原來的螢幕位置，不會左右跳）→ 位移 = -(p)*(scale-1)
     px, py = (cx - 0.5) * 2, -(cy - 0.5) * 2
     lim = max(0.0, scale - 1.0)
-    tx = max(-lim, min(lim, -px * scale))
-    ty = max(-lim, min(lim, -py * scale))
+    tx = max(-lim, min(lim, -px * (scale - 1.0)))
+    ty = max(-lim, min(lim, -py * (scale - 1.0)))
     return ClipSettings(scale_x=scale, scale_y=scale, transform_x=round(tx, 3), transform_y=round(ty, 3))
 
 
@@ -506,8 +517,8 @@ def style_subtitles(draft_name, style_key):
             keep = {k: mat.get(k) for k in ("id", "letter_spacing", "line_spacing", "alignment", "typesetting",
                                             "background_style", "background_color", "background_alpha", "background_round_radius",
                                             "background_height", "background_width", "background_horizontal_offset", "background_vertical_offset")}
-            new["font_size"] = float(st0.get("size", 5.0))
-            new["content"] = json.dumps({"text": text, "styles": [{"fill": fill, "font": {"path": fp, "id": ""}, "size": st0.get("size", 5.0),
+            new["font_size"] = float(st0.get("size", 7.5))
+            new["content"] = json.dumps({"text": text, "styles": [{"fill": fill, "font": {"path": fp, "id": ""}, "size": st0.get("size", 7.5),
                                                                       "bold": True, "range": [0, n16]}]}, ensure_ascii=False)
             new.update({k: v for k, v in keep.items() if v is not None})
             new["font_path"] = fp
@@ -646,9 +657,11 @@ def build_talk_draft(spec, models, log=None, progress=None, transcribe=None, loo
             continue
         cs = None
         if scale and scale > 1.001:
-            key = round((a + b) / 2, 0)
+            # 同一個保留段裡的每一刀都用同一個錨點（段中間偵測一次），前後刀才不會互相偏移
+            key = next((i for i, (ka, kb) in enumerate(keep) if ka - 0.01 <= a <= kb + 0.01), round(a))
             if key not in person_cache:
-                person_cache[key] = person_at(full, (a + b) / 2)
+                ka, kb = keep[key] if isinstance(key, int) and key < len(keep) else (a, b)
+                person_cache[key] = person_at(full, (ka + kb) / 2)
             cs = zoom_settings(scale, person_cache[key], focus)
         seg = cc.VideoSegment(mat, cc.Timerange(cursor, du), source_timerange=cc.Timerange(st, du), volume=1.0, clip_settings=cs)
         script.add_segment(seg, "影片")
@@ -719,7 +732,7 @@ def build_talk_draft(spec, models, log=None, progress=None, transcribe=None, loo
     if opt.get("subtitles") and sentences:
         script.add_track(cc.TrackType.text, "字幕", relative_index=4)
         acc = 0.0
-        chunks = split_subtitles(sentences)
+        chunks = split_subtitles(sentences, max_chars=13)
         for a, b in keep:
             for sn in chunks:
                 s0, s1 = max(sn["start"], a), min(sn["end"], b)
@@ -727,7 +740,7 @@ def build_talk_draft(spec, models, log=None, progress=None, transcribe=None, loo
                     continue
                 t0 = acc + (s0 - a)
                 script.add_segment(cc.TextSegment(sn["text"], cc.Timerange(int(t0 * SEC), int((s1 - s0) * SEC)),
-                                                  style=TextStyle(size=5.0, bold=True, color=(1.0, 1.0, 1.0), align=1),
+                                                  style=TextStyle(size=7.5, bold=True, color=(1.0, 1.0, 1.0), align=1),
                                                   background=TextBackground(color="#000000", alpha=0.72, height=0.2, width=0.12),
                                                   clip_settings=ClipSettings(transform_y=-0.76)), "字幕")
             acc += b - a
