@@ -60,7 +60,20 @@ TITLE_POS_Y = 0.67           # 套預設組後商品名稱位置
 SITE_POS_Y = 0.745           # 套預設組後網址位置
 # ================
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+def _asset_dir():
+    """原始碼模式在本檔同層；打包後在 _internal/core（打包時模組的 __file__ 不在 core 下，字型／模板會找不到）"""
+    import sys
+    cands = [os.path.dirname(os.path.abspath(__file__))]
+    base = getattr(sys, "_MEIPASS", None)
+    if base:
+        cands = [os.path.join(base, "core"), base] + cands
+    for c in cands:
+        if os.path.isdir(os.path.join(c, "fonts")) and os.path.exists(os.path.join(c, "版型文字模板.json")):
+            return c
+    return cands[0]
+
+
+HERE = _asset_dir()
 STYLE_FILE = os.path.join(HERE, "樣式.json")
 LAYOUT_TEXT_TEMPLATE = os.path.join(HERE, "版型文字模板.json")   # CapCut 存過的文字素材，給版型文字當底
 BEAUTY_FILE = os.path.join(HERE, "潤飾.json")

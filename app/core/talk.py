@@ -724,6 +724,10 @@ def style_subtitles(draft_name, style_key):
         return
     tpl = None
     fp = st["font"] if (st["font"] and os.path.exists(st["font"])) else None
+    if st["font"] and not fp:
+        print(f"[talk] 字幕字型檔不在：{st['font']}")
+    if not os.path.exists(g.LAYOUT_TEXT_TEMPLATE):
+        print(f"[talk] 文字模板不在：{g.LAYOUT_TEXT_TEMPLATE}")
     if fp and os.path.exists(g.LAYOUT_TEXT_TEMPLATE):
         with open(g.LAYOUT_TEXT_TEMPLATE, encoding="utf-8") as f:
             tpl = json.load(f)
@@ -763,23 +767,27 @@ def style_subtitles(draft_name, style_key):
 
 
 def style_title(draft_name):
-    """主標套思源黑體粗（本機字型檔，用 CapCut 存過的文字模板當底）"""
+    """主標套思源黑體粗（本機字型檔，用 CapCut 存過的文字模板當底）；同時把商品名稱／網址放到講解模式的位置。回傳備註"""
     import copy
     import json
+    notes = []
     fp = FONT_NOTO_BOLD if os.path.exists(FONT_NOTO_BOLD) else None
-    if not fp or not os.path.exists(g.LAYOUT_TEXT_TEMPLATE):
-        return
+    has_tpl = os.path.exists(g.LAYOUT_TEXT_TEMPLATE)
+    if not fp:
+        notes.append(f"主標字型檔不在：{FONT_NOTO_BOLD}")
+    if not has_tpl:
+        notes.append(f"文字模板不在：{g.LAYOUT_TEXT_TEMPLATE}")
     path = os.path.join(g.DRAFT_FOLDER, draft_name, "draft_content.json")
     with open(path, encoding="utf-8") as f:
         d = json.load(f)
     ids = {sg["material_id"] for t in d["tracks"] if t["type"] == "text" and t.get("name") == "主標" for sg in t["segments"]}
-    if not ids:
-        return
-    with open(g.LAYOUT_TEXT_TEMPLATE, encoding="utf-8") as f:
-        tpl = json.load(f)
+    tpl = None
+    if fp and has_tpl:
+        with open(g.LAYOUT_TEXT_TEMPLATE, encoding="utf-8") as f:
+            tpl = json.load(f)
     texts = d["materials"]["texts"]
     for i, mat in enumerate(texts):
-        if mat["id"] not in ids:
+        if mat["id"] not in ids or tpl is None:
             continue
         content = json.loads(mat["content"])
         st0 = content["styles"][0]
@@ -812,6 +820,7 @@ def style_title(draft_name):
                 sg["clip"]["scale"] = {"x": 0.33, "y": 0.33}
     with open(path, "w", encoding="utf-8") as f:
         json.dump(d, f, ensure_ascii=False)
+    return notes
 
 
 def build_talk_draft(spec, models, log=None, progress=None, transcribe=None, lookup=None, condense=None):
@@ -1072,7 +1081,7 @@ def build_talk_draft(spec, models, log=None, progress=None, transcribe=None, loo
     except Exception as e:
         post = [f"套用預設組失敗：{type(e).__name__}: {e}"]
     try:
-        style_title(name)
+        post += (style_title(name) or [])
     except Exception as e:
         post.append(f"主標字型失敗：{type(e).__name__}: {e}")
     if opt.get("subtitles") and sentences:
