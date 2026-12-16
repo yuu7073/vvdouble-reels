@@ -579,7 +579,7 @@ def zoom_settings(scale, person, focus="chest"):
 
 
 def plan_zooms(keep, sentences, overlays, main_path):
-    """每段的鏡位：講到細節（釦子、材質…）又沒有穿插畫面 → 推近 1.6；其餘每刀在 1.0／1.12 之間交替（跳接的變焦節奏）
+    """每段的鏡位：講到細節（釦子、材質…）、至少 2 秒、人沒在走動、又沒有穿插畫面 → 推近 1.6；其餘不變焦
     回傳 [(a, b, scale, focus)]，會把 keep 段在細節句處切開"""
     detail_words = TAG_WORDS["近拍"]
     # 細節句（原片時間）
@@ -602,18 +602,31 @@ def plan_zooms(keep, sentences, overlays, main_path):
     covered = [(o["at"], o["at"] + o["dur"]) for o in (overlays or [])]
     # 每個保留段：找出落在裡面、沒被穿插蓋到、至少 1 秒的細節句 → 切成獨立的推近段
     pieces = []
+    last_zoom_end = [None]
     for a, b in keep:
         marks = []   # (s, e) 推近區間
         for ds, de in details:
             s0, e0 = max(a, ds + 0.1), min(b, de)
-            if e0 - s0 < 1.0:
+            if e0 - s0 < 2.0:                      # 太短的推近看起來像閃一下
                 continue
             os_, oe = to_out(s0), to_out(e0)
             if any(not (oe <= cs or os_ >= ce) for cs, ce in covered):
                 continue
-            if marks and s0 < marks[-1][1]:
+            if marks and s0 < marks[-1][1] + 4.0:  # 推近之間至少隔 4 秒
                 continue
+            if last_zoom_end[0] is not None and to_out(s0) < last_zoom_end[0] + 4.0:
+                continue
+            # 人在走動（位置或大小變化大）就不推近，鏡頭會跟著跳
+            if main_path:
+                p1, p2 = person_at(main_path, s0 + 0.2), person_at(main_path, e0 - 0.2)
+                if p1 and p2:
+                    h1, h2 = p1.get("bottom", 0.9) - p1.get("top", 0.2), p2.get("bottom", 0.9) - p2.get("top", 0.2)
+                    if abs(p1.get("cx", 0.5) - p2.get("cx", 0.5)) > 0.12 or (h1 and abs(h2 - h1) / h1 > 0.2):
+                        continue
+                elif p1 is None or p2 is None:
+                    continue
             marks.append((s0, e0))
+            last_zoom_end[0] = to_out(e0)
         t = a
         for s0, e0 in marks:
             if s0 - t >= 0.6:
@@ -626,12 +639,10 @@ def plan_zooms(keep, sentences, overlays, main_path):
             pieces.append([t, b, None, "face"])
         elif b - t > 0 and pieces and pieces[-1][1] == t:
             pieces[-1][1] = b   # 尾巴的碎片併進前一段
-    # 其餘段交替 1.0 / 1.12（跳接的變焦節奏）
-    k = 0
+    # 其餘段不變焦（每刀拉大拉小看起來不順）
     for pc in pieces:
         if pc[2] is None:
-            pc[2] = 1.0 if k % 2 == 0 else 1.12
-            k += 1
+            pc[2] = 1.0
     return [tuple(p) for p in pieces]
 
 
@@ -665,8 +676,8 @@ def style_subtitles(draft_name, style_key):
             keep = {k: mat.get(k) for k in ("id", "letter_spacing", "line_spacing", "alignment", "typesetting",
                                             "background_style", "background_color", "background_alpha", "background_round_radius",
                                             "background_height", "background_width", "background_horizontal_offset", "background_vertical_offset")}
-            new["font_size"] = float(st0.get("size", 7.5))
-            new["content"] = json.dumps({"text": text, "styles": [{"fill": fill, "font": {"path": fp, "id": ""}, "size": st0.get("size", 7.5),
+            new["font_size"] = float(st0.get("size", 10.0))
+            new["content"] = json.dumps({"text": text, "styles": [{"fill": fill, "font": {"path": fp, "id": ""}, "size": st0.get("size", 10.0),
                                                                       "bold": True, "range": [0, n16]}]}, ensure_ascii=False)
             new.update({k: v for k, v in keep.items() if v is not None})
             new["font_path"] = fp
@@ -798,7 +809,7 @@ def build_talk_draft(spec, models, log=None, progress=None, transcribe=None, loo
     mat = cc.VideoMaterial(full)
     cursor = 0
     out_segments = []
-    pieces = plan_zooms(keep, sentences, overlays, full) if sentences else [(a, b, (1.0 if i % 2 == 0 else 1.12), "face") for i, (a, b) in enumerate(keep)]
+    pieces = plan_zooms(keep, sentences, overlays, full) if sentences else [(a, b, 1.0, "face") for (a, b) in keep]
     person_cache = {}
     for a, b, scale, focus in pieces:
         st, du = int(a * SEC), int((b - a) * SEC)
@@ -890,9 +901,9 @@ def build_talk_draft(spec, models, log=None, progress=None, transcribe=None, loo
                     continue
                 t0 = acc + (s0 - a)
                 script.add_segment(cc.TextSegment(sn["text"], cc.Timerange(int(t0 * SEC), int((s1 - s0) * SEC)),
-                                                  style=TextStyle(size=7.5, bold=True, color=(1.0, 1.0, 1.0), align=1),
+                                                  style=TextStyle(size=10.0, bold=True, color=(1.0, 1.0, 1.0), align=1),
                                                   background=TextBackground(color="#000000", alpha=0.72, height=0.2, width=0.12),
-                                                  clip_settings=ClipSettings(transform_y=-0.76)), "字幕")
+                                                  clip_settings=ClipSettings(transform_y=-0.66)), "字幕")
             acc += b - a
 
     _log(log, "加入字卡…")
