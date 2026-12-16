@@ -935,7 +935,8 @@ class Api:
                             raise RuntimeError("講解模式模組載入失敗")
                         r = talk.build_talk_draft(spec, models, log=log, progress=prog,
                                                   transcribe=lambda b64: self._cloud("transcribe", {"audio": b64}, timeout=240),
-                                                  lookup=lambda name: self.find_products(name))
+                                                  lookup=lambda name: self.find_products(name),
+                                                  condense=lambda sents, target, name: self._cloud("condense", {"sentences": sents, "target": target, "name": name}, timeout=120))
                     else:
                         r = engine.build_draft(spec, models, log=log, progress=prog)
                 except Exception as e:

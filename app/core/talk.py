@@ -91,11 +91,27 @@ def _clean(t):
     return re.sub(r"[\s，。、！？!?.,…~～「」『』（）()\-—:：;；\"'“”]", "", t or "")
 
 
+def _strip_fillers(c):
+    """去掉句尾／句首的語助詞（講壞的那次常以「嗯」「那個」收尾）"""
+    changed = True
+    while changed and c:
+        changed = False
+        for f in sorted(FILLERS, key=len, reverse=True):
+            if c.endswith(f) and len(c) > len(f):
+                c, changed = c[:-len(f)], True
+            if c.startswith(f) and len(c) > len(f):
+                c, changed = c[len(f):], True
+    return c
+
+
 def _similar(a, b):
     import difflib
-    a, b = _clean(a), _clean(b)
+    a, b = _strip_fillers(_clean(a)), _strip_fillers(_clean(b))
     if not a or not b:
         return 0.0
+    # 講到一半重講：前一次（去掉語助詞後）是後一次的開頭
+    if len(a) >= 4 and b.startswith(a):
+        return 1.0
     if len(a) >= 4 and (a in b or b in a):
         return 1.0
     return difflib.SequenceMatcher(None, a, b).ratio()
@@ -318,7 +334,200 @@ def plan_brolls(brolls, sentences, keep, min_gap=4.0, each=2.4):
     return plan
 
 
-def build_talk_draft(spec, models, log=None, progress=None, transcribe=None, lookup=None):
+FONT_HUNINN = os.path.join(g.HERE, "fonts", "jf-openhuninn-2.1.ttf")
+
+SUB_STYLES = {
+    # 名稱: (字色 RGB 0~1, 底色 hex 或 None, 底透明度, 字型檔 或 None, 描邊)
+    "white_black": {"label": "白字黑底", "color": (1.0, 1.0, 1.0), "bg": "#000000", "alpha": 0.72, "font": None, "border": False},
+    "huninn_orange": {"label": "粉圓體 橘底", "color": (1.0, 1.0, 1.0), "bg": "#E49700", "alpha": 1.0, "font": FONT_HUNINN, "border": False},
+    "huninn_white": {"label": "粉圓體 白底黑字", "color": (0.1, 0.1, 0.1), "bg": "#FFFFFF", "alpha": 1.0, "font": FONT_HUNINN, "border": False},
+    "huninn_outline": {"label": "粉圓體 描邊無底", "color": (1.0, 1.0, 1.0), "bg": None, "alpha": 0, "font": FONT_HUNINN, "border": True},
+}
+
+
+def split_subtitles(sentences, max_chars=14):
+    """每句依標點切成不超過 max_chars 字的小段，時間按字數比例分配。回傳 [{start,end,text}]"""
+    out = []
+    for sn in sentences:
+        if not sn.get("keep", True):
+            continue
+        text = (sn.get("text") or "").strip()
+        if not text:
+            continue
+        # 先依標點切成片語
+        parts = [p for p in re.split(r"(?<=[，。、！？!?；;：:…,.])", text) if p and p.strip()]
+        parts = [re.sub(r"[，。、！？!?；;：:…,.\s]+$", "", p).strip() for p in parts]
+        parts = [p for p in parts if p]
+        # 片語太長再硬切；太短的往前併
+        chunks = []
+        for p in parts:
+            while len(p) > max_chars:
+                chunks.append(p[:max_chars])
+                p = p[max_chars:]
+            if chunks and len(chunks[-1]) + len(p) <= max_chars:
+                chunks[-1] += p
+            else:
+                chunks.append(p)
+        if not chunks:
+            continue
+        total = sum(len(c) for c in chunks) or 1
+        t, dur = float(sn["start"]), float(sn["end"]) - float(sn["start"])
+        for c in chunks:
+            d = dur * len(c) / total
+            out.append({"start": round(t, 2), "end": round(t + d, 2), "text": c})
+            t += d
+    return out
+
+
+def _frame_at(path, t, width=320):
+    import numpy as np
+    r = subprocess.run([vision._ffmpeg(), "-hide_banner", "-ss", f"{max(0.0, t):.2f}", "-i", path, "-frames:v", "1",
+                        "-vf", f"scale={width}:-2", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"],
+                       capture_output=True, timeout=120, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    raw = r.stdout
+    if not raw or len(raw) % (width * 3):
+        return None
+    h = len(raw) // (width * 3)
+    return np.frombuffer(raw, dtype=np.uint8).reshape(1, h, width, 3)
+
+
+def person_at(path, t):
+    """某秒的人物位置 {cx, top, bottom}（0~1），沒人或偵測未啟用回傳 None"""
+    try:
+        fr = _frame_at(path, t)
+        if fr is None:
+            return None
+        ps = vision.detect_people(fr)
+        return ps[0] if ps and ps[0] else None
+    except Exception:
+        return None
+
+
+def zoom_settings(scale, person, focus="chest"):
+    """推近：以人物胸口（或臉）為中心放大，邊緣不露黑。回傳 ClipSettings"""
+    cx = 0.5
+    cy = 0.5
+    if person:
+        cx = float(person.get("cx", 0.5))
+        top, bottom = float(person.get("top", 0.2)), float(person.get("bottom", 0.9))
+        cy = top + (bottom - top) * (0.30 if focus == "chest" else 0.12)
+    # CapCut 位移單位：半個畫面 = 1；把目標點移到中心 → 位移 = -(p)*scale
+    px, py = (cx - 0.5) * 2, -(cy - 0.5) * 2
+    lim = max(0.0, scale - 1.0)
+    tx = max(-lim, min(lim, -px * scale))
+    ty = max(-lim, min(lim, -py * scale))
+    return ClipSettings(scale_x=scale, scale_y=scale, transform_x=round(tx, 3), transform_y=round(ty, 3))
+
+
+def plan_zooms(keep, sentences, overlays, main_path):
+    """每段的鏡位：講到細節（釦子、材質…）又沒有穿插畫面 → 推近 1.6；其餘每刀在 1.0／1.12 之間交替（跳接的變焦節奏）
+    回傳 [(a, b, scale, focus)]，會把 keep 段在細節句處切開"""
+    detail_words = TAG_WORDS["近拍"]
+    # 細節句（原片時間）
+    details = []
+    for sn in sentences:
+        if not sn.get("keep", True):
+            continue
+        if any(w in sn.get("text", "") for w in detail_words):
+            details.append((float(sn["start"]), float(sn["end"])))
+    # 穿插蓋住的輸出時間 → 不推近（避免疊在一起）；把穿插時間換回原片時間近似：直接用輸出時間比對
+    def to_out(t):
+        acc = 0.0
+        for a, b in keep:
+            if t < a:
+                return acc
+            if t <= b:
+                return acc + (t - a)
+            acc += b - a
+        return acc
+    covered = [(o["at"], o["at"] + o["dur"]) for o in (overlays or [])]
+    # 每個保留段：找出落在裡面、沒被穿插蓋到、至少 1 秒的細節句 → 切成獨立的推近段
+    pieces = []
+    for a, b in keep:
+        marks = []   # (s, e) 推近區間
+        for ds, de in details:
+            s0, e0 = max(a, ds + 0.1), min(b, de)
+            if e0 - s0 < 1.0:
+                continue
+            os_, oe = to_out(s0), to_out(e0)
+            if any(not (oe <= cs or os_ >= ce) for cs, ce in covered):
+                continue
+            if marks and s0 < marks[-1][1]:
+                continue
+            marks.append((s0, e0))
+        t = a
+        for s0, e0 in marks:
+            if s0 - t >= 0.6:
+                pieces.append([t, s0, None, "face"])
+            else:
+                s0 = t          # 太短的碎片併進推近段，不要閃一下
+            pieces.append([s0, e0, 1.6, "chest"])
+            t = e0
+        if b - t >= 0.6:
+            pieces.append([t, b, None, "face"])
+        elif b - t > 0 and pieces and pieces[-1][1] == t:
+            pieces[-1][1] = b   # 尾巴的碎片併進前一段
+    # 其餘段交替 1.0 / 1.12（跳接的變焦節奏）
+    k = 0
+    for pc in pieces:
+        if pc[2] is None:
+            pc[2] = 1.0 if k % 2 == 0 else 1.12
+            k += 1
+    return [tuple(p) for p in pieces]
+
+
+def style_subtitles(draft_name, style_key):
+    """字幕軌套樣式（字型檔、字色、底色）。用 CapCut 存過的文字模板當底，本機字型才會被正確載入"""
+    import copy
+    import json
+    st = SUB_STYLES.get(style_key) or SUB_STYLES["white_black"]
+    path = os.path.join(g.DRAFT_FOLDER, draft_name, "draft_content.json")
+    with open(path, encoding="utf-8") as f:
+        d = json.load(f)
+    ids = {sg["material_id"] for t in d["tracks"] if t["type"] == "text" and t.get("name") == "字幕" for sg in t["segments"]}
+    if not ids:
+        return
+    tpl = None
+    fp = st["font"] if (st["font"] and os.path.exists(st["font"])) else None
+    if fp and os.path.exists(g.LAYOUT_TEXT_TEMPLATE):
+        with open(g.LAYOUT_TEXT_TEMPLATE, encoding="utf-8") as f:
+            tpl = json.load(f)
+    texts = d["materials"]["texts"]
+    for i, mat in enumerate(texts):
+        if mat["id"] not in ids:
+            continue
+        content = json.loads(mat["content"])
+        text = content["text"]
+        n16 = len(text.encode("utf-16-le")) // 2
+        st0 = content["styles"][0]
+        fill = {"alpha": 1.0, "content": {"render_type": "solid", "solid": {"alpha": 1.0, "color": list(st["color"])}}}
+        if tpl is not None:
+            new = copy.deepcopy(tpl)
+            keep = {k: mat.get(k) for k in ("id", "letter_spacing", "line_spacing", "alignment", "typesetting",
+                                            "background_style", "background_color", "background_alpha", "background_round_radius",
+                                            "background_height", "background_width", "background_horizontal_offset", "background_vertical_offset")}
+            new["font_size"] = float(st0.get("size", 5.0))
+            new["content"] = json.dumps({"text": text, "styles": [{"fill": fill, "font": {"path": fp, "id": ""}, "size": st0.get("size", 5.0),
+                                                                      "bold": True, "range": [0, n16]}]}, ensure_ascii=False)
+            new.update({k: v for k, v in keep.items() if v is not None})
+            new["font_path"] = fp
+            mat = new
+            texts[i] = new
+        else:
+            st0["fill"] = fill
+            mat["content"] = json.dumps(content, ensure_ascii=False)
+        if st["bg"]:
+            mat.update({"background_style": 1, "background_color": st["bg"], "background_alpha": float(st["alpha"]),
+                        "background_round_radius": 0.0, "background_height": 0.2, "background_width": 0.14})
+        else:
+            mat.update({"background_style": 0, "background_alpha": 0.0})
+        if st["border"]:
+            mat.update({"border_width": 0.08, "border_color": "#000000", "border_alpha": 1.0})
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(d, f, ensure_ascii=False)
+
+
+def build_talk_draft(spec, models, log=None, progress=None, transcribe=None, lookup=None, condense=None):
     """spec: {name, clips:[{path, model, size_text}], options:{noise_db, min_silence, pad, beauty}, extras}"""
     opt = spec.get("options") or {}
     name = (spec.get("name") or "未命名").strip()
@@ -352,6 +561,42 @@ def build_talk_draft(spec, models, log=None, progress=None, transcribe=None, loo
         except Exception as e:
             _log(log, f"語音轉字失敗，只剪空拍：{e}")
             sentences = []
+    # ---- AI 精簡到目標長度（直播講太細時用）----
+    target = int(opt.get("target") or 0)
+    base_name = name
+    if target and sentences and callable(condense):
+        kept_s = [x for x in sentences if x.get("keep", True)]
+        cur_len = sum(b - a for a, b in keep)
+        if cur_len > target * 1.05:
+            _log(log, f"精簡到 {target} 秒內…")
+            try:
+                r = condense([{"text": x["text"], "dur": round(x["end"] - x["start"], 1)} for x in kept_s], target, base_name)
+                idx = set((r or {}).get("keep") or [])
+                if idx:
+                    drop2 = []
+                    for i, x in enumerate(kept_s):
+                        if i not in idx:
+                            x["keep"], x["reason"] = False, "精簡"
+                    # 重新算要剪的範圍（連空檔）
+                    drop2 = []
+                    i2, n2 = 0, len(sentences)
+                    while i2 < n2:
+                        if sentences[i2]["keep"]:
+                            i2 += 1
+                            continue
+                        j2 = i2
+                        while j2 + 1 < n2 and not sentences[j2 + 1]["keep"]:
+                            j2 += 1
+                        a0 = sentences[i2 - 1]["end"] if i2 > 0 else 0.0
+                        b0 = sentences[j2 + 1]["start"] if j2 + 1 < n2 else sentences[j2]["end"] + 0.5
+                        drop2.append((max(sentences[i2]["start"] - 0.3, a0 + 0.1) if i2 > 0 else 0.0, max(sentences[j2]["end"], b0 - 0.1)))
+                        i2 = j2 + 1
+                    keep = subtract(keep, drop2)
+                    _log(log, f"留 {len(idx)} 句 → {sum(b - a for a, b in keep):.1f}s")
+                else:
+                    _log(log, "精簡沒有結果，照原長")
+            except Exception as e:
+                _log(log, f"精簡失敗，照原長：{e}")
     # 預覽頁改過的保留段（手動加回／刪掉）
     manual = spec.get("keep")
     if manual:
@@ -378,24 +623,7 @@ def build_talk_draft(spec, models, log=None, progress=None, transcribe=None, loo
     model = models.get(model_name.upper()) if model_name else None
     g.MODEL_BY_PATH[full] = model_name.upper() if (model and beauty_on and not main.get("multi")) else ""
 
-    mat = cc.VideoMaterial(full)
-    cursor = 0
-    out_segments = []
-    for a, b in keep:
-        st, du = int(a * SEC), int((b - a) * SEC)
-        du = min(du, int(mat.duration) - st)
-        if du <= 0:
-            continue
-        seg = cc.VideoSegment(mat, cc.Timerange(cursor, du), source_timerange=cc.Timerange(st, du), volume=1.0)
-        script.add_segment(seg, "影片")
-        out_segments.append({"path": full, "name": os.path.basename(full), "closeup": False, "multi": False,
-                             "model": model_name, "start": round(a, 2), "dur": round((b - a), 2), "how": "口播",
-                             "talk": True, "card": "", "tx": 0, "scale": 1.0, "stabilized": False})
-        cursor += du
-    if cursor <= 0:
-        return {"ok": False, "error": "剪完沒有剩下任何段落，請調低門檻"}
-
-    # ---- 穿插畫面：第 2 支以後的片段，講到什麼插什麼 ----
+    # ---- 穿插畫面先規劃（推近要避開它）----
     brolls = []
     for c in clips[1:]:
         try:
@@ -403,9 +631,37 @@ def build_talk_draft(spec, models, log=None, progress=None, transcribe=None, loo
         except Exception:
             du = 0.0
         brolls.append({"path": c["path"], "dur": du or 2.4, "tag": (c.get("tag") or ("近拍" if c.get("closeup") else "全身"))})
-    overlays = []
+    overlays = plan_brolls(brolls, [x for x in sentences if x.get("keep", True)], keep) if brolls else []
+
+    # ---- 主講畫面：細節句推近、其餘每刀 1.0／1.12 交替 ----
+    mat = cc.VideoMaterial(full)
+    cursor = 0
+    out_segments = []
+    pieces = plan_zooms(keep, sentences, overlays, full) if sentences else [(a, b, (1.0 if i % 2 == 0 else 1.12), "face") for i, (a, b) in enumerate(keep)]
+    person_cache = {}
+    for a, b, scale, focus in pieces:
+        st, du = int(a * SEC), int((b - a) * SEC)
+        du = min(du, int(mat.duration) - st)
+        if du <= 0:
+            continue
+        cs = None
+        if scale and scale > 1.001:
+            key = round((a + b) / 2, 0)
+            if key not in person_cache:
+                person_cache[key] = person_at(full, (a + b) / 2)
+            cs = zoom_settings(scale, person_cache[key], focus)
+        seg = cc.VideoSegment(mat, cc.Timerange(cursor, du), source_timerange=cc.Timerange(st, du), volume=1.0, clip_settings=cs)
+        script.add_segment(seg, "影片")
+        out_segments.append({"path": full, "name": os.path.basename(full), "closeup": False, "multi": False,
+                             "model": model_name, "start": round(a, 2), "dur": round((b - a), 2), "how": "口播",
+                             "talk": True, "card": "", "tx": round(float(cs.transform_x), 3) if cs else 0, "scale": float(scale or 1.0),
+                             "zoom": "推近" if (scale or 1.0) >= 1.5 else "", "stabilized": False})
+        cursor += du
+    if cursor <= 0:
+        return {"ok": False, "error": "剪完沒有剩下任何段落，請調低門檻"}
+    _log(log, f"鏡位：推近 {sum(1 for p in pieces if p[2] and p[2] >= 1.5)} 段，{len(pieces)} 段")
+
     if brolls:
-        overlays = plan_brolls(brolls, [x for x in sentences if x.get("keep", True)], keep)
         if overlays:
             script.add_track(cc.TrackType.video, "穿插", relative_index=1)
             for ov in overlays:
@@ -463,10 +719,9 @@ def build_talk_draft(spec, models, log=None, progress=None, transcribe=None, loo
     if opt.get("subtitles") and sentences:
         script.add_track(cc.TrackType.text, "字幕", relative_index=4)
         acc = 0.0
+        chunks = split_subtitles(sentences)
         for a, b in keep:
-            for sn in sentences:
-                if not sn.get("keep", True):
-                    continue
+            for sn in chunks:
                 s0, s1 = max(sn["start"], a), min(sn["end"], b)
                 if s1 - s0 < 0.3:
                     continue
@@ -511,6 +766,11 @@ def build_talk_draft(spec, models, log=None, progress=None, transcribe=None, loo
         post = g.apply_presets(name)
     except Exception as e:
         post = [f"套用預設組失敗：{type(e).__name__}: {e}"]
+    if opt.get("subtitles") and sentences:
+        try:
+            style_subtitles(name, opt.get("sub_style") or "huninn_orange")
+        except Exception as e:
+            _log(log, f"字幕樣式失敗：{e}")
     for x in post:
         _log(log, x)
     if progress:
@@ -523,7 +783,7 @@ def build_talk_draft(spec, models, log=None, progress=None, transcribe=None, loo
             "bpm": None, "music_start": None, "opening": "", "opening_end": 0, "mode": "talk",
             "talk": {"duration": round(duration, 1), "cut": round(cut_total, 1), "silences": len(silences),
                      "keep": [[round(a, 2), round(b, 2)] for a, b in keep],
-                     "sentences": sentences, "overlays": overlays,
+                     "sentences": sentences, "overlays": overlays, "target": target,
                      "cards": [{"name": c["name"], "price": c["price"]} for c in cards],
                      "noise_db": noise_db, "min_silence": min_silence},
             "draft_path": os.path.join(g.DRAFT_FOLDER, name)}

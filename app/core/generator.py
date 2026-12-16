@@ -765,10 +765,14 @@ def apply_presets(draft_name):
                        if t["type"] == "text" and str(t.get("name", "")).startswith("版型文字") for s in t["segments"]}
         keep_pos = {s["material_id"] for t in d["tracks"]
                     if t["type"] == "text" and str(t.get("name", "")).startswith("網址版型") for s in t["segments"]}
+        skip_ids = {s["material_id"] for t in d["tracks"]
+                    if t["type"] == "text" and str(t.get("name", "")) == "字幕" for s in t["segments"]}   # 字幕有自己的樣式
         model_pos = {k.upper(): v for k, v in styles.get("model_positions", {}).items()}
         pos_cycle = list(model_pos.values())
         model_count = 0
         for i, mat in enumerate(m.get("texts", [])):
+            if mat["id"] in skip_ids:
+                continue
             if mat["id"] in layout_text:
                 content = json.loads(mat["content"])
                 fp = LAYOUT_FONT_PATHS.get(content.get("text", ""))
