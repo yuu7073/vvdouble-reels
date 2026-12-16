@@ -2534,6 +2534,12 @@ def _serve(api):
                         self.wfile.write(chunk)
                         left -= len(chunk)
                 return
+            if path == "/font/huninn":
+                fp = os.path.join(HERE, "core", "fonts", "jf-openhuninn-2.1.ttf")
+                if not os.path.isfile(fp):
+                    return self._send(404, b"not found", "text/plain")
+                with open(fp, "rb") as f:
+                    return self._send(200, f.read(), "font/ttf")
             name = "index.html" if path in ("/", "") else os.path.basename(path)
             fp = os.path.join(ui_dir, name)
             if not os.path.isfile(fp):

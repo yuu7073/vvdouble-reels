@@ -139,6 +139,18 @@ input.ipt::placeholder{color:var(--faint)}
 .modeSeg{display:inline-flex;background:var(--sub);border:1px solid var(--line);border-radius:10px;padding:3px}
 .modeSeg div{height:28px;padding:0 14px;border-radius:8px;display:flex;align-items:center;font-size:12.5px;color:var(--mute);cursor:pointer}
 .modeSeg div.on{background:var(--ink);color:var(--bg);font-weight:700}
+@font-face{font-family:'Huninn';src:url('/font/huninn') format('truetype')}
+.subTiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 14px 12px}
+.subTile{position:relative;aspect-ratio:9/13;border-radius:8px;overflow:hidden;cursor:pointer;border:2px solid var(--line);background:linear-gradient(180deg,#5b5f66 0%,#3a3d43 55%,#2a2c30 100%)}
+.subTile.on{border-color:var(--ink)}
+.subTile::before{content:"";position:absolute;left:50%;top:18%;width:42%;height:60%;transform:translateX(-50%);border-radius:40% 40% 8% 8%;background:rgba(255,255,255,.08)}
+.subTile .cap{position:absolute;left:0;right:0;bottom:16%;display:flex;justify-content:center;padding:0 6px}
+.subTile .cap span{font-size:11px;line-height:1.25;padding:3px 7px;border-radius:3px;white-space:nowrap;letter-spacing:.5px}
+.subTile .nm{position:absolute;left:0;right:0;bottom:0;padding:3px 0;text-align:center;font-size:10.5px;color:#fff;background:rgba(0,0,0,.55)}
+.subTile[data-s=huninn_orange] .cap span{font-family:Huninn,'Noto Sans TC',sans-serif;color:#fff;background:#E49700}
+.subTile[data-s=huninn_white] .cap span{font-family:Huninn,'Noto Sans TC',sans-serif;color:#1a1a1a;background:#fff}
+.subTile[data-s=huninn_outline] .cap span{font-family:Huninn,'Noto Sans TC',sans-serif;color:#fff;font-weight:700;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 -1px 0 #000,0 1px 0 #000,-1px 0 0 #000,1px 0 0 #000}
+.subTile[data-s=white_black] .cap span{font-family:'Noto Sans TC',sans-serif;color:#fff;background:rgba(0,0,0,.72)}
 .bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:12px}
 .bgit{position:relative;border-radius:10px;overflow:hidden;background:#111;aspect-ratio:3/4;cursor:pointer;border:2px solid transparent}
 .bgit img{width:100%;height:100%;object-fit:cover;display:block}
@@ -248,7 +260,13 @@ input.ipt::placeholder{color:var(--faint)}
         <div class="row"><span>目標長度</span><div class="modeSeg" id="talkTarget"><div data-v="0" onclick="app.setTalkOpt('target',0,this)">不限</div><div data-v="60" onclick="app.setTalkOpt('target',60,this)">60 秒</div><div data-v="90" class="on" onclick="app.setTalkOpt('target',90,this)">90 秒</div><div data-v="120" onclick="app.setTalkOpt('target',120,this)">2 分</div></div></div>
         <div class="row"><span>推近與變焦</span><span style="font-size:12px;color:var(--mute)">講到細節自動推近，每刀交替變焦</span></div>
         <div class="row"><span>字幕</span><div class="tog" id="talkSubs" onclick="app.toggleTalk('subtitles',this)"></div></div>
-        <div class="row" id="talkSubStyleRow" style="display:none"><span>字幕樣式</span><select class="sel" id="talkSubStyle" style="width:200px" onchange="app.setTalkOpt('sub_style',this.value)"><option value="huninn_orange">粉圓體・橘底白字</option><option value="huninn_white">粉圓體・白底黑字</option><option value="huninn_outline">粉圓體・描邊無底</option><option value="white_black">黑底白字</option></select></div>
+        <div id="talkSubStyleRow" style="display:none"><div class="row"><span>字幕樣式</span></div>
+        <div class="subTiles" id="talkSubStyle">
+          <div class="subTile on" data-s="huninn_orange" onclick="app.setSubStyle('huninn_orange')"><div class="cap"><span>這件釦子是金屬的</span></div><div class="nm">粉圓體 橘底</div></div>
+          <div class="subTile" data-s="huninn_white" onclick="app.setSubStyle('huninn_white')"><div class="cap"><span>這件釦子是金屬的</span></div><div class="nm">粉圓體 白底</div></div>
+          <div class="subTile" data-s="huninn_outline" onclick="app.setSubStyle('huninn_outline')"><div class="cap"><span>這件釦子是金屬的</span></div><div class="nm">粉圓體 描邊</div></div>
+          <div class="subTile" data-s="white_black" onclick="app.setSubStyle('white_black')"><div class="cap"><span>這件釦子是金屬的</span></div><div class="nm">黑底白字</div></div>
+        </div></div>
         <div id="talkSttHint" style="font-size:12px;color:var(--orange);display:none">語音轉字金鑰還沒設定（設定頁），這次只會剪空拍</div>
         <div class="row"><span>自動潤飾</span><div class="tog" id="optBeautyTalk" onclick="app.toggleOpt('beauty',this)"></div></div>
       </div>
@@ -840,10 +858,11 @@ const app = {
     document.querySelectorAll('#modeSeg div').forEach((d,i)=>d.classList.toggle('on',(i===0)===(m!=='talk')));
     if(m==='talk'&&P){ const first=P.clips.find(c=>c.use!==false); $('#talkMain').textContent=first?`${first.name}（${first.duration||'?'}s）${P.clips.filter(c=>c.use!==false).length>1?'・其餘片段這版先不用':''}`:'還沒放影片';
       const o=P.talk||(P.talk={retakes:true,cards:true,subtitles:false}); $('#talkRetake').classList.toggle('on',o.retakes!==false); $('#talkCards').classList.toggle('on',o.cards!==false); $('#talkSubs').classList.toggle('on',!!o.subtitles); $('#talkModelCard').classList.toggle('on',!!o.modelcard);
-      if(o.target===undefined) o.target=90; document.querySelectorAll('#talkTarget div').forEach(d=>d.classList.toggle('on',+d.dataset.v===+o.target)); $('#talkSubStyleRow').style.display=o.subtitles?'flex':'none'; $('#talkSubStyle').value=o.sub_style||'huninn_orange';
+      if(o.target===undefined) o.target=90; document.querySelectorAll('#talkTarget div').forEach(d=>d.classList.toggle('on',+d.dataset.v===+o.target)); $('#talkSubStyleRow').style.display=o.subtitles?'block':'none'; this.setSubStyle(o.sub_style||'huninn_orange',true);
       const nb=P.clips.filter(c=>c.use!==false).length-1; $('#talkBroll').textContent=nb>0?`${nb} 支，卡片上可改標籤（近拍／背面／全身／另一色／下身）`:'第 2 支以後的片段，講到什麼插什麼';
       $('#talkSttHint').style.display=(this.cloud&&this.cloud.ok&&!this.cloud.stt_ready)?'block':'none'; $('#optBeautyTalk').classList.toggle('on',this.state.settings.beauty!==false); } },
-  toggleTalk(k,el){ const P=this.P(); P.talk=P.talk||{retakes:true,cards:true,subtitles:false}; const offByDefault=(k==='subtitles'||k==='modelcard'); P.talk[k]=!(offByDefault?!!P.talk[k]:(P.talk[k]!==false)); el.classList.toggle('on',P.talk[k]); if(k==='modelcard') this.renderGrid(); if(k==='subtitles') $('#talkSubStyleRow').style.display=P.talk[k]?'flex':'none'; },
+  toggleTalk(k,el){ const P=this.P(); P.talk=P.talk||{retakes:true,cards:true,subtitles:false}; const offByDefault=(k==='subtitles'||k==='modelcard'); P.talk[k]=!(offByDefault?!!P.talk[k]:(P.talk[k]!==false)); el.classList.toggle('on',P.talk[k]); if(k==='modelcard') this.renderGrid(); if(k==='subtitles') $('#talkSubStyleRow').style.display=P.talk[k]?'block':'none'; },
+  setSubStyle(v,silent){ if(!silent){ const P=this.P(); P.talk=P.talk||{retakes:true,cards:true,subtitles:false}; P.talk.sub_style=v; } document.querySelectorAll('#talkSubStyle .subTile').forEach(t=>t.classList.toggle('on',t.dataset.s===v)); },
   setTalkOpt(k,v,el){ const P=this.P(); P.talk=P.talk||{retakes:true,cards:true,subtitles:false}; P.talk[k]=v; if(el){ el.parentElement.querySelectorAll('div').forEach(d=>d.classList.remove('on')); el.classList.add('on'); } },
   setTag(i,v){ const c=this.P().clips[i]; if(c){ c.tag=v; } },
   selectProduct(i) { this.cur=i; this.renderAll(); },
