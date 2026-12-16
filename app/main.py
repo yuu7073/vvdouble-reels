@@ -2489,6 +2489,7 @@ class Api:
         name = (name or "").strip()
         if not self._faces or not name:
             return {"ok": False, "error": "人臉辨識未啟用或沒有名字"}
+        import webview
         r = self._window.create_file_dialog(webview.FileDialog.OPEN, allow_multiple=True,
                                            file_types=("照片 (*.jpg;*.jpeg;*.png;*.webp)", "所有檔案 (*.*)"))
         paths = list(r or [])
