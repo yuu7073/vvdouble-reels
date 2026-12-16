@@ -1,2 +1,2 @@
-VERSION = "1.13.2"
+VERSION = "1.13.3"
 REPO = "yuu7073/vvdouble-reels"

@@ -252,6 +252,7 @@ input.ipt::placeholder{color:var(--faint)}
       <div id="talkPanel" style="display:none;flex-direction:column;gap:12px">
         <div class="row"><span class="h">主講片段</span><span id="talkMain" style="font-size:12px;color:var(--mute);flex:1;margin-left:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span></div>
         <div style="font-size:12px;color:var(--mute);line-height:1.6">左邊第一支就是主講片段，整支原聲保留。</div>
+        <div class="row"><span>整場直播</span><div style="display:flex;gap:8px;align-items:center"><span id="liveMsg" style="font-size:12px;color:var(--mute)"></span><button class="btn" onclick="app.liveAnalyze()">分析整場直播</button></div></div>
         <div class="row"><span>剪空拍</span><span style="font-size:12px;color:var(--mute)">自動（門檻照這支的底噪算）</span></div>
         <div class="row"><span>剪重講與語助詞</span><div class="tog on" id="talkRetake" onclick="app.toggleTalk('retakes',this)"></div></div>
         <div class="row"><span>穿插畫面</span><span id="talkBroll" style="font-size:12px;color:var(--mute)">第 2 支以後的片段，講到什麼插什麼</span></div>
@@ -507,6 +508,7 @@ const app = {
     else if (ev==='job_start') { this.progress(p.job, 0, 1, '準備中'); $('#progLog').style.display='block'; $('#progLog').textContent=''; this.go('done'); }
     else if (ev==='log') { const l=$('#progLog'); l.textContent += p.msg+'\n'; l.scrollTop=l.scrollHeight; }
     else if (ev==='progress') { this.progress(p.job, p.i, p.n, p.name); }
+    else if (ev==='live_progress') { const m=$('#liveMsg'); if(m) m.textContent=p.msg; if(p.done) this.toast(p.error?('直播分析失敗：'+p.error):'直播分析完成', !!p.error); }
     else if (ev==='job_done') { this.results.push(p); if (p.ok){ if(p.replaces) this.state.history=this.state.history.filter(h=>h.id!==p.replaces); this.state.history.push(p); } this.renderHistory(); this.showDetail(p); }
     else if (ev==='all_done') { this.busy=false; this.updateCapcut(false); $('#progTitle').textContent='全部完成'; $('#progSub').textContent=''; $('#progBar').style.width='100%'; this.toast('草稿已產生，可以打開 CapCut'); }
     else if (ev==='update_progress') { const m=$('#updMsg'); if(m) m.textContent=p.msg; }
@@ -863,6 +865,7 @@ const app = {
       const nb=P.clips.filter(c=>c.use!==false).length-1; $('#talkBroll').textContent=nb>0?`${nb} 支，卡片上可改標籤（近拍／背面／全身／另一色／下身）`:'第 2 支以後的片段，講到什麼插什麼';
       $('#talkSttHint').style.display=(this.cloud&&this.cloud.ok&&!this.cloud.stt_ready)?'block':'none'; $('#optBeautyTalk').classList.toggle('on',this.state.settings.beauty!==false); } },
   toggleTalk(k,el){ const P=this.P(); P.talk=P.talk||{retakes:true,cards:true,subtitles:false}; const offByDefault=(k==='subtitles'||k==='modelcard'); P.talk[k]=!(offByDefault?!!P.talk[k]:(P.talk[k]!==false)); el.classList.toggle('on',P.talk[k]); if(k==='modelcard') this.renderGrid(); if(k==='subtitles') $('#talkSubStyleRow').style.display=P.talk[k]?'block':'none'; },
+  async liveAnalyze(){ const r=await this.call('live_pick'); if(!r||!r.ok||!r.path) return; const m=$('#liveMsg'); m.textContent='開始…'; const z=await this.call('live_analyze', r.path); if(!z||!z.ok){ this.toast(z?z.error:'失敗',true); m.textContent=''; } },
   setTalkTitle(v,el,silent){ if(!silent){ const P=this.P(); P.talk=P.talk||{retakes:true,cards:true,subtitles:false}; P.talk.title=v; } const inp=$('#talkTitle'); if(inp.value!==v) inp.value=v; document.querySelectorAll('#talkTitleSeg div').forEach(d=>d.classList.toggle('on',d.dataset.v===v)); },
   setSubStyle(v,silent){ if(!silent){ const P=this.P(); P.talk=P.talk||{retakes:true,cards:true,subtitles:false}; P.talk.sub_style=v; } document.querySelectorAll('#talkSubStyle .subTile').forEach(t=>t.classList.toggle('on',t.dataset.s===v)); },
   setTalkOpt(k,v,el){ const P=this.P(); P.talk=P.talk||{retakes:true,cards:true,subtitles:false}; P.talk[k]=v; if(el){ el.parentElement.querySelectorAll('div').forEach(d=>d.classList.remove('on')); el.classList.add('on'); } },

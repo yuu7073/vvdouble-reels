@@ -1416,6 +1416,54 @@ class Api:
         except Exception as e:
             return {"ok": False, "error": str(e)}
 
+    # ---------- 整場直播分析（切款功能第一步：文字稿＋縮圖） ----------
+    def live_pick(self):
+        r = self._window.create_file_dialog(webview.FileDialog.OPEN, allow_multiple=False, file_types=("影片 (*.mp4;*.mov;*.mkv;*.ts)",))
+        return {"ok": bool(r), "path": r[0] if r else ""}
+
+    def live_analyze(self, path):
+        """整場直播 → 每 20 分鐘一段送語音轉字（接回原時間）＋每 15 秒一張縮圖拼成大圖，存到資料夾 live/<檔名>/"""
+        if not path or not os.path.isfile(path):
+            return {"ok": False, "error": "找不到檔案"}
+        out_dir = os.path.join(DATA_DIR, "live", os.path.splitext(os.path.basename(path))[0])
+        os.makedirs(out_dir, exist_ok=True)
+
+        def work():
+            import base64
+            pass
+            try:
+                dur = _probe_duration(path) or 0
+                self._emit("live_progress", {"msg": f"長度 {dur/60:.0f} 分鐘，抽縮圖…", "pct": 0.02})
+                # 縮圖：每 15 秒一張 → 8x8 拼圖（一張 = 16 分鐘）
+                sheet = os.path.join(out_dir, "sheet_%03d.jpg")
+                subprocess.run([vision._ffmpeg(), "-hide_banner", "-y", "-i", path, "-vf", "fps=1/15,scale=180:-2,tile=8x8", "-q:v", "4", sheet],
+                               capture_output=True, timeout=3600, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                # 文字稿：每 20 分鐘一段
+                chunk = 20 * 60
+                segs, words = [], []
+                n = max(1, int(dur // chunk) + (1 if dur % chunk > 1 else 0))
+                for i in range(n):
+                    st = i * chunk
+                    self._emit("live_progress", {"msg": f"語音轉字 {i+1}/{n}（{st//60:.0f}–{min(dur,(st+chunk))//60:.0f} 分）", "pct": 0.1 + 0.85 * i / n})
+                    r = subprocess.run([vision._ffmpeg(), "-hide_banner", "-ss", str(st), "-t", str(chunk), "-i", path, "-vn", "-ac", "1", "-ar", "16000", "-b:a", "48k", "-f", "mp3", "-"],
+                                       capture_output=True, timeout=1200, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                    if r.returncode != 0 or not r.stdout:
+                        raise RuntimeError("抽不出音軌")
+                    b64 = base64.b64encode(r.stdout).decode("ascii")
+                    j = self._cloud("transcribe", {"audio": b64}, timeout=600)
+                    if not j or not j.get("ok"):
+                        raise RuntimeError((j or {}).get("error") or "雲端沒有回應")
+                    for x in j.get("segments") or []:
+                        segs.append({"start": round(x["start"] + st, 2), "end": round(x["end"] + st, 2), "text": x.get("text", "")})
+                    for w in j.get("words") or []:
+                        words.append({"w": w.get("w", ""), "s": round(float(w.get("s", 0)) + st, 2), "e": round(float(w.get("e", 0)) + st, 2)})
+                    _save_json(os.path.join(out_dir, "transcript.json"), {"path": path, "duration": dur, "segments": segs, "words": words, "done_chunks": i + 1, "chunks": n})
+                self._emit("live_progress", {"msg": f"完成：{len(segs)} 句、縮圖已存。資料夾：{out_dir}", "pct": 1.0, "done": True, "dir": out_dir})
+            except Exception as e:
+                self._emit("live_progress", {"msg": f"失敗：{e}", "pct": 1.0, "done": True, "error": str(e)})
+        threading.Thread(target=work, daemon=True).start()
+        return {"ok": True, "dir": out_dir}
+
     def cloud_set_openai(self, key):
         """設定頁：語音轉字（OpenAI）金鑰存到雲端（只有管理者；本機不留）"""
         try:
