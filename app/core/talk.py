@@ -479,13 +479,13 @@ def build_talk_draft(spec, models, log=None, progress=None, transcribe=None, loo
 
     _log(log, "加入字卡…")
     card_text = ""
-    if main.get("multi"):
+    if main.get("multi") and opt.get("modelcard"):
         # 多人主講：不放 MODEL 卡，放一行 ALL SIZES（跟實穿快剪的多人段一樣）
         script.add_track(cc.TrackType.text, "多人標示", relative_index=5)
         script.add_segment(cc.TextSegment("ALL SIZES", cc.Timerange(0, cursor),
                                           style=TextStyle(size=6.0, bold=True, color=(1.0, 1.0, 1.0), align=1, letter_spacing=4),
                                           clip_settings=ClipSettings(transform_y=g.CARD_Y)), "多人標示")
-    elif model:
+    elif model and opt.get("modelcard"):
         size_text = (main.get("size_text") or "").strip()
         card_text = (main.get("card_text") or "").strip() or g.card_text(model, size_text, g.FIT_DEFAULT)
         script.add_segment(cc.TextSegment(card_text, cc.Timerange(0, cursor),
