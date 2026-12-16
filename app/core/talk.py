@@ -189,7 +189,136 @@ def subtract(keep, drop):
     return out
 
 
-def build_talk_draft(spec, models, log=None, progress=None, transcribe=None):
+TAGS = ["近拍", "背面", "全身", "另一色", "下身", "細節"]
+TAG_WORDS = {
+    "近拍": ["釦子", "鈕扣", "扣子", "細節", "質感", "布料", "材質", "車線", "蕾絲", "領口", "袖口", "口袋", "拉鍊", "近看", "摸起來", "厚度", "刺繡", "花邊", "綁帶", "繫帶", "腰帶", "鬆緊"],
+    "細節": ["釦子", "鈕扣", "細節", "質感", "布料", "材質", "領口", "袖口", "口袋", "拉鍊", "近看", "摸起來", "厚度", "刺繡", "花邊", "腰帶", "鬆緊"],
+    "背面": ["背面", "後面", "轉過來", "轉一圈", "背後", "後背", "背影", "後面的"],
+    "全身": ["比例", "全身", "整體", "版型", "長度", "下擺", "整件", "身形", "顯瘦", "遮肉"],
+    "另一色": ["另一色", "另外一色", "另一個顏色", "另外一個顏色", "還有一色", "兩色", "三色", "顏色", "米白", "黑色", "白色", "灰色", "卡其", "杏色", "奶茶", "粉色", "藍色", "紅色", "咖啡", "深色", "淺色"],
+    "下身": ["下身", "褲子", "褲", "裙子", "裙", "搭配", "搭", "下半身", "長裙", "寬褲"],
+}
+
+
+def _font(size):
+    from PIL import ImageFont
+    cands = [r"C:\Windows\Fonts\msjhbd.ttc", r"C:\Windows\Fonts\msjh.ttc", "/usr/share/fonts/truetype/noto/NotoSansCJK-Bold.ttc",
+             "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc", "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc"]
+    for c in cands:
+        if os.path.exists(c):
+            try:
+                return ImageFont.truetype(c, size)
+            except Exception:
+                pass
+    return ImageFont.load_default()
+
+
+def make_product_card(img_path, name, price, out_path, w=420, h=None):
+    """白底商品卡 PNG：圖（3:4）＋品名兩行＋價格。給 CapCut 當圖片素材疊左上角"""
+    from PIL import Image, ImageDraw
+    pad = 18
+    iw, ih = w - pad * 2, int((w - pad * 2) * 4 / 3)
+    h = h or (pad + ih + 14 + 38 * 2 + 10 + 44 + pad)
+    card = Image.new("RGBA", (w, h), (255, 255, 255, 255))
+    d = ImageDraw.Draw(card)
+    try:
+        im = Image.open(img_path).convert("RGB")
+        r = max(iw / im.width, ih / im.height)
+        im = im.resize((max(1, int(im.width * r)), max(1, int(im.height * r))))
+        x0, y0 = (im.width - iw) // 2, (im.height - ih) // 2
+        im = im.crop((x0, y0, x0 + iw, y0 + ih))
+        card.paste(im, (pad, pad))
+    except Exception:
+        d.rectangle((pad, pad, pad + iw, pad + ih), fill=(235, 235, 235))
+    f1, f2 = _font(30), _font(34)
+    # 品名最多兩行
+    lines, cur = [], ""
+    for ch in name:
+        if d.textlength(cur + ch, font=f1) > iw:
+            lines.append(cur)
+            cur = ch
+            if len(lines) == 2:
+                break
+        else:
+            cur += ch
+    if len(lines) < 2 and cur:
+        lines.append(cur)
+    if len(lines) == 2 and d.textlength(lines[1], font=f1) > iw - 30:
+        lines[1] = lines[1][:-1] + "…"
+    y = pad + ih + 14
+    for ln in lines:
+        d.text((pad, y), ln, fill=(30, 30, 30), font=f1)
+        y += 38
+    if price:
+        d.text((pad, h - pad - 44), f"${int(price):,}", fill=(20, 20, 20), font=f2)
+    card.save(out_path)
+    return out_path
+
+
+def _match_tag(text, tags_available):
+    """句子對到哪個穿插標籤（優先比較長／專一的字）"""
+    for tag in ("背面", "另一色", "下身", "近拍", "細節", "全身"):
+        if tag not in tags_available:
+            continue
+        for w in TAG_WORDS.get(tag, []):
+            if w in text:
+                return tag
+    return None
+
+
+def plan_brolls(brolls, sentences, keep, min_gap=4.0, each=2.4):
+    """穿插畫面要插在輸出時間軸的哪裡。brolls: [{path, dur, tag}]；sentences: 轉字句（原片時間）；keep: 保留段
+    回傳 [{"at": 輸出秒, "dur", "path", "tag", "why"}]；每支最多用一次、彼此至少隔 min_gap 秒、不放在最前 1.5 秒"""
+    # 原片時間 → 輸出時間
+    def to_out(t):
+        acc = 0.0
+        for a, b in keep:
+            if t < a:
+                return acc
+            if t <= b:
+                return acc + (t - a)
+            acc += b - a
+        return acc
+    total = sum(b - a for a, b in keep)
+    pool = [dict(x) for x in brolls if x.get("path")]
+    used, plan, last_at = set(), [], -99.0
+    if sentences:
+        for sn in sentences:
+            if not sn.get("keep", True):
+                continue
+            tags_left = {x.get("tag") or "細節" for i, x in enumerate(pool) if i not in used}
+            tag = _match_tag(sn.get("text", ""), tags_left)
+            if not tag:
+                continue
+            idx = next((i for i, x in enumerate(pool) if i not in used and (x.get("tag") or "細節") == tag), None)
+            if idx is None:
+                continue
+            at = to_out(sn["start"]) + 0.3
+            if at < 1.5 or at - last_at < min_gap:
+                continue
+            du = min(each, float(pool[idx].get("dur") or each), max(0.8, to_out(sn["end"]) - at))
+            if du < 0.8 or at + du > total - 0.5:
+                continue
+            plan.append({"at": round(at, 2), "dur": round(du, 2), "path": pool[idx]["path"], "tag": tag, "why": sn.get("text", "")[:20]})
+            used.add(idx)
+            last_at = at
+    # 沒對到的：平均分散在沒放的位置（第一支以後、最後 3 秒以前）
+    rest = [i for i in range(len(pool)) if i not in used]
+    if rest and total > 10:
+        slots = len(rest)
+        for k, i in enumerate(rest):
+            at = total * (k + 1) / (slots + 1)
+            # 避開已排的
+            if any(abs(at - q["at"]) < min_gap for q in plan):
+                at += min_gap
+            if at < 1.5 or at + each > total - 1.0:
+                continue
+            plan.append({"at": round(at, 2), "dur": round(min(each, float(pool[i].get("dur") or each)), 2), "path": pool[i]["path"], "tag": pool[i].get("tag") or "細節", "why": "平均分配"})
+    plan.sort(key=lambda q: q["at"])
+    return plan
+
+
+def build_talk_draft(spec, models, log=None, progress=None, transcribe=None, lookup=None):
     """spec: {name, clips:[{path, model, size_text}], options:{noise_db, min_silence, pad, beauty}, extras}"""
     opt = spec.get("options") or {}
     name = (spec.get("name") or "未命名").strip()
@@ -266,6 +395,88 @@ def build_talk_draft(spec, models, log=None, progress=None, transcribe=None):
     if cursor <= 0:
         return {"ok": False, "error": "剪完沒有剩下任何段落，請調低門檻"}
 
+    # ---- 穿插畫面：第 2 支以後的片段，講到什麼插什麼 ----
+    brolls = []
+    for c in clips[1:]:
+        try:
+            du = float(c.get("duration") or 0) or 0.0
+        except Exception:
+            du = 0.0
+        brolls.append({"path": c["path"], "dur": du or 2.4, "tag": (c.get("tag") or ("近拍" if c.get("closeup") else "全身"))})
+    overlays = []
+    if brolls:
+        overlays = plan_brolls(brolls, [x for x in sentences if x.get("keep", True)], keep)
+        if overlays:
+            script.add_track(cc.TrackType.video, "穿插", relative_index=1)
+            for ov in overlays:
+                try:
+                    bm = cc.VideoMaterial(ov["path"])
+                    du = min(int(ov["dur"] * SEC), int(bm.duration))
+                    # 從這支穿插片段的 1/4 處取，避開開頭手晃
+                    st = min(int(bm.duration * 0.25), max(0, int(bm.duration) - du))
+                    script.add_segment(cc.VideoSegment(bm, cc.Timerange(int(ov["at"] * SEC), du), source_timerange=cc.Timerange(st, du), volume=0.0), "穿插")
+                except Exception as e:
+                    _log(log, f"穿插片段放不進去（{os.path.basename(ov['path'])}）：{e}")
+            _log(log, f"穿插 {len(overlays)} 處：" + "、".join(f"{o['tag']}@{o['at']}s" for o in overlays))
+        else:
+            _log(log, "穿插片段沒有對到講話內容，這次沒放")
+
+    # ---- 商品卡（左上）：主商品＋搭配商品，圖與價格從後台 ----
+    cards = []
+    if opt.get("cards", True) and callable(lookup):
+        try:
+            import hashlib
+            import urllib.request
+            cache_dir = os.path.join(g.DRAFT_FOLDER, "..", "_vv_cards")
+            cache_dir = os.path.abspath(cache_dir)
+            os.makedirs(cache_dir, exist_ok=True)
+            items = [{"name": base_name}] + [{"name": e.get("name", "")} for e in (spec.get("extras") or []) if e.get("name")]
+            for it in items[:3]:
+                q = lookup(it["name"]) or {}
+                hit = next((x for x in q.get("items", []) if x.get("exact") and x.get("thumb")), None) or next((x for x in q.get("items", []) if x.get("exact")), None)
+                if not hit:
+                    continue
+                key = hashlib.md5((hit.get("thumb") or it["name"]).encode("utf-8")).hexdigest()[:12]
+                img = os.path.join(cache_dir, key + ".jpg")
+                if hit.get("thumb") and not os.path.exists(img):
+                    urllib.request.urlretrieve(hit["thumb"], img)
+                png = os.path.join(cache_dir, key + "_card.png")
+                make_product_card(img if os.path.exists(img) else "", it["name"], hit.get("price") or 0, png)
+                cards.append({"png": png, "name": it["name"], "price": hit.get("price") or 0})
+        except Exception as e:
+            _log(log, f"商品卡略過：{e}")
+    if cards:
+        for i, cd in enumerate(cards):
+            try:
+                tr = "商品卡" if i == 0 else f"商品卡{i + 1}"
+                script.add_track(cc.TrackType.video, tr, relative_index=2 + i)
+                pm = cc.VideoMaterial(cd["png"])
+                # 卡片寬約畫面 22%，貼左上，第二張往下疊
+                seg = cc.VideoSegment(pm, cc.Timerange(0, cursor), source_timerange=cc.Timerange(0, cursor), volume=0.0,
+                                      clip_settings=ClipSettings(scale_x=0.22, scale_y=0.22, transform_x=-0.74, transform_y=0.46 - i * 0.30))
+                script.add_segment(seg, tr)
+            except Exception as e:
+                _log(log, f"商品卡放不進去：{e}")
+        _log(log, f"商品卡 {len(cards)} 張")
+
+    # ---- 字幕（預設關）----
+    if opt.get("subtitles") and sentences:
+        script.add_track(cc.TrackType.text, "字幕", relative_index=4)
+        acc = 0.0
+        for a, b in keep:
+            for sn in sentences:
+                if not sn.get("keep", True):
+                    continue
+                s0, s1 = max(sn["start"], a), min(sn["end"], b)
+                if s1 - s0 < 0.3:
+                    continue
+                t0 = acc + (s0 - a)
+                script.add_segment(cc.TextSegment(sn["text"], cc.Timerange(int(t0 * SEC), int((s1 - s0) * SEC)),
+                                                  style=TextStyle(size=5.0, bold=True, color=(1.0, 1.0, 1.0), align=1),
+                                                  background=TextBackground(color="#000000", alpha=0.72, height=0.2, width=0.12),
+                                                  clip_settings=ClipSettings(transform_y=-0.76)), "字幕")
+            acc += b - a
+
     _log(log, "加入字卡…")
     card_text = ""
     if model:
@@ -306,6 +517,7 @@ def build_talk_draft(spec, models, log=None, progress=None, transcribe=None):
             "bpm": None, "music_start": None, "opening": "", "opening_end": 0, "mode": "talk",
             "talk": {"duration": round(duration, 1), "cut": round(cut_total, 1), "silences": len(silences),
                      "keep": [[round(a, 2), round(b, 2)] for a, b in keep],
-                     "sentences": sentences,
+                     "sentences": sentences, "overlays": overlays,
+                     "cards": [{"name": c["name"], "price": c["price"]} for c in cards],
                      "noise_db": noise_db, "min_silence": min_silence},
             "draft_path": os.path.join(g.DRAFT_FOLDER, name)}

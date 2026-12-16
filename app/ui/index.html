@@ -242,6 +242,9 @@ input.ipt::placeholder{color:var(--faint)}
         <div style="font-size:12px;color:var(--mute);line-height:1.6">左邊第一支就是主講片段，整支原聲保留。</div>
         <div class="row"><span>剪空拍</span><span style="font-size:12px;color:var(--mute)">自動（門檻照這支的底噪算）</span></div>
         <div class="row"><span>剪重講與語助詞</span><div class="tog on" id="talkRetake" onclick="app.toggleTalk('retakes',this)"></div></div>
+        <div class="row"><span>穿插畫面</span><span id="talkBroll" style="font-size:12px;color:var(--mute)">第 2 支以後的片段，講到什麼插什麼</span></div>
+        <div class="row"><span>商品卡（左上）</span><div class="tog on" id="talkCards" onclick="app.toggleTalk('cards',this)"></div></div>
+        <div class="row"><span>字幕</span><div class="tog" id="talkSubs" onclick="app.toggleTalk('subtitles',this)"></div></div>
         <div id="talkSttHint" style="font-size:12px;color:var(--orange);display:none">語音轉字金鑰還沒設定（設定頁），這次只會剪空拍</div>
         <div class="row"><span>自動潤飾</span><div class="tog" id="optBeautyTalk" onclick="app.toggleOpt('beauty',this)"></div></div>
       </div>
@@ -832,9 +835,11 @@ const app = {
   renderMode(){ const P=this.P(); const m=(P&&P.mode)||'reels'; document.body.classList.toggle('talkmode', m==='talk');
     document.querySelectorAll('#modeSeg div').forEach((d,i)=>d.classList.toggle('on',(i===0)===(m!=='talk')));
     if(m==='talk'&&P){ const first=P.clips.find(c=>c.use!==false); $('#talkMain').textContent=first?`${first.name}（${first.duration||'?'}s）${P.clips.filter(c=>c.use!==false).length>1?'・其餘片段這版先不用':''}`:'還沒放影片';
-      const o=P.talk||(P.talk={retakes:true}); $('#talkRetake').classList.toggle('on',o.retakes!==false);
+      const o=P.talk||(P.talk={retakes:true,cards:true,subtitles:false}); $('#talkRetake').classList.toggle('on',o.retakes!==false); $('#talkCards').classList.toggle('on',o.cards!==false); $('#talkSubs').classList.toggle('on',!!o.subtitles);
+      const nb=P.clips.filter(c=>c.use!==false).length-1; $('#talkBroll').textContent=nb>0?`${nb} 支，卡片上可改標籤（近拍／背面／全身／另一色／下身）`:'第 2 支以後的片段，講到什麼插什麼';
       $('#talkSttHint').style.display=(this.cloud&&this.cloud.ok&&!this.cloud.stt_ready)?'block':'none'; $('#optBeautyTalk').classList.toggle('on',this.state.settings.beauty!==false); } },
-  toggleTalk(k,el){ const P=this.P(); P.talk=P.talk||{retakes:true}; P.talk[k]=!(P.talk[k]!==false); el.classList.toggle('on',P.talk[k]); },
+  toggleTalk(k,el){ const P=this.P(); P.talk=P.talk||{retakes:true,cards:true,subtitles:false}; P.talk[k]=!(k==='subtitles'?!!P.talk[k]:(P.talk[k]!==false)); el.classList.toggle('on',P.talk[k]); },
+  setTag(i,v){ const c=this.P().clips[i]; if(c){ c.tag=v; } },
   selectProduct(i) { this.cur=i; this.renderAll(); },
   removeProduct(i) { this.products.splice(i,1); if(!this.products.length) this.addProduct(); this.cur=Math.min(this.cur, this.products.length-1); this.renderAll(); },
   renameProduct(v) { this.P().name=v; this.renderList(); },
@@ -985,7 +990,8 @@ const app = {
         ${(P.extras||[]).length?`<div class="two"><span style="font-size:12px;color:var(--mute);align-self:center">搭配件尺碼</span><select class="sel" onchange="app.setClip(${i},'size2',this.value)">${SIZES.map(s=>`<option ${s===c.size2?'selected':''}>${s}</option>`).join('')}${SIZES.includes(c.size2)?'':`<option selected>${esc(c.size2||'?')}</option>`}</select></div>`:''}
         <div class="two"><input class="ipt" value="${esc(c.fit)}" placeholder="舒適" oninput="app.setClip(${i},'fit',this.value)"><button class="btn l sm" onclick="app.editDone(${i})">完成</button></div>
         <div style="display:flex;gap:8px;font-size:12px"><a href="#" onclick="app.applySame(${i});return false">套用到其他 ${P.clips.filter((x,j)=>j!==i&&!x.closeup&&x.model===c.model).length} 支${esc(c.model||'')}</a><div class="sp"></div><a href="#" style="color:var(--mute)" onclick="app.setClip(${i},'closeup',true);return false">改成近拍</a><a href="#" style="color:var(--mute)" onclick="app.setClip(${i},'multi',true);return false">改成多人</a></div>`:`
-        <div class="pill ${noModel?'bad':(noSize?'warn':'')}" onclick="app.editOpen(${i})" title="${c.autoFace?'人臉辨識自動填入，點一下可改':(c.face_guess?'人臉辨識：'+esc(c.face_guess)+'（點一下選）':'點一下編輯')}">${c.autoFace?'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="color:var(--green);flex:none"><circle cx="12" cy="9" r="4"/><path d="M5 20c0-3.5 3-6 7-6s7 2.5 7 6"/></svg>':''}${noModel?'選模特':esc(c.model)+'・'+((P.extras||[]).length?esc(this.setSizeText(P,c)):esc(c.size||'?')+'・'+esc(c.fit||''))}</div>`))}
+        ${(P.mode==='talk'&&c!==P.clips.find(x=>x.use!==false))?`<select class="sel" style="height:34px" onchange="app.setTag(${i},this.value)">${['近拍','背面','全身','另一色','下身','細節'].map(t=>`<option ${(c.tag||(c.closeup?'近拍':'全身'))===t?'selected':''}>${t}</option>`).join('')}</select>`:''}
+        <div class="pill ${noModel?'bad':(noSize?'warn':'')}" style="${(P.mode==='talk'&&c!==P.clips.find(x=>x.use!==false))?'display:none':''}" onclick="app.editOpen(${i})" title="${c.autoFace?'人臉辨識自動填入，點一下可改':(c.face_guess?'人臉辨識：'+esc(c.face_guess)+'（點一下選）':'點一下編輯')}">${c.autoFace?'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="color:var(--green);flex:none"><circle cx="12" cy="9" r="4"/><path d="M5 20c0-3.5 3-6 7-6s7 2.5 7 6"/></svg>':''}${noModel?'選模特':esc(c.model)+'・'+((P.extras||[]).length?esc(this.setSizeText(P,c)):esc(c.size||'?')+'・'+esc(c.fit||''))}</div>`))}
         <div class="row" style="min-height:22px"><span style="color:var(--mute);font-size:12px">從第幾秒</span><input class="ipt" style="width:64px;height:22px;font-size:12px" placeholder="自動" value="${esc(c.start)}" oninput="app.setClip(${i},'start',this.value)"></div>
       </div>`;
     };
@@ -1141,8 +1147,8 @@ const app = {
 
   /* ---------- generate ---------- */
   spec(P){ if(P.mode==='talk'){ const first=P.clips.find(c=>c.use!==false); const o=P.talk||{}; return { mode:'talk', name:P.name||'未命名', extras:(P.extras||[]).map(e=>({name:e.name, sku:e.sku||''})), sku:P.sku||'', colors:P.colors||[],
-      clips:first?[{path:first.path, name:first.name, model:first.model||'', size_text:(P.extras||[]).length?this.setSizeText(P,first):('著'+(first.size||'')+(first.fit||'')), closeup:false, multi:false, start:null, order:0}]:[],
-      options:{retakes:o.retakes!==false, beauty:this.state.settings.beauty!==false} }; }
+      clips:first?[{path:first.path, name:first.name, model:first.model||'', size_text:(P.extras||[]).length?this.setSizeText(P,first):('著'+(first.size||'')+(first.fit||'')), closeup:false, multi:false, start:null, order:0, duration:first.duration||0}].concat(P.clips.filter(c=>c.use!==false&&c!==first).map((c,i)=>({path:c.path, name:c.name, closeup:!!c.closeup, tag:c.tag||(c.closeup?'近拍':'全身'), duration:c.duration||0, order:i+1}))):[],
+      options:{retakes:o.retakes!==false, cards:o.cards!==false, subtitles:!!o.subtitles, beauty:this.state.settings.beauty!==false} }; }
     return { name:P.name||'未命名', extras:(P.extras||[]).map(e=>({name:e.name, sku:e.sku||''})), clips:P.clips.filter(c=>c.use!==false).map((c,i)=>({path:c.path, name:c.name, model:(c.closeup||c.multi)?'':c.model, size_text:(c.closeup||c.multi)?'':((P.extras||[]).length?this.setSizeText(P,c):('著'+c.size+(c.fit||''))), closeup:!!c.closeup, multi:!!c.multi, start:c.start===''?null:+c.start, order:i})), music:P.music?{path:P.music.path, start:P.musicStart===''?null:+P.musicStart}:null, colors:P.colors||[], sku:P.sku||'', features:P.features||[], category:P.category||'', background:P.background||'', layout:P.layout||'', opening:(P.opening===undefined?'random':P.opening), options:{length_mode:P.lengthMode||this.state.settings.length_mode||'20'} }; },
   setLength(m){ const P=this.P(); if(!P) return; P.lengthMode=m; this.state.settings.length_mode=m; this.call('save_settings',{length_mode:m}); this.renderEstimate(); },
   async generate(all){
@@ -1227,13 +1233,14 @@ const app = {
         <div class="pvStage" id="pvStage" onclick="app.pvToggle()">
           <video id="pvA" ${isTalk?'':'muted'} playsinline preload="auto"></video><video id="pvB" ${isTalk?'':'muted'} playsinline preload="auto" style="display:none"></video>
           <video id="pvOp" muted playsinline preload="auto" style="display:none;object-fit:contain"></video>
+          <video id="pvBr" muted playsinline preload="auto" style="display:none"></video>
           <div class="ov" id="pvOv"></div>
           <div id="pvPlay" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:44px;text-shadow:0 2px 12px rgba(0,0,0,.6)">▶</div>
           <audio id="pvMusic" preload="auto"></audio>
         </div>
         <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:10px">
           <div style="font-size:12px;color:var(--mute)">${isTalk?'保留的段落（點一段可刪；重新產生會照這些段）':'順序（拖曳可換）'}</div>
-          ${isTalk&&r.talk?`<div style="font-size:12px;color:var(--mute)">原長 ${r.talk.duration}s・剪掉 ${r.talk.cut}s・空拍 ${r.talk.silences} 處${r.talk.sentences&&r.talk.sentences.length?'・'+r.talk.sentences.filter(x=>!x.keep).length+' 句重講／語助詞':''}</div>`:''}
+          ${isTalk&&r.talk?`<div style="font-size:12px;color:var(--mute)">原長 ${r.talk.duration}s・剪掉 ${r.talk.cut}s・空拍 ${r.talk.silences} 處${r.talk.sentences&&r.talk.sentences.length?'・'+r.talk.sentences.filter(x=>!x.keep).length+' 句重講／語助詞':''}${(r.talk.overlays||[]).length?'・穿插 '+r.talk.overlays.length+' 處（'+r.talk.overlays.map(o=>o.tag+' '+o.at+'s').join('、')+'）':''}${(r.talk.cards||[]).length?'・商品卡 '+r.talk.cards.length+' 張':''}</div>`:''}
           <div class="pvStrip" id="pvStrip"></div>
           <div id="pvEdit" class="card" style="padding:12px;display:flex;flex-direction:column;gap:10px"></div>
           <div class="sp"></div>
@@ -1297,13 +1304,15 @@ const app = {
     this.pvOverlay(s, 1e9);
   },
   pvToggle(){ const pv=this._pv; if(!pv) return; if(pv.playing) this.pvStop(); else this.pvPlayFrom(pv.cur); },
-  pvStop(){ const pv=this._pv; if(!pv) return; pv.playing=false; clearTimeout(pv._t); ['pvA','pvB','pvOp'].forEach(id=>{ const v=$('#'+id); if(v){ v.pause(); } }); const m=$('#pvMusic'); if(m) m.pause(); const op=$('#pvOp'); if(op) op.style.display='none'; const b=$('#pvPlay'); if(b) b.style.display='flex'; },
+  pvStop(){ const pv=this._pv; if(!pv) return; pv.playing=false; clearTimeout(pv._t); (pv._brT||[]).forEach(clearTimeout); ['pvA','pvB','pvOp','pvBr'].forEach(id=>{ const v=$('#'+id); if(v){ v.pause(); } }); const m=$('#pvMusic'); if(m) m.pause(); const op=$('#pvOp'); if(op) op.style.display='none'; const br=$('#pvBr'); if(br) br.style.display='none'; const b=$('#pvPlay'); if(b) b.style.display='flex'; },
   pvPlayFrom(i){
     const pv=this._pv; if(!pv) return; pv.playing=true; $('#pvPlay').style.display='none';
     const segs=pv.segs; let idx=i; let vid=$('#pvA'), other=$('#pvB');
     const elapsedBefore=segs.slice(0,i).reduce((a,s)=>a+(+s.dur||0),0);
     const m=$('#pvMusic'); if(pv.music){ try{ m.currentTime=pv.musicStart+elapsedBefore; m.play().catch(()=>{}); }catch(e){} }
     if(i===0 && pv.opening){ const op=$('#pvOp'); op.src=pv.opening; op.style.display='block'; op.currentTime=0; op.play().catch(()=>{}); setTimeout(()=>{ op.style.display='none'; if(pv.playing) this.pvOverlay(segs[pv.cur],1e9); }, pv.openingEnd*1000); }
+    pv._brT=(pv._brT||[]); pv._brT.forEach(clearTimeout); pv._brT=[];
+    if(pv.talk&&pv.talkInfo&&(pv.talkInfo.overlays||[]).length){ const br=$('#pvBr'); const t0=elapsedBefore; pv.talkInfo.overlays.forEach(o=>{ const rel=(o.at-t0)*1000; if(rel<0) return; pv._brT.push(setTimeout(()=>{ if(!pv.playing) return; br.src='/media?p='+encodeURIComponent(o.path); br.currentTime=0; br.style.display='block'; br.play().catch(()=>{}); },rel)); pv._brT.push(setTimeout(()=>{ br.pause(); br.style.display='none'; },rel+o.dur*1000)); }); }
     const step=()=>{
       if(!pv.playing) return;
       if(idx>=segs.length){ this.pvStop(); pv.cur=0; this.pvRenderStrip(); this.pvShowFrame(0); return; }
