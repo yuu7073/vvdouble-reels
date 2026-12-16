@@ -346,6 +346,12 @@ def plan_brolls(brolls, sentences, keep, min_gap=4.0, each=2.4):
 
 
 FONT_HUNINN = os.path.join(g.HERE, "fonts", "jf-openhuninn-2.1.ttf")
+FONT_NOTO_BOLD = os.path.join(g.HERE, "fonts", "NotoSansTC-Bold.otf")
+# 每支講解影片固定的主標（照 Vivian 在 CapCut 調的：思源黑體粗、15、黃字、字距 -2、行距 -1、高度 210%、黑描邊 4、位置 X46 Y1443）
+TALK_TITLE = "☆新品直播精華☆"
+TALK_TITLE_STYLE = {"size": 15.0, "color": (1.0, 0.93, 0.25), "letter_spacing": -2, "line_spacing": -1,
+                    "scale_x": 1.0, "scale_y": 2.1, "transform_x": 46 / 1080, "transform_y": 1443 / 1920, "border": 4}
+TALK_NAME_Y = -0.83     # 商品名稱改放到網址上面
 
 SUB_STYLES = {
     # 名稱: (字色 RGB 0~1, 底色 hex 或 None, 底透明度, 字型檔 或 None, 描邊)
@@ -697,6 +703,51 @@ def style_subtitles(draft_name, style_key):
         json.dump(d, f, ensure_ascii=False)
 
 
+def style_title(draft_name):
+    """主標套思源黑體粗（本機字型檔，用 CapCut 存過的文字模板當底）"""
+    import copy
+    import json
+    fp = FONT_NOTO_BOLD if os.path.exists(FONT_NOTO_BOLD) else None
+    if not fp or not os.path.exists(g.LAYOUT_TEXT_TEMPLATE):
+        return
+    path = os.path.join(g.DRAFT_FOLDER, draft_name, "draft_content.json")
+    with open(path, encoding="utf-8") as f:
+        d = json.load(f)
+    ids = {sg["material_id"] for t in d["tracks"] if t["type"] == "text" and t.get("name") == "主標" for sg in t["segments"]}
+    if not ids:
+        return
+    with open(g.LAYOUT_TEXT_TEMPLATE, encoding="utf-8") as f:
+        tpl = json.load(f)
+    texts = d["materials"]["texts"]
+    for i, mat in enumerate(texts):
+        if mat["id"] not in ids:
+            continue
+        content = json.loads(mat["content"])
+        st0 = content["styles"][0]
+        text = content["text"]
+        n16 = len(text.encode("utf-16-le")) // 2
+        new = copy.deepcopy(tpl)
+        keep = {k: mat.get(k) for k in ("id", "letter_spacing", "line_spacing", "alignment", "typesetting", "border_width", "border_color", "border_alpha")}
+        style = {"fill": st0.get("fill"), "font": {"path": fp, "id": ""}, "size": st0.get("size"), "bold": True, "range": [0, n16]}
+        if st0.get("strokes"):
+            style["strokes"] = st0["strokes"]
+        new["font_size"] = float(st0.get("size", 15.0))
+        new["content"] = json.dumps({"text": text, "styles": [style]}, ensure_ascii=False)
+        new.update({k: v for k, v in keep.items() if v is not None})
+        new["font_path"] = fp
+        new["has_shadow"] = False
+        if st0.get("strokes"):
+            new.update({"border_width": float(st0["strokes"][0].get("width", 0.008)), "border_color": "#000000", "border_alpha": 1.0,
+                        "check_flag": int(mat.get("check_flag", 7)) | 8})
+        texts[i] = new
+    # 商品名稱：預設組會把它放回上面，講解模式要放在網址上面
+    name_ids = {sg["material_id"]: sg for t in d["tracks"] if t["type"] == "text" and t.get("name") == "商品名稱" for sg in t["segments"]}
+    for sg in name_ids.values():
+        sg["clip"]["transform"] = {"x": 0.0, "y": TALK_NAME_Y}
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(d, f, ensure_ascii=False)
+
+
 def build_talk_draft(spec, models, log=None, progress=None, transcribe=None, lookup=None, condense=None):
     """spec: {name, clips:[{path, model, size_text}], options:{noise_db, min_silence, pad, beauty}, extras}"""
     opt = spec.get("options") or {}
@@ -789,6 +840,7 @@ def build_talk_draft(spec, models, log=None, progress=None, transcribe=None, loo
     script.add_track(cc.TrackType.text, "MODEL卡", relative_index=1)
     script.add_track(cc.TrackType.text, "商品名稱", relative_index=2)
     script.add_track(cc.TrackType.text, "網址", relative_index=3)
+    script.add_track(cc.TrackType.text, "主標", relative_index=6)
 
     g.MODEL_BY_PATH.clear()
     model_name = (main.get("model") or "").strip()
@@ -923,11 +975,17 @@ def build_talk_draft(spec, models, log=None, progress=None, transcribe=None, loo
                                           clip_settings=ClipSettings(transform_y=g.CARD_Y)), "MODEL卡")
         for s in out_segments:
             s["card"] = card_text
-    title_size = min(5.0, 5.0 * 30 / max(len(base_name), 1))
+    ts = TALK_TITLE_STYLE
+    script.add_segment(cc.TextSegment(TALK_TITLE, cc.Timerange(0, cursor),
+                                      style=TextStyle(size=ts["size"], bold=True, color=ts["color"], align=1,
+                                                      letter_spacing=ts["letter_spacing"], line_spacing=ts["line_spacing"]),
+                                      border=cc.TextBorder(color=(0.0, 0.0, 0.0), width=ts["border"]),
+                                      clip_settings=ClipSettings(scale_x=ts["scale_x"], scale_y=ts["scale_y"],
+                                                                 transform_x=ts["transform_x"], transform_y=ts["transform_y"])), "主標")
+    title_size = min(4.0, 4.0 * 30 / max(len(base_name), 1))
     script.add_segment(cc.TextSegment(base_name, cc.Timerange(0, cursor),
-                                      style=TextStyle(size=title_size, color=(0.0, 0.0, 0.0), align=1),
-                                      background=TextBackground(color="#FFFFFF", alpha=1.0, height=0.2, width=0.12),
-                                      clip_settings=ClipSettings(transform_y=g.TITLE_Y)), "商品名稱")
+                                      style=TextStyle(size=title_size, bold=True, color=(1.0, 1.0, 1.0), align=1),
+                                      clip_settings=ClipSettings(transform_y=TALK_NAME_Y)), "商品名稱")
     script.add_segment(cc.TextSegment(g.SITE_TEXT, cc.Timerange(0, cursor),
                                       style=TextStyle(size=4.0, bold=True, align=1, letter_spacing=2),
                                       clip_settings=ClipSettings(transform_y=g.SITE_Y)), "網址")
@@ -940,6 +998,10 @@ def build_talk_draft(spec, models, log=None, progress=None, transcribe=None, loo
         post = g.apply_presets(name)
     except Exception as e:
         post = [f"套用預設組失敗：{type(e).__name__}: {e}"]
+    try:
+        style_title(name)
+    except Exception as e:
+        post.append(f"主標字型失敗：{type(e).__name__}: {e}")
     if opt.get("subtitles") and sentences:
         try:
             style_subtitles(name, opt.get("sub_style") or "huninn_orange")

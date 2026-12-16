@@ -766,7 +766,7 @@ def apply_presets(draft_name):
         keep_pos = {s["material_id"] for t in d["tracks"]
                     if t["type"] == "text" and str(t.get("name", "")).startswith("網址版型") for s in t["segments"]}
         skip_ids = {s["material_id"] for t in d["tracks"]
-                    if t["type"] == "text" and str(t.get("name", "")) == "字幕" for s in t["segments"]}   # 字幕有自己的樣式
+                    if t["type"] == "text" and str(t.get("name", "")) in ("字幕", "主標") for s in t["segments"]}   # 字幕／主標有自己的樣式
         model_pos = {k.upper(): v for k, v in styles.get("model_positions", {}).items()}
         pos_cycle = list(model_pos.values())
         model_count = 0
