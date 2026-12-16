@@ -3,6 +3,7 @@
 
 import os
 import re
+import tempfile
 import subprocess
 
 import pycapcut as cc
@@ -85,6 +86,9 @@ def detect_speech(path, noise_db=None, min_silence=0.45, pad=0.12, min_keep=0.4)
 
 FILLERS = {"嗯", "啊", "呃", "欸", "那個", "就是", "然後", "等一下", "等等", "重來", "再來", "再來一次", "再一次", "不對", "重講", "重新", "好", "OK", "ok", "齁", "喔"}
 RETAKE_CUES = ("重來", "再來一次", "再一次", "重講", "不對", "等一下", "重新", "NG", "ng", "卡")
+# 直播時對小幫手／觀眾講的話（不是介紹內容）→ 整句剪掉
+ASIDE_STRONG = ("小幫手", "幫我po", "幫我PO", "幫我Po", "幫我貼", "幫我放", "幫我key", "幫我打", "留言區", "直播間", "加入直播")
+ASIDE_SOFT = ("聽得到嗎", "看得到嗎", "聲音有沒有", "有沒有聲音", "麥克風", "等我一下", "剛進來的", "歡迎", "幫我拿", "幫我看")
 
 
 def _clean(t):
@@ -143,6 +147,13 @@ def plan_sentences(segments, keep, retakes=True):
         c = _clean(s["text"])
         if c and (c in FILLERS or all(ch in "嗯啊呃欸喔齁哦" for ch in c)):
             s["keep"], s["reason"] = False, "語助詞"
+    # 1b. 對小幫手／觀眾講的話（直播旁白）
+    for s in sents:
+        if not s["keep"]:
+            continue
+        t = s["text"]
+        if any(c in t for c in ASIDE_STRONG) or (len(_clean(t)) <= 20 and any(c in t for c in ASIDE_SOFT)):
+            s["keep"], s["reason"] = False, "旁白"
     if retakes:
         # 2. 喊「重來／不對」→ 這句和前一句（講壞的那次）都剪
         for i, s in enumerate(sents):
@@ -345,48 +356,185 @@ SUB_STYLES = {
 }
 
 
-def split_subtitles(sentences, max_chars=14):
-    """每句依標點切成不超過 max_chars 字的小段，時間按字數比例分配。回傳 [{start,end,text}]"""
+# 斷句用：這些詞通常是一個片語的開頭，在它「前面」斷
+_LEAD = ("然後", "所以", "但是", "可是", "因為", "如果", "可以", "就是", "這個", "那個", "這件", "這款", "我們", "你們", "大家", "其實", "而且",
+         "還有", "或是", "或者", "比較", "非常", "不過", "另外", "像是", "例如", "建議", "推薦", "搭配", "穿起來", "我覺得", "我會", "你會", "你可以",
+         "今天", "現在", "假設", "基本上", "給大家", "整體", "上身", "下身", "袖子", "領口", "腰", "版型", "尺寸", "尺碼", "顏色", "材質", "布料", "長度")
+_LEAD1 = "我你他她它這那"
+# 這些字常是句尾，在它「後面」斷
+_TAIL = "了嗎吧喔呢啊耶齁哦嘛囉"
+_PUNC = "，。、！？!?；;：:…,."
+
+
+_jieba = None
+
+
+def _word_bounds(text):
+    """jieba 斷詞 → 詞邊界的字索引集合（在這些位置斷才不會把一個詞切成兩半）"""
+    global _jieba
+    try:
+        if _jieba is None:
+            import jieba
+            jieba.setLogLevel(60)
+            big = os.path.join(g.HERE, "dict.txt.big")   # 繁體詞典（預設詞典是簡體導向，「這邊然後」會切錯）
+            if os.path.exists(big):
+                jieba.set_dictionary(big)
+            try:
+                jieba.dt.tmp_dir = tempfile.gettempdir()
+            except Exception:
+                pass
+            for w in ("釦子", "牛仔褲", "小幫手", "短版", "長版", "顯瘦", "修身", "寬鬆", "酒紅色", "卡其色", "米白色", "實穿", "版型", "尺碼"):
+                jieba.add_word(w)
+            _jieba = jieba
+        b, pos = set(), 0
+        for w in _jieba.lcut(text):
+            pos += len(w)
+            b.add(pos)
+        return b
+    except Exception:
+        return None
+
+
+def _break_score(text, k, gaps=None, bounds=None):
+    """在第 k 個字後面斷的分數（越高越適合）。gaps[k]：第 k 個字後的停頓秒數（有逐字時間才有）；bounds：詞邊界"""
+    if k <= 0 or k >= len(text):
+        return -99
+    sc = 0.0
+    if bounds is not None:
+        sc += 3 if k in bounds else -10     # 不要把一個詞切成兩半
+    if text[k - 1] in _PUNC:
+        sc += 12
+    if gaps:
+        g = gaps[k - 1] if k - 1 < len(gaps) else 0
+        if g >= 0.6:
+            sc += 10
+        elif g >= 0.3:
+            sc += 6
+        elif g >= 0.15:
+            sc += 2
+    rest = text[k:]
+    if any(rest.startswith(w) for w in _LEAD):
+        sc += 5
+    elif rest[0] in _LEAD1:
+        sc += 2
+    if text[k - 1] in _TAIL:
+        sc += 3
+    # 不要把「不／很／太／也／都／就／會／是／在／跟／和／的」留在上一張結尾（它們黏著後面的字）
+    if text[k - 1] in "不很太也都就會是在跟和把被讓給到有沒要想穿選買拿摸很超蠻滿個件雙條款種些點":
+        sc -= 10
+    if text[k].isdigit():
+        sc -= 8
+    # 連接詞要帶著後面的話一起走，不要掛在上一張結尾
+    if any(text[:k].endswith(w) for w in ("然後", "所以", "但是", "可是", "因為", "如果", "而且", "還有", "或是", "可以", "就是", "比較", "非常", "其實", "不過")):
+        sc -= 8
+    # 英數跟後面的單位（F號、M碼、165公分）不拆
+    if text[k - 1].isascii() and text[k - 1].isalnum() and (text[k].isascii() and text[k].isalnum() or text[k] in "號碼件公吋"):
+        sc -= 12
+    return sc
+
+
+_BAD_START = ("起來", "一下", "的話", "出來", "進去", "一點", "一些", "以後", "之後", "之前", "而已", "起來很", "得到", "不到")
+
+
+def _split_text(text, max_chars, gaps=None):
+    """把一段文字切成每張 ≤ max_chars 的字幕。動態規劃挑一組斷點：斷點分數高、張數少、每張長度平均"""
+    text = text.strip()
+    n = len(text)
+    if n <= max_chars:
+        return [text]
+    PIECE_PEN = 10.0
+    NEG = -1e9
+    bounds = _word_bounds(text)
+    dp = [NEG] * (n + 1)
+    prev = [-1] * (n + 1)
+    dp[0] = 0.0
+    for i in range(1, n + 1):
+        for j in range(max(0, i - max_chars), i):
+            if dp[j] <= NEG / 2:
+                continue
+            ln = i - j
+            if ln < 2 and i != n:
+                continue
+            sc = dp[j] - PIECE_PEN - 0.02 * ln * ln - (3.0 * (5 - ln) if ln < 5 else 0)
+            if i < n:
+                sc += _break_score(text, i, gaps, bounds)
+                rest = text[i:]
+                if rest[0] in "是的了嗎吧呢啊也都就會在跟和" or any(rest.startswith(w) for w in _BAD_START):
+                    sc -= 8
+            if sc > dp[i]:
+                dp[i], prev[i] = sc, j
+    cuts, i = [], n
+    while i > 0:
+        cuts.append(i)
+        i = prev[i]
+    cuts = sorted(cuts)
+    out, a = [], 0
+    for c in cuts:
+        out.append(text[a:c])
+        a = c
+    return [x for x in out if x]
+
+
+def split_subtitles(sentences, max_chars=13, words=None):
+    """每句切成不超過 max_chars 字的字幕。有逐字時間（words: [{w,s,e}]）就依停頓斷句、用真實時間；沒有就按字數比例分
+    回傳 [{start,end,text}]"""
     out = []
+    # whisper 的分段常切在半句；相鄰、中間沒停頓（< 0.35 秒）的句子先併成一段再重新斷
+    groups = []
     for sn in sentences:
-        if not sn.get("keep", True):
+        if not sn.get("keep", True) or not (sn.get("text") or "").strip():
             continue
-        text = (sn.get("text") or "").strip()
-        if not text:
-            continue
-        # 先依標點切成片語
-        parts = [p for p in re.split(r"(?<=[，。、！？!?；;：:…,.])", text) if p and p.strip()]
-        parts = [re.sub(r"[，。、！？!?；;：:…,.\s]+$", "", p).strip() for p in parts]
-        parts = [p for p in parts if p]
-        # 片語太長再硬切；太短的往前併
-        chunks = []
-        for p in parts:
-            if len(p) > max_chars:
-                # 平均切，不要 13＋2 這種尾巴；優先在「的／了／就／會／是」等字後面斷
-                n_cut = -(-len(p) // max_chars)
-                step = -(-len(p) // n_cut)
-                rest = p
-                while len(rest) > max_chars:
-                    cut = step
-                    for k in range(step, max(step - 3, 2), -1):
-                        if rest[k - 1] in "的了就會是在也把跟和":
-                            cut = k
-                            break
-                    chunks.append(rest[:cut])
-                    rest = rest[cut:]
-                p = rest
-            if chunks and len(chunks[-1]) + len(p) <= max_chars:
-                chunks[-1] += p
+        if groups and float(sn["start"]) - groups[-1]["end"] < 0.35 and not re.search(r"[。！？!?]$", groups[-1]["text"]):
+            groups[-1]["end"] = float(sn["end"])
+            groups[-1]["text"] += sn["text"].strip()
+        else:
+            groups.append({"start": float(sn["start"]), "end": float(sn["end"]), "text": sn["text"].strip()})
+    for sn in groups:
+        text = sn["text"]
+        s0, e0 = float(sn["start"]), float(sn["end"])
+        ws = [w for w in (words or []) if w.get("s") is not None and s0 - 0.05 <= float(w["s"]) < e0 + 0.05 and (w.get("w") or "").strip()]
+        gaps, chars, times = None, None, None
+        if ws:
+            # 逐字：把 whisper 的 word 展開成每個字的 (字, 開始, 結束)，停頓 = 下一個字的開始 − 這個字的結束
+            chars, times = [], []
+            for w in ws:
+                t = re.sub(r"\s", "", w["w"])
+                if not t:
+                    continue
+                a, b = float(w["s"]), float(w["e"])
+                for i, ch in enumerate(t):
+                    chars.append(ch)
+                    times.append((a + (b - a) * i / len(t), a + (b - a) * (i + 1) / len(t)))
+            joined = "".join(chars)
+            # 逐字文字跟句子文字對得上才用（whisper 兩邊偶爾不一致）
+            if joined and _clean(joined) == _clean(text):
+                text = joined
+                gaps = [max(0.0, times[i + 1][0] - times[i][1]) if i + 1 < len(times) else 0.0 for i in range(len(times))]
             else:
-                chunks.append(p)
-        if not chunks:
-            continue
-        total = sum(len(c) for c in chunks) or 1
-        t, dur = float(sn["start"]), float(sn["end"]) - float(sn["start"])
-        for c in chunks:
-            d = dur * len(c) / total
-            out.append({"start": round(t, 2), "end": round(t + d, 2), "text": c})
-            t += d
+                chars, times = None, None
+        pieces = _split_text(text, max_chars, gaps)
+        # 去掉每張頭尾的標點
+        cleaned = [re.sub(r"^[" + re.escape(_PUNC) + r"\s]+|[" + re.escape(_PUNC) + r"\s]+$", "", p) for p in pieces]
+        if times and len(text) == len(times):
+            pos = 0
+            for raw, c in zip(pieces, cleaned):
+                a, b = times[pos][0], times[pos + len(raw) - 1][1]
+                pos += len(raw)
+                if c:
+                    out.append({"start": round(a, 2), "end": round(b, 2), "text": c})
+        else:
+            total = sum(len(c) for c in cleaned) or 1
+            t, dur = s0, e0 - s0
+            for c in cleaned:
+                if not c:
+                    continue
+                d = dur * len(c) / total
+                out.append({"start": round(t, 2), "end": round(t + d, 2), "text": c})
+                t += d
+    # 相鄰字幕之間的小空隙補滿（不要閃），空隙 > 0.6 秒就留白
+    for i in range(len(out) - 1):
+        if 0 < out[i + 1]["start"] - out[i]["end"] <= 0.6:
+            out[i]["end"] = out[i + 1]["start"]
     return out
 
 
@@ -558,6 +706,7 @@ def build_talk_draft(spec, models, log=None, progress=None, transcribe=None, loo
     if duration <= 0:
         return {"ok": False, "error": "讀不到影片長度"}
     sentences = []
+    stt_words = []
     want_stt = bool(opt.get("retakes", True)) and callable(transcribe)
     if want_stt:
         _log(log, "語音轉字…")
@@ -565,6 +714,7 @@ def build_talk_draft(spec, models, log=None, progress=None, transcribe=None, loo
             r = transcribe(extract_audio_b64(full))
             if not r or not r.get("ok"):
                 raise RuntimeError((r or {}).get("error") or "雲端沒有回應")
+            stt_words = r.get("words") or []
             sentences, drop = plan_sentences(r.get("segments") or [], keep, retakes=True)
             cut_n = sum(1 for x in sentences if not x["keep"])
             _log(log, f"{len(sentences)} 句，剪掉 {cut_n} 句（重講／語助詞）")
@@ -732,7 +882,7 @@ def build_talk_draft(spec, models, log=None, progress=None, transcribe=None, loo
     if opt.get("subtitles") and sentences:
         script.add_track(cc.TrackType.text, "字幕", relative_index=4)
         acc = 0.0
-        chunks = split_subtitles(sentences, max_chars=13)
+        chunks = split_subtitles(sentences, max_chars=13, words=stt_words)
         for a, b in keep:
             for sn in chunks:
                 s0, s1 = max(sn["start"], a), min(sn["end"], b)

@@ -24,11 +24,12 @@ datas = [
     (os.path.join(root, "core", "torn_overlay.py"), "core"),
     (os.path.join(root, "core", "stamp_overlay.py"), "core"),
     (os.path.join(root, "core", "fonts"), os.path.join("core", "fonts")),
+    (os.path.join(root, "core", "dict.txt.big"), "core"),
     (os.path.join(root, "core", "版型"), os.path.join("core", "版型")),
     (os.path.join(root, "version.py"), "."),
 ]
 binaries, hiddenimports = [], []
-for pkg in ("onnxruntime", "pycapcut", "imageio_ffmpeg", "pymediainfo", "webview", "clr_loader", "pythonnet"):
+for pkg in ("onnxruntime", "pycapcut", "imageio_ffmpeg", "pymediainfo", "webview", "clr_loader", "pythonnet", "jieba"):
     try:
         d, b, h = collect_all(pkg)
         datas += d; binaries += b; hiddenimports += h

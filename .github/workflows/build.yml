@@ -34,7 +34,7 @@ jobs:
         if: steps.ver.outputs.exists != 'true'
         run: |
           python -m pip install --upgrade pip
-          pip install pyinstaller pywebview imageio-ffmpeg onnxruntime pillow numpy pycapcut truststore certifi
+          pip install pyinstaller pywebview imageio-ffmpeg onnxruntime pillow numpy pycapcut truststore certifi jieba
       - name: Build exe
         if: steps.ver.outputs.exists != 'true'
         run: pyinstaller --noconfirm --clean build/app.spec
