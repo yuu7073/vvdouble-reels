@@ -134,6 +134,11 @@ input.ipt::placeholder{color:var(--faint)}
 .pvSeg .k{position:absolute;left:6px;top:6px;font-size:9px;padding:1px 4px;border-radius:3px;background:rgba(0,0,0,.6);color:#fff}
 .pvSeg .d{font-size:10.5px;color:var(--mute);text-align:center;margin-top:2px}
 .view{display:none;flex:1;min-height:0}.view.on{display:flex}
+.talkmode .reelsOnly{display:none !important}
+.talkmode #talkPanel{display:flex !important}
+.modeSeg{display:inline-flex;background:var(--sub);border:1px solid var(--line);border-radius:10px;padding:3px}
+.modeSeg div{height:28px;padding:0 14px;border-radius:8px;display:flex;align-items:center;font-size:12.5px;color:var(--mute);cursor:pointer}
+.modeSeg div.on{background:var(--ink);color:var(--bg);font-weight:700}
 .bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:12px}
 .bgit{position:relative;border-radius:10px;overflow:hidden;background:#111;aspect-ratio:3/4;cursor:pointer;border:2px solid transparent}
 .bgit img{width:100%;height:100%;object-fit:cover;display:block}
@@ -230,7 +235,18 @@ input.ipt::placeholder{color:var(--faint)}
     </div>
 
     <div class="right">
-      <div style="display:flex;flex-direction:column;gap:10px">
+      <div class="modeSeg" id="modeSeg"><div class="on" onclick="app.setMode('reels')">實穿快剪</div><div onclick="app.setMode('talk')">講解影片</div></div>
+
+      <div id="talkPanel" style="display:none;flex-direction:column;gap:12px">
+        <div class="row"><span class="h">主講片段</span><span id="talkMain" style="font-size:12px;color:var(--mute);flex:1;margin-left:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span></div>
+        <div style="font-size:12px;color:var(--mute);line-height:1.6">左邊第一支就是主講片段，整支原聲保留。</div>
+        <div class="row"><span>剪空拍</span><span style="font-size:12px;color:var(--mute)">自動（門檻照這支的底噪算）</span></div>
+        <div class="row"><span>剪重講與語助詞</span><div class="tog on" id="talkRetake" onclick="app.toggleTalk('retakes',this)"></div></div>
+        <div id="talkSttHint" style="font-size:12px;color:var(--orange);display:none">語音轉字金鑰還沒設定（設定頁），這次只會剪空拍</div>
+        <div class="row"><span>自動潤飾</span><div class="tog" id="optBeautyTalk" onclick="app.toggleOpt('beauty',this)"></div></div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:10px" class="reelsOnly">
         <div class="row"><span class="h">音樂</span><button class="btn l sm" onclick="app.go('music')">音樂庫</button></div>
         <select class="sel" id="musicSel" style="height:36px;font-weight:500" onchange="app.setMusic(this.value)"></select>
         <div id="musicMeta" style="font-size:12px;color:var(--mute);padding:0 2px"></div>
@@ -246,13 +262,13 @@ input.ipt::placeholder{color:var(--faint)}
         <audio id="musicAudio" preload="none"></audio>
       </div>
 
-      <div style="display:flex;flex-direction:column;gap:10px" id="laySec">
+      <div style="display:flex;flex-direction:column;gap:10px" id="laySec" class="reelsOnly">
         <div class="row"><span class="h">版型</span></div>
         <select class="sel" id="layoutSel" style="height:36px;font-weight:500" onchange="app.setLayout(this.value)"></select>
         <div id="layoutMeta" style="font-size:12px;color:var(--mute);padding:0 2px"></div>
       </div>
 
-      <div style="display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;flex-direction:column;gap:10px" class="reelsOnly">
         <div class="row"><span class="h">開頭</span><span id="opMeta" style="font-size:12px;color:var(--mute);flex:1;margin-left:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><button class="btn l sm" onclick="app.openingLib()">版型庫</button></div>
         <div style="display:flex;gap:14px;align-items:stretch">
           <div style="width:220px;flex:none;display:flex;flex-direction:column;gap:8px">
@@ -280,7 +296,7 @@ input.ipt::placeholder{color:var(--faint)}
         </div>
       </div>
 
-      <div style="display:flex;flex-direction:column;gap:8px">
+      <div style="display:flex;flex-direction:column;gap:8px" class="reelsOnly">
         <div class="row"><span class="h">影片長度</span><span id="lenMeta" style="font-size:12px;color:var(--mute)"></span></div>
         <div id="lenBtns" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"></div>
         <div class="h" style="margin-top:4px">輸出</div>
@@ -292,7 +308,7 @@ input.ipt::placeholder{color:var(--faint)}
       </div>
 
       <div class="sp"></div>
-      <div class="card" style="padding:12px;background:var(--sub);display:flex;flex-direction:column;gap:8px">
+      <div class="card reelsOnly" style="padding:12px;background:var(--sub);display:flex;flex-direction:column;gap:8px">
         <div class="row" style="min-height:20px"><span style="color:var(--mute);font-size:12px">節奏預覽</span><b id="estTotal" style="font-size:12.5px">—</b></div>
         <div id="rhythm" style="display:flex;gap:2px;height:40px"></div>
         <div id="estUse" style="font-size:11.5px;color:var(--mute);line-height:1.5">—</div>
@@ -382,6 +398,7 @@ input.ipt::placeholder{color:var(--faint)}
         </div></div>
         <div class="row"><span>LINE 通知</span><div style="display:flex;gap:8px;width:520px;align-items:center"><span id="lineState" style="flex:1;color:var(--mute)">—</span><button class="btn w sm" onclick="app.lineSetup()">設定</button><button class="btn w sm" onclick="app.lineTest()">傳測試</button></div></div>
         <div class="row"><span>YouTube 頻道</span><div style="display:flex;gap:8px;width:520px;align-items:center"><span id="ytState" style="flex:1;color:var(--mute)">—</span><button class="btn w sm" onclick="app.ytSetup()">設定／授權</button></div></div>
+        <div class="row"><span>語音轉字（講解影片）</span><div style="display:flex;gap:8px;width:520px;align-items:center"><span id="sttState" style="flex:1;color:var(--mute)">—</span><input class="ipt" id="sttKey" type="password" style="width:220px" placeholder="OpenAI 金鑰 sk-…"><button class="btn w sm" onclick="app.sttSave()">儲存</button></div></div>
       </div>
       <div style="display:flex;align-items:center;gap:10px"><div style="font-size:12px;color:var(--mute)" id="verInfo"></div><div class="sp"></div><button class="btn w sm" onclick="app.checkUpdate(true)">檢查更新</button><button class="btn w sm" onclick="app.errorReport()">複製錯誤紀錄</button></div>
       <div id="updBox" class="card" style="display:none;padding:12px 16px;gap:10px;align-items:center;border-color:var(--blue)"></div>
@@ -810,7 +827,14 @@ const app = {
   },
 
   /* ---------- products & clips ---------- */
-  addProduct(name='') { this.products.push({name, clips:[], music:null, musicStart:'', colors:[]}); this.cur=this.products.length-1; this.renderAll(); },
+  addProduct(name='') { this.products.push({name, clips:[], music:null, musicStart:'', colors:[], mode:this.state.settings.mode||'reels'}); this.cur=this.products.length-1; this.renderAll(); },
+  setMode(m){ const P=this.P(); if(!P) return; P.mode=m; this.state.settings.mode=m; this.call('save_settings',{mode:m}); this.renderMode(); },
+  renderMode(){ const P=this.P(); const m=(P&&P.mode)||'reels'; document.body.classList.toggle('talkmode', m==='talk');
+    document.querySelectorAll('#modeSeg div').forEach((d,i)=>d.classList.toggle('on',(i===0)===(m!=='talk')));
+    if(m==='talk'&&P){ const first=P.clips.find(c=>c.use!==false); $('#talkMain').textContent=first?`${first.name}（${first.duration||'?'}s）${P.clips.filter(c=>c.use!==false).length>1?'・其餘片段這版先不用':''}`:'還沒放影片';
+      const o=P.talk||(P.talk={retakes:true}); $('#talkRetake').classList.toggle('on',o.retakes!==false);
+      $('#talkSttHint').style.display=(this.cloud&&this.cloud.ok&&!this.cloud.stt_ready)?'block':'none'; $('#optBeautyTalk').classList.toggle('on',this.state.settings.beauty!==false); } },
+  toggleTalk(k,el){ const P=this.P(); P.talk=P.talk||{retakes:true}; P.talk[k]=!(P.talk[k]!==false); el.classList.toggle('on',P.talk[k]); },
   selectProduct(i) { this.cur=i; this.renderAll(); },
   removeProduct(i) { this.products.splice(i,1); if(!this.products.length) this.addProduct(); this.cur=Math.min(this.cur, this.products.length-1); this.renderAll(); },
   renameProduct(v) { this.P().name=v; this.renderList(); },
@@ -896,7 +920,7 @@ const app = {
   applyToRest(i) { const src=this.P().clips[i]; this.P().clips.forEach((c,j)=>{ if(j>i && !c.closeup && !c.multi){c.model=src.model;c.size=src.size;c.fit=src.fit;} }); this.renderGrid(); this.toast('已套用到後面的片段'); },
   move(from,to) { const a=this.P().clips; const [x]=a.splice(from,1); a.splice(to,0,x); this.renderGrid(); },
 
-  renderAll() { this.renderList(); $('#prodName').value=this.P().name; this.renderExtras(); this.renderGrid(); this.renderMusicSel(); this.renderLayoutSel(); this.renderBgPick(); this.renderOpening(); },
+  renderAll() { this.renderList(); $('#prodName').value=this.P().name; this.renderExtras(); this.renderMode(); this.renderGrid(); this.renderMusicSel(); this.renderLayoutSel(); this.renderBgPick(); this.renderOpening(); },
   /* 製作頁內容本機暫存：每 3 秒比對一次，有變才存；關閉視窗時也存一次 */
   sessionSave(force) {
     if (!this._sessionReady) return;
@@ -913,7 +937,7 @@ const app = {
       return `<div class="pitem ${i===this.cur?'on':''}" onclick="app.selectProduct(${i})"><div class="n">${esc(p.name)||'<span style="color:var(--faint)">未命名</span>'}${p.unmatched?' <span style="color:var(--red);font-size:11px">未配對</span>':''}</div><div class="m">${p.clips.length?`${n} 段實穿・${k} 段近拍・${m}`:'尚未放入影片'}${this.products.length>1?` <a href="#" onclick="event.stopPropagation();app.removeProduct(${i});return false" style="float:right;color:var(--faint);text-decoration:none">✕</a>`:''}</div></div>`;
     }).join('');
   },
-  renderCounts() {
+  renderCounts() { if(document.body.classList.contains('talkmode')) this.renderMode();
     const cl=this.P().clips; const byM={};
     cl.filter(c=>!c.closeup&&!c.multi).forEach(c=>{byM[c.model||'未選']=(byM[c.model||'未選']||0)+1});
     $('#cntAll').textContent=`選入 ${cl.filter(c=>c.use!==false).length} / ${cl.length}`;
@@ -1090,7 +1114,9 @@ const app = {
   async cloudCheck(){ const el=$('#ytState'); el.textContent='檢查中…'; const r=await this.call('cloud_ping'); this.cloud=r;
     if(!r||!r.ok){ el.textContent=r?r.error:'無法連線'; return; }
     if(r.todo_url && !this.state.settings.todo_url){ this.state.settings.todo_url=r.todo_url; this.call('save_settings',{todo_url:r.todo_url}); $('#setTodo').value=r.todo_url; }
+    const st=$('#sttState'); if(st) st.textContent=r.stt_ready?'已設定':'未設定（只能剪空拍，不能剪重講）';
     el.textContent=r.youtube?`已連結：${r.youtube.channel||'頻道'}${r.ai_ready?'・AI 標題可用':'・AI 標題未設定（用內建句型）'}`:(r.client_ready?'尚未授權，按「設定／授權」':'尚未設定，按「設定／授權」'); },
+  async sttSave(){ const k=$('#sttKey').value.trim(); if(!k){ this.toast('請貼上金鑰'); return; } const r=await this.call('cloud_set_openai', k); if(!r||!r.ok){ this.toast(r?r.error:'失敗',true); return; } $('#sttKey').value=''; this.toast('已儲存到雲端'); this.cloudCheck(); },
   ytSetup(){
     const c=this.cloud||{};
     $('#modalBox').innerHTML=`<div style="padding:18px;border-bottom:1px solid var(--line3);font-weight:700">YouTube 設定</div>
@@ -1114,14 +1140,18 @@ const app = {
   async pickSetting(k){ const p=await this.call('choose_folder'); if(!p) return; this.state.settings[k]=p; await this.call('save_settings',{[k]:p}); this.renderSettings(); if(k==='music_folder'){ this.state.music=await this.call('music_set_folder',p); this.renderMusic(); this.renderMusicSel(); } },
 
   /* ---------- generate ---------- */
-  spec(P){ return { name:P.name||'未命名', extras:(P.extras||[]).map(e=>({name:e.name, sku:e.sku||''})), clips:P.clips.filter(c=>c.use!==false).map((c,i)=>({path:c.path, name:c.name, model:(c.closeup||c.multi)?'':c.model, size_text:(c.closeup||c.multi)?'':((P.extras||[]).length?this.setSizeText(P,c):('著'+c.size+(c.fit||''))), closeup:!!c.closeup, multi:!!c.multi, start:c.start===''?null:+c.start, order:i})), music:P.music?{path:P.music.path, start:P.musicStart===''?null:+P.musicStart}:null, colors:P.colors||[], sku:P.sku||'', features:P.features||[], category:P.category||'', background:P.background||'', layout:P.layout||'', opening:(P.opening===undefined?'random':P.opening), options:{length_mode:P.lengthMode||this.state.settings.length_mode||'20'} }; },
+  spec(P){ if(P.mode==='talk'){ const first=P.clips.find(c=>c.use!==false); const o=P.talk||{}; return { mode:'talk', name:P.name||'未命名', extras:(P.extras||[]).map(e=>({name:e.name, sku:e.sku||''})), sku:P.sku||'', colors:P.colors||[],
+      clips:first?[{path:first.path, name:first.name, model:first.model||'', size_text:(P.extras||[]).length?this.setSizeText(P,first):('著'+(first.size||'')+(first.fit||'')), closeup:false, multi:false, start:null, order:0}]:[],
+      options:{retakes:o.retakes!==false, beauty:this.state.settings.beauty!==false} }; }
+    return { name:P.name||'未命名', extras:(P.extras||[]).map(e=>({name:e.name, sku:e.sku||''})), clips:P.clips.filter(c=>c.use!==false).map((c,i)=>({path:c.path, name:c.name, model:(c.closeup||c.multi)?'':c.model, size_text:(c.closeup||c.multi)?'':((P.extras||[]).length?this.setSizeText(P,c):('著'+c.size+(c.fit||''))), closeup:!!c.closeup, multi:!!c.multi, start:c.start===''?null:+c.start, order:i})), music:P.music?{path:P.music.path, start:P.musicStart===''?null:+P.musicStart}:null, colors:P.colors||[], sku:P.sku||'', features:P.features||[], category:P.category||'', background:P.background||'', layout:P.layout||'', opening:(P.opening===undefined?'random':P.opening), options:{length_mode:P.lengthMode||this.state.settings.length_mode||'20'} }; },
   setLength(m){ const P=this.P(); if(!P) return; P.lengthMode=m; this.state.settings.length_mode=m; this.call('save_settings',{length_mode:m}); this.renderEstimate(); },
   async generate(all){
     const list=all?this.products:[this.P()];
     const bad=list.filter(p=>!p.clips.length); if(bad.length){ this.toast('有商品還沒放影片',true); return; }
     const noname=list.filter(p=>!p.name.trim()); if(noname.length){ this.toast('請輸入商品名稱',true); return; }
-    const nomodel=list.flatMap(p=>p.clips).filter(c=>!c.closeup&&!c.multi&&!c.model); if(nomodel.length){ this.toast('有片段還沒選模特',true); return; }
-    const nosize=list.flatMap(p=>p.clips.map(c=>({c,p}))).filter(({c,p})=>c.use!==false&&!c.closeup&&!c.multi&&c.model&&(!c.size||((p.extras||[]).length&&!c.size2))).map(x=>x.c); if(nosize.length){ this.toast(`${[...new Set(nosize.map(c=>c.model))].join('、')} 還沒填著用尺碼（商品頁沒有她的資料，點模特名稱旁的尺碼填）`,true); return; }
+    const talkBad=list.filter(p=>p.mode==='talk').map(p=>p.clips.find(c=>c.use!==false)).filter(c=>c&&(!c.model||!c.size)); if(talkBad.length){ this.toast('主講片段還沒選模特或尺碼',true); return; }
+    const nomodel=list.filter(p=>p.mode!=='talk').flatMap(p=>p.clips).filter(c=>!c.closeup&&!c.multi&&!c.model); if(nomodel.length){ this.toast('有片段還沒選模特',true); return; }
+    const nosize=list.filter(p=>p.mode!=='talk').flatMap(p=>p.clips.map(c=>({c,p}))).filter(({c,p})=>c.use!==false&&!c.closeup&&!c.multi&&c.model&&(!c.size||((p.extras||[]).length&&!c.size2))).map(x=>x.c); if(nosize.length){ this.toast(`${[...new Set(nosize.map(c=>c.model))].join('、')} 還沒填著用尺碼（商品頁沒有她的資料，點模特名稱旁的尺碼填）`,true); return; }
     const r=await this.call('generate', list.map(p=>this.spec(p)));
     if(!r||!r.ok){ this.toast(r?r.error:'無法開始',true); return; }
     this.busy=true; this.results=[]; this._jobsN=list.length; this.updateCapcut(false); $('#doneList').innerHTML=''; this.go('done');
@@ -1189,19 +1219,21 @@ const app = {
     const r=await this.call('preview_info', id); if(!r||!r.ok){ this.toast(r?r.error:'失敗',true); return; }
     const rec=this.state.history.find(x=>x.id===id)||{};
     const clips=((rec.spec||{}).clips||[]);
-    this._pv={id, segs:r.segments.map(s=>({...s, beats:s.beats||null})), opening:r.opening_url, openingEnd:+r.opening_end||0, music:r.music_url, musicStart:+r.music_start||0, name:r.name, clips, canRegen:r.can_regen, cur:0, playing:false, dirty:false};
+    const isTalk=r.mode==='talk';
+    this._pv={id, talk:isTalk, talkInfo:r.talk||null, segs:r.segments.map(s=>({...s, beats:s.beats||null})), opening:isTalk?'':r.opening_url, openingEnd:isTalk?0:(+r.opening_end||0), music:isTalk?'':r.music_url, musicStart:+r.music_start||0, name:r.name, clips, canRegen:r.can_regen, cur:0, playing:false, dirty:false};
     $('#modalBox').classList.add('pv');
     $('#modalBox').innerHTML=`<div style="padding:14px 18px;border-bottom:1px solid var(--line3);display:flex;align-items:center;gap:10px"><div style="font-weight:700;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.name)}</div><span id="pvTime" style="font-size:12px;color:var(--mute)"></span><button class="btn w sm" onclick="app.pvClose()">關閉</button></div>
       <div style="display:flex;gap:16px;padding:14px 18px;min-height:0">
         <div class="pvStage" id="pvStage" onclick="app.pvToggle()">
-          <video id="pvA" muted playsinline preload="auto"></video><video id="pvB" muted playsinline preload="auto" style="display:none"></video>
+          <video id="pvA" ${isTalk?'':'muted'} playsinline preload="auto"></video><video id="pvB" ${isTalk?'':'muted'} playsinline preload="auto" style="display:none"></video>
           <video id="pvOp" muted playsinline preload="auto" style="display:none;object-fit:contain"></video>
           <div class="ov" id="pvOv"></div>
           <div id="pvPlay" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:44px;text-shadow:0 2px 12px rgba(0,0,0,.6)">▶</div>
           <audio id="pvMusic" preload="auto"></audio>
         </div>
         <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:10px">
-          <div style="font-size:12px;color:var(--mute)">順序（拖曳可換）</div>
+          <div style="font-size:12px;color:var(--mute)">${isTalk?'保留的段落（點一段可刪；重新產生會照這些段）':'順序（拖曳可換）'}</div>
+          ${isTalk&&r.talk?`<div style="font-size:12px;color:var(--mute)">原長 ${r.talk.duration}s・剪掉 ${r.talk.cut}s・空拍 ${r.talk.silences} 處${r.talk.sentences&&r.talk.sentences.length?'・'+r.talk.sentences.filter(x=>!x.keep).length+' 句重講／語助詞':''}</div>`:''}
           <div class="pvStrip" id="pvStrip"></div>
           <div id="pvEdit" class="card" style="padding:12px;display:flex;flex-direction:column;gap:10px"></div>
           <div class="sp"></div>
@@ -1230,6 +1262,7 @@ const app = {
     document.querySelectorAll('.pvSeg').forEach((d,j)=>d.classList.toggle('on',j===i));
     const el=$('#pvEdit');
     if(s.how==='版型'){ el.innerHTML=`<div style="font-size:12px;color:var(--mute)">版型段（固定）</div>`; return; }
+    if(pv.talk){ const sents=((pv.talkInfo||{}).sentences||[]).filter(x=>x.end>s.start&&x.start<s.start+s.dur); el.innerHTML=`<div style="display:flex;gap:8px;align-items:center"><span style="font-weight:600;flex:1">第 ${i+1} 段　${s.start}s 起 ${s.dur}s</span><button class="btn l sm" onclick="app.pvRemove(${i})">刪掉這段</button></div>${sents.length?`<div style="font-size:12px;line-height:1.7;color:var(--mute)">${sents.map(x=>esc(x.text)).join('　')}</div>`:''}`; return; }
     const same=pv.clips.filter(c=>!c.closeup&&!c.multi&&(c.model||'')===(s.model||'')&&c.path!==s.path);
     const kindSel=s.closeup?'close':(s.multi?'multi':'clip');
     el.innerHTML=`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
@@ -1287,7 +1320,7 @@ const app = {
   async pvRegen(){
     const pv=this._pv; if(!pv) return;
     if(!confirm('會用目前的順序與設定另外產生一支新草稿（CapCut 要先關閉）。繼續？')) return;
-    const seq=pv.segs.map(s=>({kind:s.how==='版型'?'layout':(s.closeup?'close':(s.multi?'multi':'clip')), path:s.path, start:(s.start===''||s.start===undefined)?null:+s.start, beats:s.beats||null, card_text:s.card||''}));
+    const seq=pv.segs.map(s=>({kind:s.how==='版型'?'layout':(s.closeup?'close':(s.multi?'multi':'clip')), path:s.path, start:(s.start===''||s.start===undefined)?null:+s.start, dur:+s.dur||0, beats:s.beats||null, card_text:s.card||''}));
     const r=await this.call('regenerate', pv.id, seq);
     if(!r||!r.ok){ this.toast(r?r.error:'失敗',true); return; }
     this.pvClose(); this.go('done'); this.toast('重新產生中…');

@@ -39,6 +39,11 @@ import numpy as np  # noqa: E402
 import generator as g  # noqa: E402
 import engine  # noqa: E402
 try:
+    import talk  # noqa: E402
+except Exception as _e:
+    talk = None
+    print(f"talk 載入失敗：{_e}")
+try:
     import layouts  # noqa: E402
 except Exception:
     layouts = None
@@ -925,7 +930,13 @@ class Api:
                     self._emit("progress", {"job": ji, "i": i, "n": n, "name": f})
 
                 try:
-                    r = engine.build_draft(spec, models, log=log, progress=prog)
+                    if spec.get("mode") == "talk":
+                        if talk is None:
+                            raise RuntimeError("講解模式模組載入失敗")
+                        r = talk.build_talk_draft(spec, models, log=log, progress=prog,
+                                                  transcribe=lambda b64: self._cloud("transcribe", {"audio": b64}, timeout=240))
+                    else:
+                        r = engine.build_draft(spec, models, log=log, progress=prog)
                 except Exception as e:
                     r = {"ok": False, "error": f"{type(e).__name__}: {e}", "trace": traceback.format_exc()}
                     self._report_error(f"產生草稿：{name}", r["error"], r["trace"])
@@ -936,7 +947,7 @@ class Api:
                 r["sku"] = spec.get("sku") or ""
                 r["extras"] = [{"name": (e.get("name") or "").strip(), "sku": (e.get("sku") or "").strip()}
                                for e in (spec.get("extras") or []) if (e.get("name") or "").strip()]
-                r["spec"] = {k: v for k, v in spec.items() if k not in ("sequence", "_replaces")}      # 預覽頁改順序後重新產生要用
+                r["spec"] = {k: v for k, v in spec.items() if k not in ("sequence", "_replaces", "keep")}      # 預覽頁改順序後重新產生要用
                 r["features"] = spec.get("features") or []
                 r["background"] = spec.get("background") or ""
                 r["opening"] = r.get("opening") or ""
@@ -1400,6 +1411,14 @@ class Api:
     def cloud_ping(self):
         try:
             return dict(self._cloud("ping", timeout=20), ok=True)
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
+    def cloud_set_openai(self, key):
+        """設定頁：語音轉字（OpenAI）金鑰存到雲端（只有管理者；本機不留）"""
+        try:
+            self._cloud("ytSetup", {"openaiKey": (key or "").strip()})
+            return {"ok": True}
         except Exception as e:
             return {"ok": False, "error": str(e)}
 
@@ -2306,7 +2325,7 @@ class Api:
         op = rec.get("opening") or ""
         webm = os.path.splitext(op)[0] + ".webm" if op else ""
         mus = rec.get("music") or ""
-        return {"ok": True, "segments": segs,
+        return {"ok": True, "segments": segs, "mode": rec.get("mode") or "reels", "talk": rec.get("talk") or None,
                 "opening_url": ("/media?p=" + quote(webm)) if webm and os.path.exists(webm) else "",
                 "opening_end": rec.get("opening_end") or 0,
                 "music_url": ("/media?p=" + quote(mus)) if mus and os.path.exists(mus) else "",
@@ -2319,6 +2338,14 @@ class Api:
         if not rec or not rec.get("spec"):
             return {"ok": False, "error": "這筆紀錄沒有保存產生設定（較舊版本做的），請回製作頁重做"}
         spec = dict(rec["spec"])
+        if rec.get("mode") == "talk":
+            # 講解：預覽頁改過的保留段直接當 keep
+            spec["keep"] = [[float(it.get("start") or 0), float(it.get("start") or 0) + float(it.get("dur") or 0)]
+                            for it in (sequence or []) if it.get("kind") != "layout" and float(it.get("dur") or 0) > 0]
+            spec["name"] = rec.get("name") or spec.get("name")
+            if not rec.get("exported") and not rec.get("youtube_id"):
+                spec["_replaces"] = hist_id
+            return self.generate([spec])
         seq = []
         for it in sequence or []:
             seq.append({"kind": it.get("kind") or "clip", "path": it.get("path") or "", "start": it.get("start"),
