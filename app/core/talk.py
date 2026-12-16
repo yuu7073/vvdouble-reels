@@ -133,6 +133,48 @@ def extract_audio_b64(path, kbps=48):
     return base64.b64encode(r.stdout).decode("ascii")
 
 
+OPENING_DETAIL = ["釦子", "鈕扣", "扣子", "細節", "質感", "布料", "材質", "車線", "蕾絲", "領口", "袖口", "口袋", "拉鍊", "近看", "摸起來", "厚度", "刺繡", "花邊", "綁帶", "繫帶", "腰帶", "鬆緊", "袖子", "壓扣", "壓釦", "暗扣", "暗釦", "鈕釦", "內裡", "裡布", "縫線", "走線", "標籤", "吊牌", "織帶"]
+OPENING_OK = ["這件", "這款", "這一件", "今天", "介紹", "版型", "整體", "整件", "我個人", "我自己", "我們的", "新品", "外套", "上衣", "褲", "裙", "洋裝", "背心", "襯衫", "毛衣", "針織", "大衣", "套裝"]
+
+
+def _ranges_from_flags(sentences):
+    """依每句的 keep 旗標算出要剪掉的原片時間範圍（連前後空檔一起剪，不留碎片）"""
+    drop, i, n = [], 0, len(sentences)
+    while i < n:
+        if sentences[i]["keep"]:
+            i += 1
+            continue
+        j = i
+        while j + 1 < n and not sentences[j + 1]["keep"]:
+            j += 1
+        a0 = sentences[i - 1]["end"] if i > 0 else 0.0
+        b0 = sentences[j + 1]["start"] if j + 1 < n else sentences[j]["end"] + 0.5
+        drop.append((max(sentences[i]["start"] - 0.3, a0 + 0.1) if i > 0 else 0.0, max(sentences[j]["end"], b0 - 0.1)))
+        i = j + 1
+    return drop
+
+
+def enforce_opening(sentences, look=4):
+    """開頭不能先講細節：前幾句（look 句內）如果先講釦子／袖子這種細節、後面才有整體介紹的句子，把前面的細節句剪掉。
+    回傳剪掉幾句"""
+    kept = [x for x in sentences if x.get("keep", True)]
+    if len(kept) < 2:
+        return 0
+    def is_detail(t):
+        return any(w in t for w in OPENING_DETAIL) and not any(w in t for w in ("版型", "整體", "整件"))
+    def is_overview(t):
+        return (not is_detail(t)) and any(w in t for w in OPENING_OK)
+    first_ok = next((i for i, x in enumerate(kept[:look + 1]) if is_overview(x["text"])), None)
+    if first_ok is None or first_ok == 0:
+        return 0
+    n = 0
+    for x in kept[:first_ok]:
+        if is_detail(x["text"]) or len(_clean(x["text"])) <= 6:   # 開頭的細節句、以及卡在前面的短句（OK那／好）一起拿掉
+            x["keep"], x["reason"] = False, "開頭細節"
+            n += 1
+    return n
+
+
 def plan_sentences(segments, keep, retakes=True):
     """逐句標記：留／剪（空拍、語助詞、重講的前一次）。segments: [{start,end,text}]；keep: 空拍剪完的保留段
     回傳 (sentences[{start,end,text,keep,reason}], drop_ranges[(s,e)])"""
@@ -804,30 +846,21 @@ def build_talk_draft(spec, models, log=None, progress=None, transcribe=None, loo
                 r = condense([{"text": x["text"], "dur": round(x["end"] - x["start"], 1)} for x in kept_s], target, base_name)
                 idx = set((r or {}).get("keep") or [])
                 if idx:
-                    drop2 = []
                     for i, x in enumerate(kept_s):
                         if i not in idx:
                             x["keep"], x["reason"] = False, "精簡"
-                    # 重新算要剪的範圍（連空檔）
-                    drop2 = []
-                    i2, n2 = 0, len(sentences)
-                    while i2 < n2:
-                        if sentences[i2]["keep"]:
-                            i2 += 1
-                            continue
-                        j2 = i2
-                        while j2 + 1 < n2 and not sentences[j2 + 1]["keep"]:
-                            j2 += 1
-                        a0 = sentences[i2 - 1]["end"] if i2 > 0 else 0.0
-                        b0 = sentences[j2 + 1]["start"] if j2 + 1 < n2 else sentences[j2]["end"] + 0.5
-                        drop2.append((max(sentences[i2]["start"] - 0.3, a0 + 0.1) if i2 > 0 else 0.0, max(sentences[j2]["end"], b0 - 0.1)))
-                        i2 = j2 + 1
-                    keep = subtract(keep, drop2)
+                    keep = subtract(keep, _ranges_from_flags(sentences))
                     _log(log, f"留 {len(idx)} 句 → {sum(b - a for a, b in keep):.1f}s")
                 else:
                     _log(log, "精簡沒有結果，照原長")
             except Exception as e:
                 _log(log, f"精簡失敗，照原長：{e}")
+    # 開頭規則：不能一開始就講細節（先講整體／這件是什麼，細節往後）
+    if sentences:
+        n_open = enforce_opening(sentences)
+        if n_open:
+            keep = subtract(keep, _ranges_from_flags(sentences))
+            _log(log, f"開頭先講細節，剪掉前面 {n_open} 句")
     # 預覽頁改過的保留段（手動加回／刪掉）
     manual = spec.get("keep")
     if manual:
