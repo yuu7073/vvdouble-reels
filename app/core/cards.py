@@ -21,6 +21,7 @@ SITE = "WWW.VVDOUBLE.COM"
 
 # IG 安全區（設計稿單位）：上 94、下 158、右側 56（下半部）
 SAFE_TOP, SAFE_BOTTOM, SAFE_RIGHT = 94, 158, 56
+URL_BOTTOM = 32   # 網址：照她以前成品的位置，置中貼近底部（約 CapCut y=-0.9）
 
 LAYOUTS = [
     {"id": "01", "name": "標籤貼紙"},
@@ -466,8 +467,11 @@ def L01(d):
     M.text(x + left_w + 10, y + (h - 15 * 1.25) / 2, d["size"], "inter", 600, 15, WHITE)
     out["model"] = M
     I = Layer()
-    info_block(I, d, bottom=168, swatches=True)
+    info_block(I, d, url_inline=False, bottom=168, swatches=True)
     out["info"] = I
+    U = Layer()
+    url_center(U, d, bottom=URL_BOTTOM)
+    out["url"] = U
     return out
 
 
@@ -519,7 +523,7 @@ def L02(d):
     info_block(I, d, top=104, center=True, url_inline=False)
     out["info"] = I
     U = Layer()
-    url_center(U, d, bottom=d.get("url_bottom") or 67)
+    url_center(U, d, bottom=URL_BOTTOM)
     out["url"] = U
     return out
 
@@ -543,8 +547,11 @@ def L03(d):
     T.pill(ax, 104, d["tag"], border=ink, fg=ink, radius=999, pad=(2, 8), anchor=aa)
     out["tag"] = T
     I = Layer()
-    info_block(I, d, bottom=168, lead=(d["tag2"], {"px": 8, "ls": 2.5}) if d["tag2"] else None, colors_as="none")
+    info_block(I, d, url_inline=False, bottom=168, lead=(d["tag2"], {"px": 8, "ls": 2.5}) if d["tag2"] else None, colors_as="none")
     out["info"] = I
+    U = Layer()
+    url_center(U, d, bottom=URL_BOTTOM)
+    out["url"] = U
     return out
 
 
@@ -574,8 +581,11 @@ def L04(d):
     T.text(ax, 104 + 18 * 1.25 + 4, d["tag"], "inter", 400, 8, ink, 2.5, _sh(d), aa)
     out["tag"] = T
     I = Layer()
-    info_block(I, d, bottom=104, lead=(d["tag2"], {"fam": "corm-i", "weight": 500, "px": 13, "ls": 0}) if d["tag2"] else None, url_gap=44)
+    info_block(I, d, url_inline=False, bottom=104, lead=(d["tag2"], {"fam": "corm-i", "weight": 500, "px": 13, "ls": 0}) if d["tag2"] else None, url_gap=44)
     out["info"] = I
+    U = Layer()
+    url_center(U, d, bottom=URL_BOTTOM)
+    out["url"] = U
     return out
 
 
@@ -598,10 +608,10 @@ def L08(d):
         T.pill(ax, 104, d["tag"], bg=INK, fg=WHITE, anchor=aa)
     out["tag"] = T
     I = Layer()
-    info_block(I, d, bottom=204, lead=(d["tag2"], {"px": 10, "ls": 2.5, "mb": 2}) if d["tag2"] else None, colors_as="count", url_inline=False)
+    info_block(I, d, url_inline=False, bottom=204, lead=(d["tag2"], {"px": 10, "ls": 2.5, "mb": 2}) if d["tag2"] else None, colors_as="count")
     out["info"] = I
     U = Layer()
-    url_center(U, d, bottom=168)
+    url_center(U, d, bottom=URL_BOTTOM)
     out["url"] = U
     return out
 
@@ -630,8 +640,11 @@ def L09(d):
     T.pill(ax, 104, d["tag"], border=ink, fg=ink, radius=999, pad=(2, 8), anchor=aa)
     out["tag"] = T
     I = Layer()
-    info_block(I, d, bottom=168, lead=(d["tag2"], {"px": 8, "ls": 2.5}) if d["tag2"] else None, swatches=True)
+    info_block(I, d, url_inline=False, bottom=168, lead=(d["tag2"], {"px": 8, "ls": 2.5}) if d["tag2"] else None, swatches=True)
     out["info"] = I
+    U = Layer()
+    url_center(U, d, bottom=URL_BOTTOM)
+    out["url"] = U
     return out
 
 
@@ -660,8 +673,11 @@ def L16(d):
     M.text(x, y, "// " + d["tag2"], "mono", 400, 9, ink, 1.5, _sh(d))
     out["model"] = M
     I = Layer()
-    info_block(I, d, bottom=168, lead=(d["tag2"], {"pill": True, "bg": INK, "fg": WHITE, "mb": 16}) if d["tag2"] else None)
+    info_block(I, d, url_inline=False, bottom=168, lead=(d["tag2"], {"pill": True, "bg": INK, "fg": WHITE, "mb": 16}) if d["tag2"] else None)
     out["info"] = I
+    U = Layer()
+    url_center(U, d, bottom=URL_BOTTOM)
+    out["url"] = U
     return out
 
 
@@ -688,8 +704,11 @@ def L17(d):
     T.text(ax, 104, d["tag"].lower() if re.fullmatch(r"[A-Za-z0-9 %]+", d["tag"]) else d["tag"], "corm-i", 500, 13, ink, 0, _sh(d), aa)
     out["tag"] = T
     I = Layer()
-    info_block(I, d, bottom=168, lead=(d["tag2"], {"px": 8, "ls": 2.5}) if d["tag2"] else None, swatches=True)
+    info_block(I, d, url_inline=False, bottom=168, lead=(d["tag2"], {"px": 8, "ls": 2.5}) if d["tag2"] else None, swatches=True)
     out["info"] = I
+    U = Layer()
+    url_center(U, d, bottom=URL_BOTTOM)
+    out["url"] = U
     return out
 
 
