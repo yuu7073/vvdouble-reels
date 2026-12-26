@@ -2316,7 +2316,8 @@ class Api:
         items = []
         titles = _load_json(os.path.join(CORE, "開頭標題.json"), {}) or {}
         try:
-            files = sorted(os.listdir(root))
+            # 照編號排（純字串排序會把 131 排在 13 和 14 中間，新版型找不到）
+            files = sorted(os.listdir(root), key=lambda f: (0, int(re.match(r"\d+", f).group(0)), f) if re.match(r"\d+", f) else (1, 0, f))
         except Exception:
             files = []
         for f in files:
