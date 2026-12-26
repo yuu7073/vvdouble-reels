@@ -18,6 +18,7 @@ datas = [
     (os.path.join(root, "core", "模特資料.csv"), "core"),
     (os.path.join(root, "core", "generator.py"), "core"),
     (os.path.join(root, "core", "engine.py"), "core"),
+    (os.path.join(root, "core", "cards.py"), "core"),
     (os.path.join(root, "core", "vision.py"), "core"),
     (os.path.join(root, "core", "layouts.py"), "core"),
     (os.path.join(root, "core", "camera_overlay.py"), "core"),

@@ -38,6 +38,7 @@ import numpy as np  # noqa: E402
 
 import generator as g  # noqa: E402
 import engine  # noqa: E402
+import cards  # noqa: E402
 try:
     import talk  # noqa: E402
 except Exception as _e:
@@ -614,6 +615,7 @@ class Api:
             # 版型（LOOKBOOK／相機／郵票…）已停用，改用開頭動畫；設定 show_layouts=true 可叫回來
             "layouts": layouts.list_layouts() if (layouts and self.settings.get("show_layouts")) else [],
             "openings": self.opening_list(),
+            "cards": {"layouts": cards.LAYOUTS, "tags": cards.TAGS, "tag2": cards.TAG2_DEFAULT},
             "frozen": FROZEN,
             "log_file": LOG_FILE,
         }
@@ -929,6 +931,16 @@ class Api:
                         spec["opening"] = ""
                 except Exception:
                     traceback.print_exc()
+                # 字卡版型：random → 這批不重複、最近用過的往後排
+                try:
+                    cd = spec.get("card") or {}
+                    if (cd.get("layout") or "") == "random":
+                        used = [(j.get("card") or {}).get("layout") for j in jobs if j is not spec]
+                        cd["layout"] = self.card_pick(exclude=[u for u in used if u and u != "random"])
+                        spec["card"] = cd
+                        self._emit("log", {"job": ji, "msg": f"自動挑字卡版型：{cd['layout']} {next((x['name'] for x in cards.LAYOUTS if x['id'] == cd['layout']), '')}"})
+                except Exception:
+                    traceback.print_exc()
                 spec.setdefault("options", {})
                 for k in ("max_total", "mid_closeup", "person_center", "stabilize", "beauty", "length_mode"):
                     spec["options"].setdefault(k, self.settings.get(k))
@@ -965,6 +977,8 @@ class Api:
                 r["background"] = spec.get("background") or ""
                 r["opening"] = r.get("opening") or ""
                 r["opening_name"] = os.path.splitext(os.path.basename(r["opening"]))[0] if r["opening"] else ""
+                r["card"] = r.get("card") or ""
+                r["card_name"] = next((x["name"] for x in cards.LAYOUTS if x["id"] == r["card"]), "")
                 r["layout"] = spec.get("layout") or ""
                 r["layout_name"] = (layouts.LAYOUTS.get(r["layout"], {}).get("name") if (layouts and r["layout"]) else "") or ""
                 r["category"] = spec.get("category") or ""
@@ -2400,6 +2414,51 @@ class Api:
         except Exception as e:
             print(f"[開頭動畫] 檢查資料夾失敗：{e}")
 
+    def card_pick(self, exclude=None):
+        import random
+        ex = set(exclude or [])
+        ids = [x["id"] for x in cards.LAYOUTS]
+        recent = [h.get("card") for h in self.history[-8:] if h.get("card")]
+        pool = [i for i in ids if i not in ex] or ids
+        fresh = [i for i in pool if i not in recent] or pool
+        return random.choice(fresh)
+
+    def card_previews(self, data, clip_path="", clip_start=0.0):
+        """8 款字卡版型的預覽縮圖（疊在第一支影片的畫面上）；回 {items:[{id,name,thumb}]}"""
+        from PIL import Image
+        bg = None
+        try:
+            if clip_path and os.path.exists(clip_path):
+                key = hashlib.md5(f"cardbg|{clip_path}|{clip_start}".encode("utf-8")).hexdigest()[:16]
+                out = os.path.join(THUMB_DIR, key + ".jpg")
+                if not os.path.exists(out):
+                    _run([_ffmpeg(), "-hide_banner", "-y", "-ss", f"{float(clip_start or 0):.2f}", "-i", clip_path, "-frames:v", "1",
+                          "-vf", "scale=-2:480", "-q:v", "5", out])
+                if os.path.exists(out):
+                    bg = Image.open(out)
+        except Exception:
+            bg = None
+        d = dict(data or {})
+        d.setdefault("model", {"名字": "VVN", "身高": "154", "體重": "92"})
+        d.setdefault("size", "2L")
+        items = []
+        for L in cards.LAYOUTS:
+            try:
+                im = cards.preview(L["id"], d, bg, size=(270, 480)).convert("RGB")
+                import io
+                buf = io.BytesIO()
+                im.save(buf, "JPEG", quality=80)
+                items.append({"id": L["id"], "name": L["name"], "thumb": "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode("ascii")})
+            except Exception as e:
+                items.append({"id": L["id"], "name": L["name"], "thumb": "", "error": str(e)})
+        return {"items": items}
+
+    def color_hex(self, names):
+        return {n: cards.color_hex(n) for n in (names or [])}
+
+    def size_range(self, specs):
+        return cards.size_range(specs)
+
     def opening_pick(self, exclude=None):
         items = self.opening_list()["items"]
         if not items:
@@ -2589,7 +2648,11 @@ class Api:
         op = rec.get("opening") or ""
         webm = os.path.splitext(op)[0] + ".webm" if op else ""
         mus = rec.get("music") or ""
+        for d in segs:
+            if d.get("card_png") and os.path.exists(d["card_png"]):
+                d["card_png_url"] = "/media?p=" + quote(d["card_png"])
         return {"ok": True, "segments": segs, "mode": rec.get("mode") or "reels", "talk": rec.get("talk") or None,
+                "card_static_urls": ["/media?p=" + quote(x) for x in (rec.get("card_static") or []) if os.path.exists(x)],
                 "opening_url": ("/media?p=" + quote(webm)) if webm and os.path.exists(webm) else "",
                 "opening_end": rec.get("opening_end") or 0,
                 "music_url": ("/media?p=" + quote(mus)) if mus and os.path.exists(mus) else "",
@@ -2759,7 +2822,8 @@ def _serve(api):
                 from urllib.parse import urlparse, parse_qs
                 q = parse_qs(urlparse(self.path).query)
                 fp = (q.get("p") or [""])[0]
-                if not fp or not os.path.isfile(fp) or not fp.lower().endswith(AUDIO_EXT + VIDEO_EXT + (".webm",)):
+                is_card_png = fp.lower().endswith(".png") and os.path.abspath(fp).startswith(os.path.abspath(os.path.join(engine.RENDER_DIR, "cards")))
+                if not fp or not os.path.isfile(fp) or not (fp.lower().endswith(AUDIO_EXT + VIDEO_EXT + (".webm",)) or is_card_png):
                     return self._send(404, b"not found", "text/plain")
                 size = os.path.getsize(fp)
                 rng = self.headers.get("Range")
@@ -2770,7 +2834,7 @@ def _serve(api):
                     end = int(b) if (b and a) else size - 1
                     end = min(end, size - 1)
                 ext = os.path.splitext(fp)[1].lower()
-                ctype = {".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".aac": "audio/aac", ".wav": "audio/wav", ".flac": "audio/flac", ".ogg": "audio/ogg", ".mp4": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm"}.get(ext, "application/octet-stream")
+                ctype = {".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".aac": "audio/aac", ".wav": "audio/wav", ".flac": "audio/flac", ".ogg": "audio/ogg", ".mp4": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm", ".png": "image/png"}.get(ext, "application/octet-stream")
                 self.send_response(206 if rng else 200)
                 self.send_header("Content-Type", ctype)
                 self.send_header("Accept-Ranges", "bytes")

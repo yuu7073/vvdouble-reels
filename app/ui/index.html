@@ -161,6 +161,12 @@ input.ipt::placeholder{color:var(--faint)}
 .opit{aspect-ratio:9/16;border-radius:8px;overflow:hidden;background:#3a3836;cursor:pointer;border:2px solid transparent;position:relative}
 .opit img{width:100%;height:100%;object-fit:cover;display:block}.opit.on{border-color:var(--blue)}
 .opit .nm{position:absolute;left:0;right:0;bottom:0;font-size:11px;text-align:center;color:#fff;background:rgba(0,0,0,.55);padding:3px 0}
+.cdchip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 8px 0 4px;border-radius:14px;background:var(--field);border:1px solid var(--line2);font-size:12px;cursor:default}
+.cdchip .sw{width:20px;height:20px;border-radius:50%;border:1px solid rgba(0,0,0,.18);cursor:pointer;position:relative;flex:none}
+.cdchip.unk .sw{background:repeating-linear-gradient(45deg,#ddd 0 4px,#f4f4f4 4px 8px)}.cdchip.unk{border-color:var(--red)}
+.cdchip .x{color:var(--faint);cursor:pointer;padding:0 2px}.cdchip .x:hover{color:var(--red)}
+.cdchip .eye{width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;cursor:pointer;color:var(--mute)}.cdchip .eye:hover,.cdchip .eye.on{background:var(--ink);color:var(--onink)}
+.cdseg{display:flex;background:var(--field);border:1px solid var(--line2);border-radius:8px;padding:2px;gap:2px}.cdseg button{flex:1;height:26px;border-radius:6px;font-size:12px;color:var(--mute)}.cdseg button.on{background:var(--ink);color:var(--onink)}
 .oplib{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
 .oplib .opit .nm{display:flex;justify-content:space-between;padding:4px 8px;font-size:11px}.oplib .opit .nm b{font-size:13px}
 .modal .box.wide{width:1100px;max-height:86vh}
@@ -310,6 +316,34 @@ input.ipt::placeholder{color:var(--faint)}
             </div>
           </div>
           <div id="opPick" class="opbox"></div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:10px" class="reelsOnly">
+        <div class="row"><span class="h">字卡</span><span id="cdMeta" style="font-size:12px;color:var(--mute);flex:1;margin-left:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span></div>
+        <div style="display:flex;gap:14px;align-items:stretch">
+          <div style="width:220px;flex:none;display:flex;flex-direction:column;gap:8px">
+            <div id="cdPrevWrap" style="position:relative;width:220px;height:391px;border-radius:10px;overflow:hidden;background:#1c1c1c" title="套在首支影片上的預覽">
+              <canvas id="cdPrev" width="270" height="480" style="width:220px;height:391px;display:block" onclick="app.cardPickColor(event)"></canvas>
+              <div id="cdPickHint" style="display:none;position:absolute;left:0;right:0;bottom:0;padding:6px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;text-align:center">點畫面吸色</div>
+            </div>
+            <div class="two" id="cdBtns">
+              <button class="btn l sm" style="flex:1" onclick="app.setCard('random')">隨機</button>
+              <button class="btn l sm" style="flex:1" onclick="app.setCard('')">不用字卡</button>
+            </div>
+            <div class="cdseg" id="cdVar">
+              <button class="on" onclick="app.setCardVariant('auto')">自動</button><button onclick="app.setCardVariant('dark')">調整版</button><button onclick="app.setCardVariant('white')">全白版</button>
+            </div>
+          </div>
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:10px">
+            <div id="cdPick" class="opbox" style="height:262px;flex:none"></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <div style="display:flex;gap:6px;align-items:center"><span class="h" style="width:44px;flex:none">短語</span><input class="ipt" id="cdTag" placeholder="HOT ITEMS" oninput="app.cardField('tag',this.value)"><button class="btn w sm" style="flex:none" onclick="app.cardShuffleTag()" title="換一句">換</button></div>
+              <div style="display:flex;gap:6px;align-items:center"><span class="h" style="width:44px;flex:none">短語 2</span><input class="ipt" id="cdTag2" placeholder="資訊區上方那句" oninput="app.cardField('tag2',this.value)"></div>
+              <div style="display:flex;gap:6px;align-items:center"><span class="h" style="width:44px;flex:none">尺碼</span><input class="ipt" id="cdSize" placeholder="L – 6L" oninput="app.cardField('size_range',this.value)"></div>
+            </div>
+            <div style="display:flex;gap:6px;align-items:flex-start"><span class="h" style="width:44px;flex:none;line-height:28px">顏色</span><div id="cdColors" style="flex:1;display:flex;flex-wrap:wrap;gap:6px"></div></div>
+          </div>
         </div>
       </div>
 
@@ -565,7 +599,7 @@ const app = {
   renderExtras(){ const P=this.P(); const el=$('#extraChips'); if(!el) return; el.innerHTML=(P.extras||[]).map((e,i)=>`<span class="chip w" style="gap:6px">${esc(e.name)}<a href="#" style="color:var(--mute);text-decoration:none" onclick="app.removeExtra(${i});return false" title="移除">✕</a></span>`).join(''); },
   applyLookup(i){
     const it=this._lkItems[i]; if(!it) return; const P=this.P();
-    P.name=it.name; P.sku=it.sku||''; P.colors=it.colors||[]; P.features=it.features||[]; P.category=it.category||''; P.modelSizes={};
+    P.name=it.name; P.sku=it.sku||''; P.colors=it.colors||[]; P.specs=it.specs||[]; P.features=it.features||[]; P.category=it.category||''; P.modelSizes={}; P.card=null;
     (it.models||[]).forEach(m=>{ P.modelSizes[m.name.toUpperCase()]={size:m.size||'',fit:m.fit||''}; });
     // 已加入的片段也套上模特尺碼
     P.clips.forEach(c=>{ if(c.closeup||!c.model) return; const sh=P.modelSizes[c.model.toUpperCase()]; if(sh&&sh.size){ c.size=sh.size; if(sh.fit) c.fit=sh.fit; } });
@@ -650,6 +684,87 @@ const app = {
         <button class="btn w sm" onclick="$('#modal').classList.remove('show');$('#modalBox').classList.remove('wide')">關閉</button></div>
       <div style="padding:16px 18px;overflow:auto"><div class="oplib" id="opLibGrid"></div></div>`;
     this._opLibDraw=draw; draw(''); $('#modal').classList.add('show'); box.classList.add('wide'); setTimeout(()=>{ const q=$('#opLibQ'); if(q) q.focus(); },0);
+  },
+  // ---- 字卡版型 ----
+  cardLib(){ return (this.state.cards&&this.state.cards.layouts)||[]; },
+  async ensureCard(P){
+    if(P.card&&P.card._ready) return P.card;
+    const tags=(this.state.cards&&this.state.cards.tags)||['HOT ITEMS'];
+    const c=P.card||{layout:'random', variant:'auto', tag:tags[Math.floor(Math.random()*tags.length)], tag2:'', colors:null, size_range:''};
+    if(!c.colors||!c.colors.length){
+      const names=(P.colors||[]).filter(Boolean);
+      let hx={}; try{ hx=await this.call('color_hex',names)||{}; }catch(e){}
+      c.colors=names.map(n=>({name:n, hex:hx[n]||''}));
+    }
+    if(!c.size_range&&(P.specs||[]).length){ try{ c.size_range=await this.call('size_range',P.specs)||''; }catch(e){} }
+    c._ready=true; P.card=c; return c;
+  },
+  cardPayload(P){ const c=P.card||{}; return {layout:(c.layout===undefined?'random':c.layout), variant:c.variant||'auto', tag:c.tag||'', tag2:c.tag2||'', colors:(c.colors||[]).map(x=>({name:x.name,hex:x.hex||''})), size_range:c.size_range||''}; },
+  pickCard(P){ const lib=this.cardLib(); if(!lib.length) return ''; const used=new Set(this.products.filter(x=>x!==P).map(x=>x.card&&x.card.layout)); const pool=lib.filter(i=>!used.has(i.id)); const src=pool.length?pool:lib; return src[Math.floor(Math.random()*src.length)].id; },
+  setCard(v){ const P=this.P(); if(!P||!P.card) return; P.card.layout=(v===undefined?'random':v); if(P.card.layout==='random') P.card.layout=this.pickCard(P); this.renderCard(); },
+  setCardVariant(v){ const P=this.P(); if(!P||!P.card) return; P.card.variant=v; this.renderCard(); },
+  cardField(k,v){ const P=this.P(); if(!P||!P.card) return; P.card[k]=v; this.cardPreviews(true); },
+  cardShuffleTag(){ const P=this.P(); if(!P||!P.card) return; const tags=(this.state.cards&&this.state.cards.tags)||[]; const rest=tags.filter(t=>t!==P.card.tag); P.card.tag=rest[Math.floor(Math.random()*rest.length)]||P.card.tag; const i=$('#cdTag'); if(i) i.value=P.card.tag; this.cardPreviews(true); },
+  cardColor(i,hex){ const P=this.P(); if(!P||!P.card||!P.card.colors[i]) return; P.card.colors[i].hex=hex; this.renderCardColors(); this.cardPreviews(true); },
+  cardColorDel(i){ const P=this.P(); if(!P||!P.card) return; P.card.colors.splice(i,1); this.renderCardColors(); this.cardPreviews(true); },
+  cardColorAdd(){ const P=this.P(); if(!P||!P.card) return; const n=prompt('顏色名稱'); if(!n) return; P.card.colors.push({name:n.trim(), hex:''}); this.renderCardColors(); this.call('color_hex',[n.trim()]).then(h=>{ const c=P.card.colors.find(x=>x.name===n.trim()); if(c&&h&&h[n.trim()]){ c.hex=h[n.trim()]; this.renderCardColors(); } this.cardPreviews(true); }); },
+  cardEye(i){ const P=this.P(); if(!P||!P.card) return; this._cdEye=(this._cdEye===i)?null:i; this.renderCardColors(); this.drawCardPreview(); },
+  renderCardColors(){
+    const el=$('#cdColors'); if(!el) return; const P=this.P(); if(!P||!P.card) return;
+    el.innerHTML=(P.card.colors||[]).map((c,i)=>`<span class="cdchip ${c.hex?'':'unk'}" title="${c.hex?esc(c.hex):'還沒對到色，點色塊選或用吸管吸'}">
+        <label class="sw" style="background:${esc(c.hex||'')}"><input type="color" value="${esc(c.hex||'#bbbbbb')}" style="opacity:0;width:0;height:0;position:absolute" oninput="app.cardColor(${i},this.value)"></label>
+        <span>${esc(c.name)}</span>
+        <span class="eye ${this._cdEye===i?'on':''}" title="從畫面吸色" onclick="app.cardEye(${i})"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></svg></span>
+        <span class="x" onclick="app.cardColorDel(${i})">×</span></span>`).join('')+`<button class="btn w sm" style="height:28px" onclick="app.cardColorAdd()">＋</button>`;
+  },
+  cardFirstClip(P){ return (P.clips||[]).find(c=>c.use!==false&&!c.closeup&&!c.multi)||(P.clips||[]).find(c=>c.use!==false); },
+  drawCardPreview(){
+    const cv=$('#cdPrev'); if(!cv) return; const ctx=cv.getContext('2d'); const P=this.P(); if(!P||!P.card) return;
+    ctx.fillStyle='#1c1c1c'; ctx.fillRect(0,0,cv.width,cv.height);
+    const hint=$('#cdPickHint'); const eye=this._cdEye!=null&&this._cdEye!==undefined;
+    if(hint) hint.style.display=eye?'':'none'; cv.style.cursor=eye?'crosshair':'';
+    const token=(this._cdPrevToken=(this._cdPrevToken||0)+1);
+    const load=src=>new Promise(res=>{ if(!src) return res(null); const im=new Image(); im.onload=()=>res(im); im.onerror=()=>res(null); im.src=src; });
+    const cover=(img)=>{ const r=Math.max(cv.width/img.width, cv.height/img.height); const w=img.width*r, h=img.height*r; ctx.drawImage(img,(cv.width-w)/2,(cv.height-h)/2,w,h); };
+    if(eye){ const clip=this.cardFirstClip(P); load(clip&&clip.thumb).then(im=>{ if(token!==this._cdPrevToken) return; if(im) cover(im); else { ctx.fillStyle='#666'; ctx.font='24px sans-serif'; ctx.textAlign='center'; ctx.fillText('放入影片後才能吸色',cv.width/2,cv.height/2); } }); return; }
+    const it=(this._cdItems||[]).find(i=>i.id===P.card.layout);
+    load(it&&it.thumb).then(im=>{ if(token!==this._cdPrevToken) return; if(im) cover(im); else { ctx.fillStyle='#666'; ctx.font='26px sans-serif'; ctx.textAlign='center'; ctx.fillText(P.card.layout?'預覽產生中…':'不放字卡',cv.width/2,cv.height/2); } });
+  },
+  cardPickColor(ev){
+    const i=this._cdEye; if(i==null) return; const P=this.P(); if(!P||!P.card||!P.card.colors[i]) return;
+    const cv=$('#cdPrev'); const r=cv.getBoundingClientRect(); const x=Math.floor((ev.clientX-r.left)*cv.width/r.width), y=Math.floor((ev.clientY-r.top)*cv.height/r.height);
+    const d=cv.getContext('2d').getImageData(Math.max(0,x-2),Math.max(0,y-2),5,5).data; let R=0,G=0,B=0,n=0; for(let k=0;k<d.length;k+=4){ R+=d[k];G+=d[k+1];B+=d[k+2];n++; }
+    const hex='#'+[R/n,G/n,B/n].map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
+    this._cdEye=null; this.cardColor(i,hex); this.drawCardPreview();
+  },
+  cardPreviews(debounce){
+    clearTimeout(this._cdTimer);
+    const run=async()=>{
+      const P=this.P(); if(!P||!P.card) return; const clip=this.cardFirstClip(P);
+      const data={product:P.name||'', colors:P.card.colors||[], size_range:P.card.size_range||'', tag:P.card.tag||'', tag2:P.card.tag2||'', variant:(P.card.variant==='white'?'white':'dark')};
+      const key=JSON.stringify([data, clip&&clip.path, clip&&clip.start]);
+      if(key===this._cdKey&&this._cdItems){ this.renderCardGrid(); this.drawCardPreview(); return; }
+      this._cdBusy=key;
+      const r=await this.call('card_previews', data, clip?clip.path:'', clip&&clip.start!==''&&clip.start!=null?+clip.start:0.5);
+      if(this._cdBusy!==key) return;
+      this._cdKey=key; this._cdItems=(r&&r.items)||[]; this.renderCardGrid(); this.drawCardPreview();
+    };
+    if(debounce) this._cdTimer=setTimeout(run,500); else run();
+  },
+  renderCardGrid(){
+    const el=$('#cdPick'); if(!el) return; const P=this.P(); if(!P||!P.card) return;
+    const lib=this.cardLib(); const items=this._cdItems||[];
+    el.innerHTML=`<div class="opgrid" style="grid-template-columns:repeat(4,minmax(0,1fr))">${lib.map(i=>{ const t=items.find(x=>x.id===i.id); return `<div class="opit ${i.id===P.card.layout?'on':''}" title="${esc(i.name)}" onclick="app.setCard('${i.id}')">${t&&t.thumb?`<img src="${t.thumb}" alt="">`:''}<div class="nm">${i.id} ${esc(i.name)}</div></div>`; }).join('')}</div>`;
+    const meta=$('#cdMeta'); if(meta) meta.textContent=P.card.layout?`${P.card.layout} ${(lib.find(i=>i.id===P.card.layout)||{}).name||''}`:'不放字卡';
+  },
+  async renderCard(){
+    const P=this.P(); if(!P||!$('#cdPick')) return;
+    await this.ensureCard(P); if(this.P()!==P) return;
+    if(P.card.layout==='random'||P.card.layout===undefined) P.card.layout=this.pickCard(P);
+    const vb=$('#cdVar'); if(vb) [...vb.querySelectorAll('button')].forEach((b,i)=>b.classList.toggle('on',['auto','dark','white'][i]===(P.card.variant||'auto')));
+    const set=(id,v)=>{ const e=$(id); if(e&&document.activeElement!==e) e.value=v||''; };
+    set('#cdTag',P.card.tag); set('#cdTag2',P.card.tag2); set('#cdSize',P.card.size_range);
+    this.renderCardColors(); this.renderCardGrid(); this.drawCardPreview(); this.cardPreviews(false);
   },
   renderBgPick(){
     const el=$('#bgPick'); if(!el) return; const P=this.P(); const cur=P&&P.background;
@@ -847,7 +962,7 @@ const app = {
     else {
       if(!(it.models||[]).length){ const q=await this.call('product_lookup', it.name); const hit=q&&(q.items||[]).find(x=>x.name===it.name); if(hit){ it.models=hit.models||[]; if(!it.sku) it.sku=hit.sku||''; if(!(it.specs||[]).length) it.specs=hit.specs||[]; } }
       const cur=this.P(); const fresh=cur&&!cur.name&&!cur.clips.length;
-      const P={name:it.name, sku:it.sku, colors:it.colors||[], features:it.features||[], category:it.category||'', clips:[], music:null, musicStart:'', modelSizes:{}};
+      const P={name:it.name, sku:it.sku, colors:it.colors||[], specs:it.specs||[], features:it.features||[], category:it.category||'', clips:[], music:null, musicStart:'', modelSizes:{}};
       const one=(it.specs||[]).filter(Boolean).length===1?it.specs.filter(Boolean)[0]:'';
       (it.models||[]).forEach(m=>{ P.modelSizes[m.name.toUpperCase()]={size:m.size||one||'', fit:m.fit||''}; });
       if(fresh) this.products[this.cur]=P; else { this.products.push(P); this.cur=this.products.length-1; }
@@ -902,7 +1017,7 @@ const app = {
     for(let i=0;i<r.items.length;i++){
       const it=r.items[i], m=it.match;
       $('#analyzing').textContent=`批次匯入 ${i+1}/${r.items.length}：${it.folder_name}`;
-      const P={name:m?m.name:it.folder_name, sku:m?m.sku||'':'', colors:m?m.colors||[]:[], features:m?m.features||[]:[], category:m?m.category||'':'', clips:[], music:null, musicStart:'', modelSizes:{}, unmatched:!m, folder:it.folder};
+      const P={name:m?m.name:it.folder_name, sku:m?m.sku||'':'', colors:m?m.colors||[]:[], specs:m?m.specs||[]:[], features:m?m.features||[]:[], category:m?m.category||'':'', clips:[], music:null, musicStart:'', modelSizes:{}, unmatched:!m, folder:it.folder};
       if(m){ const one=(m.specs||[]).filter(Boolean).length===1?m.specs.filter(Boolean)[0]:''; (m.models||[]).forEach(x=>{ P.modelSizes[String(x.name||'').toUpperCase()]={size:x.size||one||'', fit:x.fit||''}; }); } else unmatched++;
       const lay=slot[i%5]==='L'&&lays.length?lays[li++%lays.length]:''; P.layout=lay;
       if(tracks.length){ const t=tracks[ti++%tracks.length]; P.music={path:t.path,name:t.name}; }
@@ -966,7 +1081,7 @@ const app = {
   applyToRest(i) { const src=this.P().clips[i]; this.P().clips.forEach((c,j)=>{ if(j>i && !c.closeup && !c.multi){c.model=src.model;c.size=src.size;c.fit=src.fit;} }); this.renderGrid(); this.toast('已套用到後面的片段'); },
   move(from,to) { const a=this.P().clips; const [x]=a.splice(from,1); a.splice(to,0,x); this.renderGrid(); },
 
-  renderAll() { this.renderList(); $('#prodName').value=this.P().name; this.renderExtras(); this.renderMode(); this.renderGrid(); this.renderMusicSel(); this.renderLayoutSel(); this.renderBgPick(); this.renderOpening(); },
+  renderAll() { this.renderList(); $('#prodName').value=this.P().name; this.renderExtras(); this.renderMode(); this.renderGrid(); this.renderMusicSel(); this.renderLayoutSel(); this.renderBgPick(); this.renderOpening(); this.renderCard(); },
   /* 製作頁內容本機暫存：每 3 秒比對一次，有變才存；關閉視窗時也存一次 */
   sessionSave(force) {
     if (!this._sessionReady) return;
@@ -1011,6 +1126,7 @@ const app = {
   },
   renderGrid() {
     if(this.renderOpening&&$('#opPrev')) setTimeout(()=>this.renderOpening(),0);
+    if(this.renderCard&&$('#cdPrev')&&this.P()&&this.P().card) setTimeout(()=>this.cardPreviews(true),0);
     const P=this.P(); const g=$('#grid'); const ms=this.state.models;
     $('#emptyHint').style.display=P.clips.length?'none':'flex'; g.style.display=P.clips.length?'grid':'none';
     const seen={}; P.clips.forEach(c=>{ seen[c.path]=(seen[c.path]||0)+1; });
@@ -1190,7 +1306,7 @@ const app = {
   spec(P){ if(P.mode==='talk'){ const first=P.clips.find(c=>c.use!==false); const o=P.talk||{}; return { mode:'talk', name:P.name||'未命名', extras:(P.extras||[]).map(e=>({name:e.name, sku:e.sku||''})), sku:P.sku||'', colors:P.colors||[],
       clips:first?[{path:first.path, source:first.source||'', name:first.name, model:first.multi?'':(first.model||''), size_text:first.multi?'':((P.extras||[]).length?this.setSizeText(P,first):('著'+(first.size||'')+(first.fit||''))), closeup:false, multi:!!first.multi, start:null, order:0, duration:first.duration||0}].concat(P.clips.filter(c=>c.use!==false&&c!==first).map((c,i)=>({path:c.path, source:c.source||'', name:c.name, closeup:!!c.closeup, tag:c.tag||(c.closeup?'近拍':'全身'), duration:c.duration||0, order:i+1}))):[],
       options:{retakes:o.retakes!==false, cards:o.cards!==false, subtitles:!!o.subtitles, sub_style:o.sub_style||'huninn_orange', title:(o.title||'☆新品直播精華☆'), modelcard:!!o.modelcard, target:(o.target===undefined?90:+o.target), beauty:this.state.settings.beauty!==false} }; }
-    return { name:P.name||'未命名', extras:(P.extras||[]).map(e=>({name:e.name, sku:e.sku||''})), clips:P.clips.filter(c=>c.use!==false).map((c,i)=>({path:c.path, source:c.source||'', name:c.name, model:(c.closeup||c.multi)?'':c.model, size_text:(c.closeup||c.multi)?'':((P.extras||[]).length?this.setSizeText(P,c):('著'+c.size+(c.fit||''))), closeup:!!c.closeup, multi:!!c.multi, start:c.start===''?null:+c.start, order:i})), music:P.music?{path:P.music.path, start:P.musicStart===''?null:+P.musicStart}:null, colors:P.colors||[], sku:P.sku||'', features:P.features||[], category:P.category||'', background:P.background||'', layout:P.layout||'', opening:(P.opening===undefined?'random':P.opening), options:{length_mode:P.lengthMode||this.state.settings.length_mode||'20'} }; },
+    return { name:P.name||'未命名', extras:(P.extras||[]).map(e=>({name:e.name, sku:e.sku||''})), clips:P.clips.filter(c=>c.use!==false).map((c,i)=>({path:c.path, source:c.source||'', name:c.name, model:(c.closeup||c.multi)?'':c.model, size_text:(c.closeup||c.multi)?'':((P.extras||[]).length?this.setSizeText(P,c):('著'+c.size+(c.fit||''))), closeup:!!c.closeup, multi:!!c.multi, start:c.start===''?null:+c.start, order:i})), music:P.music?{path:P.music.path, start:P.musicStart===''?null:+P.musicStart}:null, colors:P.colors||[], sku:P.sku||'', features:P.features||[], category:P.category||'', background:P.background||'', layout:P.layout||'', opening:(P.opening===undefined?'random':P.opening), card:this.cardPayload(P), options:{length_mode:P.lengthMode||this.state.settings.length_mode||'20'} }; },
   setLength(m){ const P=this.P(); if(!P) return; P.lengthMode=m; this.state.settings.length_mode=m; this.call('save_settings',{length_mode:m}); this.renderEstimate(); },
   async generate(all){
     const list=all?this.products:[this.P()];
@@ -1270,7 +1386,7 @@ const app = {
     const rec=this.state.history.find(x=>x.id===id)||{};
     const clips=((rec.spec||{}).clips||[]);
     const isTalk=r.mode==='talk';
-    this._pv={id, talk:isTalk, talkInfo:r.talk||null, segs:r.segments.map(s=>({...s, beats:s.beats||null})), opening:isTalk?'':r.opening_url, openingEnd:isTalk?0:(+r.opening_end||0), music:isTalk?'':r.music_url, musicStart:+r.music_start||0, name:r.name, clips, canRegen:r.can_regen, cur:0, playing:false, dirty:false};
+    this._pv={id, talk:isTalk, talkInfo:r.talk||null, segs:r.segments.map(s=>({...s, beats:s.beats||null})), opening:isTalk?'':r.opening_url, openingEnd:isTalk?0:(+r.opening_end||0), cardStatic:isTalk?[]:(r.card_static_urls||[]), music:isTalk?'':r.music_url, musicStart:+r.music_start||0, name:r.name, clips, canRegen:r.can_regen, cur:0, playing:false, dirty:false};
     $('#modalBox').classList.add('pv');
     $('#modalBox').innerHTML=`<div style="padding:14px 18px;border-bottom:1px solid var(--line3);display:flex;align-items:center;gap:10px"><div style="font-weight:700;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.name)}</div><span id="pvTime" style="font-size:12px;color:var(--mute)"></span><button class="btn w sm" onclick="app.pvClose()">關閉</button></div>
       <div style="display:flex;gap:16px;padding:14px 18px;min-height:0">
@@ -1334,9 +1450,15 @@ const app = {
     const inOpening=(pv.cur===0 && t<pv.openingEnd && pv.opening);
     let html='';
     if(!inOpening){
-      if(s.multi) html+=`<div class="pvAll">ALL SIZES</div>`;
-      else if(s.card) html+=`<div class="pvCard">${esc(s.card)}</div>`;
-      html+=`<div class="pvTitle"><span>${esc(pv.name)}</span></div>`;
+      if(pv.cardStatic&&pv.cardStatic.length){
+        const im=u=>`<img src="${u}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none">`;
+        html+=pv.cardStatic.map(im).join(''); if(s.card_png_url) html+=im(s.card_png_url);
+        if(s.multi) html+=`<div class="pvAll">ALL SIZES</div>`;
+      } else {
+        if(s.multi) html+=`<div class="pvAll">ALL SIZES</div>`;
+        else if(s.card) html+=`<div class="pvCard">${esc(s.card)}</div>`;
+        html+=`<div class="pvTitle"><span>${esc(pv.name)}</span></div>`;
+      }
     }
     ov.innerHTML=html;
   },

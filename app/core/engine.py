@@ -2,6 +2,7 @@
 # 引擎：依介面傳入的片段規格產生 CapCut 草稿（沿用 generator 的卡點／置中／穩定／潤飾／預設組）
 
 import os
+import re
 import traceback
 import json
 import sys
@@ -14,6 +15,7 @@ import pycapcut as cc
 from pycapcut import TextStyle, ClipSettings, TextBackground, KeyframeProperty, SEC
 
 import generator as g
+import cards
 try:
     import layouts
 except Exception:
@@ -187,6 +189,30 @@ def _opening_slots(script, layout_track, opening_path, tdur, out_segments, log):
                                            speed=tm.duration / max(tdur, 1), volume=0.0),
                            layout_track(cc.TrackType.video, "開頭文字", 45))
     return placed
+
+
+def _card_variant(card_clips):
+    """自動選調整版／全白版：看第一段模特實拍左上角（模特資訊的位置）亮不亮"""
+    try:
+        import subprocess
+        import numpy as np
+        c = next((c for c in card_clips if c.get("path")), None)
+        if not c or g.vision is None:
+            return "dark"
+        exe = g.vision._ffmpeg()
+        r = subprocess.run([exe, "-hide_banner", "-ss", f"{c['src'] + min(0.5, c['dur'] / SEC / 2):.2f}", "-i", c["path"], "-frames:v", "1",
+                            "-vf", "scale=108:192", "-f", "rawvideo", "-pix_fmt", "gray", "-"],
+                           capture_output=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        buf = r.stdout
+        if len(buf) < 108 * 192:
+            return "dark"
+        fr = np.frombuffer(buf[:108 * 192], dtype=np.uint8).reshape(192, 108)
+        # 上方 104~200（設計稿）＝ 28~53 列；左右各看一半，取較亮那邊（模特卡會放較空的那邊）
+        band = fr[28:54, :].astype(np.float32) / 255.0
+        lum = max(band[:, :54].mean(), band[:, 54:].mean())
+        return "dark" if lum > 0.55 else "white"
+    except Exception:
+        return "dark"
 
 
 def build_draft(spec, models, log=None, progress=None):
@@ -552,6 +578,7 @@ def build_draft(spec, models, log=None, progress=None):
     layout_windows = []     # [(t0, dur)] 版型段的時間，網址／商品名稱要避開或改位置
     cursor = 0
     card_runs, close_runs, multi_runs, out_segments = [], [], [], []
+    card_clips = []         # 字卡版型：每段實拍的模特／尺碼／人物在哪邊
     first_model_key = next(((c.get("model") or "").strip().upper() for c in model_clips if (c.get("model") or "").strip()), "")
     first_clip_us = None    # 第一段實拍的精確長度（微秒）
     seg_ends = []           # 每段實拍結束的時間點（微秒），開頭動畫要結束在其中一個切點上
@@ -657,6 +684,16 @@ def build_draft(spec, models, log=None, progress=None):
                 card_runs[-1][2] += dur
             else:
                 card_runs.append([text, cursor, dur])
+            # 字卡版型用：這段人物在置中之後偏哪邊 → 模特卡放另一邊
+            try:
+                off = None
+                if info is not None and info.get("people") and g.vision is not None:
+                    off = g.vision.person_offset(info["people"], info["times"], skip / SEC, (skip + dur) / SEC)
+                cx_eff = 0.5 + (off or 0.0) * scale + tx / 2
+            except Exception:
+                cx_eff = 0.5
+            card_clips.append({"t0": cursor, "dur": dur, "model": model, "size": cards.size_label(size_text),
+                               "side": "right" if cx_eff < 0.47 else "left", "path": full, "src": skip / SEC, "seg": len(out_segments)})
         out_segments.append({"path": full, "name": fname, "closeup": False, "multi": is_multi, "model": model_name,
                              "start": round(skip / SEC, 2), "dur": round(dur / SEC, 2), "how": how, "beats": nb,
                              "card": text, "tx": round(float(tx), 3),
@@ -717,6 +754,72 @@ def build_draft(spec, models, log=None, progress=None):
                 start = o_end
             trimmed.append([start, dur])
         multi_runs = trimmed
+
+    # ---- 字卡版型（設計稿 01/02/03/04/08/09/16/17）：MODEL 卡／短語／商品資訊／網址都畫成透明 PNG 各放一軌 ----
+    card_cfg = spec.get("card") or {}
+    card_id = str(card_cfg.get("layout") or "").strip()
+    card_on = card_id in cards.BUILDERS and bool(card_clips or cursor)
+    card_t0 = opening_window[1] if opening_window else 0
+    card_static = []
+    if card_on:
+        try:
+            variant = (card_cfg.get("variant") or "auto").strip()
+            if variant not in ("dark", "white"):
+                variant = _card_variant(card_clips)
+            data = {"product": base_name, "colors": card_cfg.get("colors") or [], "size_range": card_cfg.get("size_range") or "",
+                    "tag": (card_cfg.get("tag") or "").strip() or cards.TAGS[0], "tag2": (card_cfg.get("tag2") or "").strip(),
+                    "url": g.SITE_TEXT, "variant": variant}
+            runs = [c for c in card_clips if c["t0"] + c["dur"] > card_t0]
+            # 短語固定不動：放在模特卡多數時間的另一邊
+            left_t = sum(c["dur"] for c in runs if c["side"] == "left")
+            right_t = sum(c["dur"] for c in runs if c["side"] == "right")
+            tag_side = "right" if left_t >= right_t else "left"     # 短語在模特卡的對面 → side 參數用模特卡那邊
+            out_dir = os.path.join(RENDER_DIR, "cards", re.sub(r'[\\/:*?"<>|]+', "_", name))
+            static = cards.render(card_id, dict(data, side=("left" if tag_side == "right" else "right")), out_dir, prefix="static",
+                                  layers=("info", "tag", "url"))
+            card_static = [static[k] for k in ("info", "tag", "url") if k in static]
+            order = {"info": 26, "tag": 27, "url": 28}
+            for lname in ("info", "tag", "url"):
+                if lname in static and cursor > card_t0:
+                    tr = layout_track(cc.TrackType.video, {"info": "字卡資訊", "tag": "字卡短語", "url": "字卡網址"}[lname], order[lname])
+                    script.add_segment(cc.VideoSegment(cc.VideoMaterial(static[lname]), cc.Timerange(card_t0, cursor - card_t0), volume=0.0), tr)
+            # 模特卡：相鄰同模特同尺碼同邊的段落合併；跟短語同邊時往下挪一點避開
+            merged = []
+            for c in runs:
+                t0 = max(c["t0"], card_t0)
+                d = c["t0"] + c["dur"] - t0
+                key = (c["model"]["名字"], c["size"], c["side"])
+                if merged and merged[-1]["key"] == key and merged[-1]["t0"] + merged[-1]["dur"] == t0:
+                    merged[-1]["dur"] += d
+                else:
+                    merged.append({"key": key, "t0": t0, "dur": d, "model": c["model"], "size": c["size"], "side": c["side"]})
+            if merged:
+                tr = layout_track(cc.TrackType.video, "字卡MODEL", 29)
+                cache = {}
+                for i, m in enumerate(merged):
+                    k = m["key"]
+                    if k not in cache:
+                        r = cards.render(card_id, dict(data, model=m["model"], size=m["size"], side=m["side"]), out_dir,
+                                         prefix=f"model{len(cache)}", layers=("model",))
+                        cache[k] = r.get("model")
+                    if not cache[k]:
+                        continue
+                    for c in runs:
+                        if (c["model"]["名字"], c["size"], c["side"]) == k and 0 <= c["seg"] < len(out_segments):
+                            out_segments[c["seg"]]["card_png"] = cache[k]
+                    dy = 0.0
+                    if m["side"] == ("left" if tag_side == "left" else "right") and card_id not in ("01", "02"):
+                        dy = -(28 * cards.K) / (g.HEIGHT / 2)    # 跟短語撞到同一邊：往下 28（設計稿 px）
+                    script.add_segment(cc.VideoSegment(cc.VideoMaterial(cache[k]), cc.Timerange(m["t0"], m["dur"]), volume=0.0,
+                                                       clip_settings=ClipSettings(transform_y=dy)), tr)
+            _log(log, f"字卡版型「{card_id} {next((x['name'] for x in cards.LAYOUTS if x['id'] == card_id), '')}」（{'全白' if variant == 'white' else '調整版'}，{len(merged)} 段模特卡）")
+            card_runs = []           # 原本的 MODEL 卡文字不放
+            layout_meta = dict(layout_meta or {}, hide_title=True, hide_site=True)   # 品名／網址文字也不放（已在字卡裡）
+            layout_windows = list(layout_windows) + [(0, cursor)]
+        except Exception as e:
+            _log(log, f"字卡版型放不上去（{type(e).__name__}: {e}），改用原本的文字")
+            traceback.print_exc()
+            card_on = False
 
     _log(log, "加入字卡…")
     for text, start, dur in card_runs:
@@ -802,4 +905,6 @@ def build_draft(spec, models, log=None, progress=None):
             "bpm": round(bpm) if bpm else None, "music_start": round(music_start, 1) if bgm else None,
             "opening": opening_path if opening_window else "",
             "opening_end": round(opening_window[1] / SEC, 2) if opening_window else 0,
+            "card": card_id if card_on else "",
+            "card_static": card_static if card_on else [],
             "draft_path": os.path.join(g.DRAFT_FOLDER, name)}
