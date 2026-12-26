@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening 200</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+@font-face{font-family:'Lucida Handwriting';src:url(/_blob/29ad27ef510db81f6327493c8a054478) format('truetype');font-display:block}
+html,body{margin:0;overflow:hidden;scrollbar-width:none}
+a{color:#ffffff}a:hover{color:#ffffff}
+.sh{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.lb{animation:lb 4.8s ease infinite}@keyframes lb{0%,2%{opacity:0}8%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.l0{animation:l0 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes l0{0%,6%{opacity:0;filter:blur(8px)}12%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.l1{animation:l1 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes l1{0%,13%{opacity:0;filter:blur(8px)}19%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.tw{animation:tw 1.6s ease-in-out infinite alternate}@keyframes tw{from{opacity:.4;transform:scale(.7) rotate(-12deg)}to{opacity:1;transform:scale(1) rotate(10deg)}}
+.tg{animation:tg 4.8s ease infinite}@keyframes tg{0%,36%{opacity:0;transform:translateY(6px)}44%,94%{opacity:1;transform:none}100%{opacity:0}}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; position: relative; overflow: hidden; background: #2a2620; font-family: 'Inter', sans-serif; color: #ffffff">
+<video src="/_blob/23220f1f6d00716723146323859adc2b" poster="/_blob/f64985ab9e2ac5177570b442008203f9" autoPlay="{{ true }}" muted="{{ true }}" loop="{{ true }}" playsInline="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video><div style="position: absolute; inset: 0; background: rgba(22, 20, 17, 0.18)"></div>
+<div class="lb sh" style="position:absolute;left:0;right:0;top:384px;text-align:center;font-family:'Inter',sans-serif;font-size:10px;font-weight:600;letter-spacing:.32em;text-transform:uppercase">worn on repeat</div><div class="l0 sh" style="position:absolute;left:0;right:0;top:420px;text-align:center;font-family: 'Lucida Handwriting';font-size:72px;line-height:.95;color:#ffffff;white-space:nowrap">Softly,</div><div class="l1 sh" style="position:absolute;left:0;right:0;top:486px;text-align:center;font-family: 'Lucida Handwriting';font-size:80px;line-height:.95;color:#ffffff;white-space:nowrap">Daily</div><svg class="tw" aria-hidden="true" viewBox="0 0 100 100" style="position:absolute;left:338px;top:410px;width:22px;height:22px;animation-delay:0.0s"><path d="M50 0 C54 38 62 46 100 50 C62 54 54 62 50 100 C46 62 38 54 0 50 C38 46 46 38 50 0Z" fill="#F4D66B"></path></svg><svg class="tw" aria-hidden="true" viewBox="0 0 100 100" style="position:absolute;left:40px;top:565px;width:16px;height:16px;animation-delay:0.5s"><path d="M50 0 C54 38 62 46 100 50 C62 54 54 62 50 100 C46 62 38 54 0 50 C38 46 46 38 50 0Z" fill="#ffffff"></path></svg>
+<div class="tg sh" style="position:absolute;left:36px;right:36px;text-align:center;top:620px;font-family:'Inter',sans-serif;font-size:7px;font-weight:600;letter-spacing:.1em;line-height:1.7;text-transform:uppercase;color:#ffffff">the softest way to start the day,<br>worn gently, repeated happily.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+componentDidMount() {
+setTimeout(function () {
+var vs = document.querySelectorAll('video');
+for (var i = 0; i < vs.length; i++) { vs[i].muted = true; var p = vs[i].play(); if (p && p.catch) p.catch(function () {}); }
+}, 300);
+}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

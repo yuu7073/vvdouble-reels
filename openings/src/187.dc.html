@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening 187</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&amp;family=Caveat&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@600&amp;display=swap">
+<style>
+html,body{margin:0;overflow:hidden;scrollbar-width:none}
+a{color:#ffffff}a:hover{color:#ffffff}
+.sh{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.ol{animation:ol 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes ol{0%,2%{opacity:0;transform:scale(1.25)}8%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.fi{animation:fi 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes fi{0%,9%{opacity:0;transform:translateY(26px)}15%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.sb{animation:sb 4.8s ease infinite}@keyframes sb{0%,20%{opacity:0}26%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.tg{animation:tg 4.8s ease infinite}@keyframes tg{0%,36%{opacity:0;transform:translateY(6px)}44%,94%{opacity:1;transform:none}100%{opacity:0}}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; position: relative; overflow: hidden; background: #2a2620; font-family: 'Inter', sans-serif; color: #ffffff">
+<video src="/_blob/6c659e3393cc4851eca2f7d0656faaa8" poster="/_blob/aa12e266829f692a1d62dfef5c8da198" autoPlay="{{ true }}" muted="{{ true }}" loop="{{ true }}" playsInline="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video><div style="position: absolute; inset: 0; background: rgba(22, 20, 17, 0.12)"></div>
+<div class="ol" style="position:absolute;left:0;right:0;top:392px;text-align:center;font-family: 'Archivo Black';font-size:104px;line-height:.9;letter-spacing:-0.03em;color:transparent;-webkit-text-stroke:2px #ffffff;white-space:nowrap">SOFT</div><div class="fi sh" style="position:absolute;left:0;right:0;top:483px;text-align:center;font-family: 'Archivo Black';font-size:104px;line-height:.9;letter-spacing:-0.03em;color:#ffffff;white-space:nowrap">SOFT</div><div class="sb sh" style="position:absolute;left:0;right:0;top:580px;text-align:center;font-family: 'Caveat';font-size:24px;color:#ffffff">(on purpose)</div>
+<div class="tg sh" style="position:absolute;left:36px;right:36px;text-align:center;top:640px;font-family:'Inter',sans-serif;font-size:7px;font-weight:600;letter-spacing:.1em;line-height:1.7;text-transform:uppercase;color:#ffffff">a quiet kind of confidence, worn through ordinary streets<br>and inspired by the beauty of everyday life.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+componentDidMount() {
+setTimeout(function () {
+var vs = document.querySelectorAll('video');
+for (var i = 0; i < vs.length; i++) { vs[i].muted = true; var p = vs[i].play(); if (p && p.catch) p.catch(function () {}); }
+}, 300);
+}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

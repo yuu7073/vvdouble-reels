@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening 217</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+html,body{margin:0;overflow:hidden;scrollbar-width:none}
+a{color:#ffffff}a:hover{color:#ffffff}
+.sh{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.y0{animation:y0 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes y0{0%,2%{opacity:0;transform:translateY(26px)}8%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.y1{animation:y1 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes y1{0%,9%{opacity:0;transform:translateY(26px)}15%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.y2{animation:y2 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes y2{0%,16%{opacity:0;transform:translateY(26px)}22%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.tg{animation:tg 4.8s ease infinite}@keyframes tg{0%,36%{opacity:0;transform:translateY(6px)}44%,94%{opacity:1;transform:none}100%{opacity:0}}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; position: relative; overflow: hidden; background: #2a2620; font-family: 'Inter', sans-serif; color: #ffffff">
+<video src="/_blob/6c659e3393cc4851eca2f7d0656faaa8" poster="/_blob/aa12e266829f692a1d62dfef5c8da198" autoPlay="{{ true }}" muted="{{ true }}" loop="{{ true }}" playsInline="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video><div style="position: absolute; inset: 0; background: rgba(22, 20, 17, 0.14)"></div>
+<div class="y0 sh" style="position:absolute;left:0;right:0;top:400px;text-align:center;font-family: 'Inter';font-weight:400;font-size:40px;line-height:1;letter-spacing:-0.04em;color:#ffffff">not perfect.</div><div class="y1 sh" style="position:absolute;left:0;right:0;top:450px;text-align:center;font-family: 'Inter';font-weight:600;font-size:52px;line-height:1;letter-spacing:-0.04em;color:#ffffff">not trying.</div><div class="y2 sh" style="position:absolute;left:0;right:0;top:512px;text-align:center;font-family: 'Inter';font-weight:800;font-size:72px;line-height:1;letter-spacing:-0.04em;color:#DDF39A">just dressed.</div><div class="tg sh" style="position:absolute;left:36px;right:36px;text-align:center;top:664px;font-family:'Inter',sans-serif;font-size:7px;font-weight:600;letter-spacing:.1em;line-height:1.7;text-transform:uppercase;color:#ffffff">and honestly, that is enough for a tuesday.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+componentDidMount() {
+setTimeout(function () {
+var vs = document.querySelectorAll('video');
+for (var i = 0; i < vs.length; i++) { vs[i].muted = true; var p = vs[i].play(); if (p && p.catch) p.catch(function () {}); }
+}, 300);
+}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

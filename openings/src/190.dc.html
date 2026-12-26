@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening 190</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+html,body{margin:0;overflow:hidden;scrollbar-width:none}
+a{color:#ffffff}a:hover{color:#ffffff}
+.sh{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.t{animation:t 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes t{0%,2%{opacity:0;filter:blur(8px)}8%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.n0{animation:n0 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes n0{0%,10%{opacity:0;transform:translateX(-30px)}16%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.n1{animation:n1 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes n1{0%,16%{opacity:0;transform:translateX(-30px)}22%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.n2{animation:n2 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes n2{0%,22%{opacity:0;transform:translateX(-30px)}28%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.r1{animation:r1 4.8s cubic-bezier(.3,.7,.2,1) infinite}@keyframes r1{0%,7%{clip-path:inset(0 100% 0 0)}13%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.tg{animation:tg 4.8s ease infinite}@keyframes tg{0%,36%{opacity:0;transform:translateY(6px)}44%,94%{opacity:1;transform:none}100%{opacity:0}}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; position: relative; overflow: hidden; background: #2a2620; font-family: 'Inter', sans-serif; color: #ffffff">
+<video src="/_blob/b074fec0082b9d7928e2a7ac9aca437a" poster="/_blob/5fb4fc76203330e6c11f8cfadf6b73a5" autoPlay="{{ true }}" muted="{{ true }}" loop="{{ true }}" playsInline="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video><div style="position: absolute; inset: 0; background: rgba(22, 20, 17, 0.18)"></div>
+<div class="t sh" style="position:absolute;left:0;right:0;top:380px;text-align:center;font-family: 'Instrument Serif';font-size:58px;line-height:1;color:#fff;white-space:nowrap">Little rituals</div><div class="r1" style="position:absolute;left:160px;top:448px;width:85px;height:1px;background:#F4D66B"></div><div class="n0 sh" style="position:absolute;left:100px;top:470px;display:flex;gap:14px;align-items:baseline;white-space:nowrap"><span style="font-family: 'Instrument Serif';font-style:italic;font-size:20px;color:#F4D66B;width:28px;text-align:right">i.</span><span style="font-family: 'Instrument Serif';font-size:22px;color:#fff">coffee, first</span></div><div class="n1 sh" style="position:absolute;left:100px;top:510px;display:flex;gap:14px;align-items:baseline;white-space:nowrap"><span style="font-family: 'Instrument Serif';font-style:italic;font-size:20px;color:#F4D66B;width:28px;text-align:right">ii.</span><span style="font-family: 'Instrument Serif';font-size:22px;color:#fff">the soft piece</span></div><div class="n2 sh" style="position:absolute;left:100px;top:550px;display:flex;gap:14px;align-items:baseline;white-space:nowrap"><span style="font-family: 'Instrument Serif';font-style:italic;font-size:20px;color:#F4D66B;width:28px;text-align:right">iii.</span><span style="font-family: 'Instrument Serif';font-size:22px;color:#fff">out the door by nine</span></div><div class="tg sh" style="position:absolute;left:36px;right:36px;text-align:center;top:614px;font-family:'Inter',sans-serif;font-size:7px;font-weight:600;letter-spacing:.1em;line-height:1.7;text-transform:uppercase;color:#ffffff">none of it important, all of it kept.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+componentDidMount() {
+setTimeout(function () {
+var vs = document.querySelectorAll('video');
+for (var i = 0; i < vs.length; i++) { vs[i].muted = true; var p = vs[i].play(); if (p && p.catch) p.catch(function () {}); }
+}, 300);
+}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening 242</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:'Centaur';src:url(/_blob/aae274aca36c4f4cf3aba3dd9ef936c1) format('truetype');font-display:block}
+@font-face{font-family:'Baskerville Old Face';src:url(/_blob/6d0e22a603edc73bb4790d6ce5699d78) format('truetype');font-display:block}
+html,body{margin:0;overflow:hidden;scrollbar-width:none}
+a{color:#ffffff}a:hover{color:#ffffff}
+.sh{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.p{animation:p 4.8s ease infinite}@keyframes p{0%,4%{opacity:0}12%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; position: relative; overflow: hidden; background: #2a2620; font-family: 'Inter', sans-serif; color: #ffffff">
+<video src="/_blob/1add5360e70f77ac308e4b41dc202a56" poster="/_blob/6ced5218988dc2f2570b3f40fbbbbf10" autoPlay="{{ true }}" muted="{{ true }}" loop="{{ true }}" playsInline="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video><div style="position: absolute; inset: 0; background: rgba(22, 20, 17, 0.14)"></div>
+<div class="p sh" style="position:absolute;left:36px;top:470px;width:300px;font-family: 'Centaur';font-size:15.5px;line-height:1.55;color:#fff"><span style="float:left;font-family: 'Baskerville Old Face';font-size:92px;line-height:.78;margin:6px 10px 0 0;color:#F5B8D0">H</span>ere is the thing about a good outfit: it stops asking for attention about ten minutes in, and the rest of the day quietly belongs to you.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+componentDidMount() {
+setTimeout(function () {
+var vs = document.querySelectorAll('video');
+for (var i = 0; i < vs.length; i++) { vs[i].muted = true; var p = vs[i].play(); if (p && p.catch) p.catch(function () {}); }
+}, 300);
+}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

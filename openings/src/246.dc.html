@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening 246</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+@font-face{font-family:'Baskerville Old Face';src:url(/_blob/6d0e22a603edc73bb4790d6ce5699d78) format('truetype');font-display:block}
+@font-face{font-family:'Garamond Italic';src:url(/_blob/968844017acff7cafc2358142042b512) format('truetype');font-display:block}
+html,body{margin:0;overflow:hidden;scrollbar-width:none}
+a{color:#ffffff}a:hover{color:#ffffff}
+.sh{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.co{animation:co 4.8s ease infinite}@keyframes co{0%,2%{opacity:0}8%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.l1{animation:l1 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes l1{0%,8%{opacity:0;transform:translateY(26px)}14%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.l2{animation:l2 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes l2{0%,13%{opacity:0;transform:translateY(26px)}19%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.r{animation:r 4.8s cubic-bezier(.3,.7,.2,1) infinite}@keyframes r{0%,18%{clip-path:inset(0 100% 0 0)}24%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; position: relative; overflow: hidden; background: #2a2620; font-family: 'Inter', sans-serif; color: #ffffff">
+<video src="/_blob/112d813f3f3e12d28e2a30b64dab8f1b" poster="/_blob/277c0734a7b981264315a86458fe6da7" autoPlay="{{ true }}" muted="{{ true }}" loop="{{ true }}" playsInline="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video><div style="position: absolute; inset: 0; background: rgba(22, 20, 17, 0.14)"></div>
+<div class="co sh" style="position:absolute;left:36px;top:384px;font-family:'Inter',sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.3em;font-size:9px;letter-spacing:.2em;color:#F4D66B">25.0330° N &nbsp; 121.5654° E</div><div class="l1 sh" style="position:absolute;left:36px;top:406px;font-family: 'Baskerville Old Face';font-size:34px;line-height:1;color:#fff">somewhere between</div><div class="l2 sh" style="position:absolute;left:36px;top:446px;font-family: 'Garamond Italic';font-size:34px;font-style:italic;line-height:1;color:#fff;white-space:nowrap">the café and the rest of the day</div><div class="r" style="position:absolute;left:36px;top:500px;width:60px;height:1px;background:#ffffff"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+componentDidMount() {
+setTimeout(function () {
+var vs = document.querySelectorAll('video');
+for (var i = 0; i < vs.length; i++) { vs[i].muted = true; var p = vs[i].play(); if (p && p.catch) p.catch(function () {}); }
+}, 300);
+}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

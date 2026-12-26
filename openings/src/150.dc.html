@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening 150</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&amp;display=swap">
+<style>
+@font-face{font-family:'Lucida Calligraphy';src:url(/_blob/0448287d1bc0fbfb18067930489fe522) format('truetype');font-display:block}
+html,body{margin:0;overflow:hidden;scrollbar-width:none}
+a{color:#F3EEDF}a:hover{color:#F3EEDF}
+.sh{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.a{animation:a 4.8s ease infinite}@keyframes a{0%,2%{opacity:0}8%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.b{animation:b 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes b{0%,7%{opacity:0;filter:blur(8px)}13%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.c{animation:c 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes c{0%,13%{opacity:0;filter:blur(8px)}19%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.d{animation:d 4.8s ease infinite}@keyframes d{0%,20%{opacity:0}26%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.e{animation:e 4.8s ease infinite}@keyframes e{0%,26%{opacity:0}32%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.f{animation:f 4.8s ease infinite}@keyframes f{0%,32%{opacity:0}38%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; position: relative; overflow: hidden; background: #2a2620; font-family: 'Inter', sans-serif; color: #F3EEDF">
+<video src="/_blob/f2ca5dce670573a707b0b5ceec5c694a" poster="/_blob/64bf67079211b0e3a7fce01c66a126b8" autoPlay="{{ true }}" muted="{{ true }}" loop="{{ true }}" playsInline="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video><div style="position: absolute; inset: 0; background: rgba(22, 20, 17, 0.22)"></div>
+<div class="a sh" style="position:absolute;left:0;right:0;top:372px;text-align:center;font-family: 'Cormorant Garamond';font-size:12px;letter-spacing:.5em;text-transform:uppercase;color:#F3EEDF">in the</div><div class="b sh" style="position:absolute;left:0;right:0;top:390px;text-align:center;font-family: 'Cormorant Garamond';font-size:84px;line-height:1;letter-spacing:.04em;color:#F3EEDF;white-space:nowrap">SOFT</div><div class="c sh" style="position:absolute;left:0;right:0;top:465px;text-align:center;font-family: 'Lucida Calligraphy';font-size:52px;line-height:1;color:#F3EEDF;white-space:nowrap">I Stay</div><div class="d sh" style="position:absolute;left:0;right:0;top:527px;text-align:center;font-family: 'Cormorant Garamond';font-size:10px;letter-spacing:.22em;line-height:1.7;text-transform:uppercase;color:#F3EEDF;padding:0 40px">a collection of easy pieces,<br>slow mornings & gentle days.</div><div class="e" style="position:absolute;left:150px;top:585px;width:105px;display:flex;align-items:center;gap:6px"><span style="flex:1;height:1px;background:#F3EEDF"></span><svg aria-hidden="true" viewBox="0 0 40 20" style="width:28px;height:14px"><path d="M2 10 Q 10 2 20 10 Q 30 18 38 10 M10 10 q 4 -6 8 0 M22 10 q 4 6 8 0" fill="none" stroke="#F3EEDF" stroke-width="1.6" stroke-linecap="round"></path></svg><span style="flex:1;height:1px;background:#F3EEDF"></span></div><div class="f sh" style="position:absolute;left:0;right:0;top:650px;text-align:center;font-family: 'Cormorant Garamond';font-size:14px;font-style:italic;letter-spacing:.02em;line-height:1.3;color:#F3EEDF;padding:0 40px">“some days are for wearing,<br>not for trying.”</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+componentDidMount() {
+setTimeout(function () {
+var vs = document.querySelectorAll('video');
+for (var i = 0; i < vs.length; i++) { vs[i].muted = true; var p = vs[i].play(); if (p && p.catch) p.catch(function () {}); }
+}, 300);
+}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

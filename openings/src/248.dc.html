@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening 248</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+@font-face{font-family:'Baskerville Old Face';src:url(/_blob/6d0e22a603edc73bb4790d6ce5699d78) format('truetype');font-display:block}
+html,body{margin:0;overflow:hidden;scrollbar-width:none}
+a{color:#ffffff}a:hover{color:#ffffff}
+.sh{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.s0{animation:s0 4.8s ease infinite}@keyframes s0{0%,4%{opacity:0}10%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.s1{animation:s1 4.8s ease infinite}@keyframes s1{0%,10%{opacity:0}16%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.s2{animation:s2 4.8s ease infinite}@keyframes s2{0%,16%{opacity:0}22%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.s3{animation:s3 4.8s ease infinite}@keyframes s3{0%,22%{opacity:0}28%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; position: relative; overflow: hidden; background: #2a2620; font-family: 'Inter', sans-serif; color: #ffffff">
+<video src="/_blob/6c659e3393cc4851eca2f7d0656faaa8" poster="/_blob/aa12e266829f692a1d62dfef5c8da198" autoPlay="{{ true }}" muted="{{ true }}" loop="{{ true }}" playsInline="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video><div style="position: absolute; inset: 0; background: rgba(22, 20, 17, 0.14)"></div>
+<div class="s0 sh" style="position:absolute;left:36px;right:36px;top:428px;height:49px;border-top:1px solid rgba(255,255,255,.8);display:flex;justify-content:space-between;align-items:center"><span style="font-family:'Inter',sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.3em;font-size:9px;color:#F4D66B">time</span><span style="font-family: 'Baskerville Old Face';font-size:21px;color:#fff">08:12</span></div><div class="s1 sh" style="position:absolute;left:36px;right:36px;top:478px;height:49px;border-top:1px solid rgba(255,255,255,.8);display:flex;justify-content:space-between;align-items:center"><span style="font-family:'Inter',sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.3em;font-size:9px;color:#F4D66B">weather</span><span style="font-family: 'Baskerville Old Face';font-size:21px;color:#fff">overcast, mild</span></div><div class="s2 sh" style="position:absolute;left:36px;right:36px;top:528px;height:49px;border-top:1px solid rgba(255,255,255,.8);display:flex;justify-content:space-between;align-items:center"><span style="font-family:'Inter',sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.3em;font-size:9px;color:#F4D66B">plans</span><span style="font-family: 'Baskerville Old Face';font-size:21px;color:#fff">none worth mentioning</span></div><div class="s3 sh" style="position:absolute;left:36px;right:36px;top:578px;height:49px;border-top:1px solid rgba(255,255,255,.8);display:flex;justify-content:space-between;align-items:center"><span style="font-family:'Inter',sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.3em;font-size:9px;color:#F4D66B">outfit</span><span style="font-family: 'Baskerville Old Face';font-size:21px;color:#fff">this, again</span></div><div class="s3" style="position:absolute;left:36px;top:628px;width:333px;height:1px;background:rgba(255,255,255,.8)"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+componentDidMount() {
+setTimeout(function () {
+var vs = document.querySelectorAll('video');
+for (var i = 0; i < vs.length; i++) { vs[i].muted = true; var p = vs[i].play(); if (p && p.catch) p.catch(function () {}); }
+}, 300);
+}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

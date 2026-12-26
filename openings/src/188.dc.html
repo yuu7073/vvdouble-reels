@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening 188</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&amp;family=Kalam:wght@400;700&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@600&amp;display=swap">
+<style>
+html,body{margin:0;overflow:hidden;scrollbar-width:none}
+a{color:#F5B8D0}a:hover{color:#F5B8D0}
+.sh{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.ol{animation:ol 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes ol{0%,2%{opacity:0;transform:scale(1.25)}8%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.fi{animation:fi 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes fi{0%,9%{opacity:0;transform:translateY(26px)}15%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.sb{animation:sb 4.8s ease infinite}@keyframes sb{0%,20%{opacity:0}26%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.tg{animation:tg 4.8s ease infinite}@keyframes tg{0%,36%{opacity:0;transform:translateY(6px)}44%,94%{opacity:1;transform:none}100%{opacity:0}}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; position: relative; overflow: hidden; background: #2a2620; font-family: 'Inter', sans-serif; color: #F5B8D0">
+<video src="/_blob/64c8ff272d48fce2722a37d0d411f088" poster="/_blob/6535b9d7745189436547400f31b0d658" autoPlay="{{ true }}" muted="{{ true }}" loop="{{ true }}" playsInline="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video><div style="position: absolute; inset: 0; background: rgba(22, 20, 17, 0.10)"></div>
+<div class="ol" style="position:absolute;left:0;right:0;top:380px;text-align:center;font-family: 'Poppins';font-size:120px;line-height:.9;letter-spacing:-0.05em;color:transparent;-webkit-text-stroke:2px #F5B8D0;white-space:nowrap">easy</div><div class="fi sh" style="position:absolute;left:0;right:0;top:485px;text-align:center;font-family: 'Poppins';font-size:120px;line-height:.9;letter-spacing:-0.05em;color:#F5B8D0;white-space:nowrap">easy</div><div class="sb sh" style="position:absolute;left:0;right:0;top:596px;text-align:center;font-family: 'Kalam';font-size:24px;color:#F5B8D0">wear it like that</div>
+<div class="tg sh" style="position:absolute;left:36px;right:36px;text-align:center;top:640px;font-family:'Inter',sans-serif;font-size:7px;font-weight:600;letter-spacing:.1em;line-height:1.7;text-transform:uppercase;color:#F5B8D0">the easy edit: pieces that go where the day goes,<br>loved on repeat, worn without a thought.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+componentDidMount() {
+setTimeout(function () {
+var vs = document.querySelectorAll('video');
+for (var i = 0; i < vs.length; i++) { vs[i].muted = true; var p = vs[i].play(); if (p && p.catch) p.catch(function () {}); }
+}, 300);
+}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

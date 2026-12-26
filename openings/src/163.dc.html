@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening 163</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+@font-face{font-family:'Kunstler Script';src:url(/_blob/dad9138479cb4e9c3dae9d1667d0c6af) format('truetype');font-display:block}
+html,body{margin:0;overflow:hidden;scrollbar-width:none}
+a{color:#ffffff}a:hover{color:#ffffff}
+.sh{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.w1{animation:w1 4.8s ease infinite}@keyframes w1{0%,2%{opacity:0}8%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.w2{animation:w2 4.8s ease infinite}@keyframes w2{0%,9%{opacity:0}15%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.tg{animation:tg 4.8s ease infinite}@keyframes tg{0%,36%{opacity:0;transform:translateY(6px)}44%,94%{opacity:1;transform:none}100%{opacity:0}}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; position: relative; overflow: hidden; background: #2a2620; font-family: 'Inter', sans-serif; color: #ffffff">
+<video src="/_blob/64c8ff272d48fce2722a37d0d411f088" poster="/_blob/6535b9d7745189436547400f31b0d658" autoPlay="{{ true }}" muted="{{ true }}" loop="{{ true }}" playsInline="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video><div style="position: absolute; inset: 0; background: rgba(22, 20, 17, 0.14)"></div>
+<div class="w1" style="position:absolute;inset:0"><svg aria-hidden="true" viewBox="0 0 405 720" style="position:absolute;inset:0;width:405px;height:720px;overflow:visible"><defs><path id="wva" d="M-20 430 C 80 380, 180 480, 260 430 S 420 380, 460 430"></path></defs><text style="font-family:'Harlow Solid Italic';font-size:54px;fill:#F4D66B"><textPath href="#wva" startOffset="4%">dressed for the long way home</textPath></text></svg></div><div class="w2" style="position:absolute;inset:0"><svg aria-hidden="true" viewBox="0 0 405 720" style="position:absolute;inset:0;width:405px;height:720px;overflow:visible"><defs><path id="wvb" d="M-20 540 C 80 490, 180 590, 260 540 S 420 490, 460 540"></path></defs><text style="font-family:'Harlow Solid Italic';font-size:46px;fill:#ffffff"><textPath href="#wvb" startOffset="4%">and the slow way back</textPath></text></svg></div><div class="tg sh" style="position:absolute;left:36px;right:36px;text-align:center;top:640px;font-family:'Inter',sans-serif;font-size:7px;font-weight:600;letter-spacing:.1em;line-height:1.7;text-transform:uppercase;color:#ffffff">a little detour, a good outfit,<br>and nowhere to be.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+componentDidMount() {
+setTimeout(function () {
+var vs = document.querySelectorAll('video');
+for (var i = 0; i < vs.length; i++) { vs[i].muted = true; var p = vs[i].play(); if (p && p.catch) p.catch(function () {}); }
+}, 300);
+}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

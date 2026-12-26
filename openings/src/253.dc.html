@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening 253</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+@font-face{font-family:'Bodoni MT';src:url(/_blob/77d7dcefacf832ecf3bf2c3532c00ea5) format('truetype');font-display:block}
+@font-face{font-family:'Garamond Italic';src:url(/_blob/968844017acff7cafc2358142042b512) format('truetype');font-display:block}
+html,body{margin:0;overflow:hidden;scrollbar-width:none}
+a{color:#ffffff}a:hover{color:#ffffff}
+.sh{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.g{animation:g 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes g{0%,2%{opacity:0;filter:blur(8px)}8%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.s{animation:s 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes s{0%,12%{opacity:0;transform:translateY(26px)}18%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.t{animation:t 4.8s ease infinite}@keyframes t{0%,18%{opacity:0}24%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; position: relative; overflow: hidden; background: #2a2620; font-family: 'Inter', sans-serif; color: #ffffff">
+<video src="/_blob/112d813f3f3e12d28e2a30b64dab8f1b" poster="/_blob/277c0734a7b981264315a86458fe6da7" autoPlay="{{ true }}" muted="{{ true }}" loop="{{ true }}" playsInline="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video><div style="position: absolute; inset: 0; background: rgba(22, 20, 17, 0.14)"></div>
+<div class="g sh" style="position:absolute;left:30px;top:372px;font-family: 'Bodoni MT';font-size:190px;line-height:1;letter-spacing:-.04em;color:#fff">no</div><div class="s sh" style="position:absolute;left:40px;top:572px;font-family: 'Garamond Italic';font-size:26px;font-style:italic;line-height:1;color:#fff;white-space:nowrap">plans. just this.</div><div class="t sh" style="position:absolute;left:250px;top:470px;font-family:'Inter',sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.3em;font-size:9px;line-height:1.9;color:#F4D66B">and that<br>is the<br>whole<br>point</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+componentDidMount() {
+setTimeout(function () {
+var vs = document.querySelectorAll('video');
+for (var i = 0; i < vs.length; i++) { vs[i].muted = true; var p = vs[i].play(); if (p && p.catch) p.catch(function () {}); }
+}, 300);
+}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

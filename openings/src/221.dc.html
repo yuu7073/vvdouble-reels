@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening 221</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Permanent+Marker&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@600&amp;display=swap">
+<style>
+html,body{margin:0;overflow:hidden;scrollbar-width:none}
+a{color:#F4D66B}a:hover{color:#F4D66B}
+.sh{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.m0{animation:m0 4.8s ease infinite}@keyframes m0{0%,3%{opacity:0}9%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.m1{animation:m1 4.8s ease infinite}@keyframes m1{0%,9%{opacity:0}15%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.m2{animation:m2 4.8s ease infinite}@keyframes m2{0%,15%{opacity:0}21%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.m3{animation:m3 4.8s ease infinite}@keyframes m3{0%,21%{opacity:0}27%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.ul{stroke-dasharray:300;stroke-dashoffset:300;animation:ul 4.8s ease infinite}@keyframes ul{0%,8%{stroke-dashoffset:300}16%,94%{stroke-dashoffset:0;opacity:1}100%{opacity:0}}
+.tg{animation:tg 4.8s ease infinite}@keyframes tg{0%,36%{opacity:0;transform:translateY(6px)}44%,94%{opacity:1;transform:none}100%{opacity:0}}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; position: relative; overflow: hidden; background: #2a2620; font-family: 'Inter', sans-serif; color: #F4D66B">
+<video src="/_blob/112d813f3f3e12d28e2a30b64dab8f1b" poster="/_blob/277c0734a7b981264315a86458fe6da7" autoPlay="{{ true }}" muted="{{ true }}" loop="{{ true }}" playsInline="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video><div style="position: absolute; inset: 0; background: rgba(22, 20, 17, 0.14)"></div>
+<div class="m0 sh" style="position:absolute;left:56px;top:392px;font-family: 'Permanent Marker';font-size:32px;line-height:1;letter-spacing:.06em;color:#F4D66B;white-space:nowrap">TODAY:</div><svg aria-hidden="true" viewBox="0 0 114 12" style="position:absolute;left:56px;top:427px;width:114px;height:12px;overflow:visible"><path class="ul" d="M2 7 C 34 2, 79 6, 112 4" fill="none" stroke="#F4D66B" stroke-width="2.5" stroke-linecap="round"></path></svg><div class="m1 sh" style="position:absolute;left:86px;top:443px;font-family: 'Permanent Marker';font-size:32px;line-height:1;letter-spacing:.06em;color:#F4D66B;white-space:nowrap">COMFY.</div><div class="m2 sh" style="position:absolute;left:116px;top:494px;font-family: 'Permanent Marker';font-size:32px;line-height:1;letter-spacing:.06em;color:#F4D66B;white-space:nowrap">CALM.</div><div class="m3 sh" style="position:absolute;left:76px;top:545px;font-family: 'Permanent Marker';font-size:32px;line-height:1;letter-spacing:.06em;color:#F4D66B;white-space:nowrap">OUT THE DOOR.</div>
+<div class="tg sh" style="position:absolute;left:36px;right:36px;text-align:center;top:656px;font-family:'Inter',sans-serif;font-size:7px;font-weight:600;letter-spacing:.1em;line-height:1.7;text-transform:uppercase;color:#F4D66B">the whole plan for today, written in three lines,<br>and a closet that makes it simple.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+componentDidMount() {
+setTimeout(function () {
+var vs = document.querySelectorAll('video');
+for (var i = 0; i < vs.length; i++) { vs[i].muted = true; var p = vs[i].play(); if (p && p.catch) p.catch(function () {}); }
+}, 300);
+}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

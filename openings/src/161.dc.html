@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening 161</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+html,body{margin:0;overflow:hidden;scrollbar-width:none}
+a{color:#F3EEDF}a:hover{color:#F3EEDF}
+.sh{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.p0{animation:p0 4.8s ease infinite}@keyframes p0{0%,3%{opacity:0}9%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.p1{animation:p1 4.8s ease infinite}@keyframes p1{0%,8%{opacity:0}14%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.p2{animation:p2 4.8s ease infinite}@keyframes p2{0%,13%{opacity:0}19%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.p3{animation:p3 4.8s ease infinite}@keyframes p3{0%,18%{opacity:0}24%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.p4{animation:p4 4.8s ease infinite}@keyframes p4{0%,23%{opacity:0}29%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.tg{animation:tg 4.8s ease infinite}@keyframes tg{0%,36%{opacity:0;transform:translateY(6px)}44%,94%{opacity:1;transform:none}100%{opacity:0}}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; position: relative; overflow: hidden; background: #2a2620; font-family: 'Inter', sans-serif; color: #F3EEDF">
+<video src="/_blob/112d813f3f3e12d28e2a30b64dab8f1b" poster="/_blob/277c0734a7b981264315a86458fe6da7" autoPlay="{{ true }}" muted="{{ true }}" loop="{{ true }}" playsInline="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video><div style="position: absolute; inset: 0; background: rgba(22, 20, 17, 0.08)"></div>
+<svg aria-hidden="true" viewBox="0 0 100 100" style="position:absolute;left:260px;top:540px;width:170px;height:170px"><polygon points="50.0,0.0 57.4,27.2 79.4,9.5 69.4,35.9 97.6,34.5 74.0,50.0 97.6,65.5 69.4,64.1 79.4,90.5 57.4,72.8 50.0,100.0 42.6,72.8 20.6,90.5 30.6,64.1 2.4,65.5 26.0,50.0 2.4,34.5 30.6,35.9 20.6,9.5 42.6,27.2" fill="#F3EEDF"></polygon></svg><svg aria-hidden="true" viewBox="0 0 100 100" style="position:absolute;left:-40px;top:600px;width:130px;height:130px"><polygon points="50.0,0.0 57.4,27.2 79.4,9.5 69.4,35.9 97.6,34.5 74.0,50.0 97.6,65.5 69.4,64.1 79.4,90.5 57.4,72.8 50.0,100.0 42.6,72.8 20.6,90.5 30.6,64.1 2.4,65.5 26.0,50.0 2.4,34.5 30.6,35.9 20.6,9.5 42.6,27.2" fill="#F3EEDF"></polygon></svg><div class="p0 sh" style="position:absolute;left:36px;top:372px;font-family: 'Inter';font-size:32px;font-weight:600;letter-spacing:-0.03em;line-height:1;color:#F3EEDF;white-space:nowrap">Your next</div><div class="p1 sh" style="position:absolute;left:36px;top:405px;font-family: 'Inter';font-size:32px;font-weight:600;letter-spacing:-0.03em;line-height:1;color:#F3EEDF;white-space:nowrap">favorite</div><div class="p2 sh" style="position:absolute;left:36px;top:438px;font-family: 'Inter';font-size:32px;font-weight:600;letter-spacing:-0.03em;line-height:1;color:#F3EEDF;white-space:nowrap">outfit is</div><div class="p3 sh" style="position:absolute;left:36px;top:471px;font-family: 'Inter';font-size:32px;font-weight:600;letter-spacing:-0.03em;line-height:1;color:#F3EEDF;white-space:nowrap">probably</div><div class="p4 sh" style="position:absolute;left:36px;top:504px;font-family: 'Inter';font-size:32px;font-weight:600;letter-spacing:-0.03em;line-height:1;color:#F3EEDF;white-space:nowrap">already here</div>
+<div class="tg sh" style="position:absolute;left:36px;width:230px;text-align:left;top:560px;font-family:'Inter',sans-serif;font-size:7px;font-weight:600;letter-spacing:.1em;line-height:1.7;text-transform:uppercase;color:#F3EEDF">already hanging there,<br>waiting for a good morning.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+componentDidMount() {
+setTimeout(function () {
+var vs = document.querySelectorAll('video');
+for (var i = 0; i < vs.length; i++) { vs[i].muted = true; var p = vs[i].play(); if (p && p.catch) p.catch(function () {}); }
+}, 300);
+}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

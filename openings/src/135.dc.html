@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening 135</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+html,body{margin:0;overflow:hidden;scrollbar-width:none}
+a{color:#ffffff}a:hover{color:#ffffff}
+.sh{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.w0{animation:w0 4.8s cubic-bezier(.3,.7,.2,1) infinite}@keyframes w0{0%,3%{clip-path:inset(0 100% 0 0)}9%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.w1{animation:w1 4.8s cubic-bezier(.3,.7,.2,1) infinite}@keyframes w1{0%,9%{clip-path:inset(0 100% 0 0)}15%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.w2{animation:w2 4.8s cubic-bezier(.3,.7,.2,1) infinite}@keyframes w2{0%,15%{clip-path:inset(0 100% 0 0)}21%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.w3{animation:w3 4.8s cubic-bezier(.3,.7,.2,1) infinite}@keyframes w3{0%,21%{clip-path:inset(0 100% 0 0)}27%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.nt{animation:nt 4.8s ease infinite}@keyframes nt{0%,30%{opacity:0}36%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.tg{animation:tg 4.8s ease infinite}@keyframes tg{0%,36%{opacity:0;transform:translateY(6px)}44%,94%{opacity:1;transform:none}100%{opacity:0}}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; position: relative; overflow: hidden; background: #2a2620; font-family: 'Inter', sans-serif; color: #ffffff">
+<video src="/_blob/6c659e3393cc4851eca2f7d0656faaa8" poster="/_blob/aa12e266829f692a1d62dfef5c8da198" autoPlay="{{ true }}" muted="{{ true }}" loop="{{ true }}" playsInline="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video><div style="position: absolute; inset: 0; background: rgba(22, 20, 17, 0.04)"></div>
+<div style="position:absolute;left:28px;top:420px"><span style="display:inline-block;background:#7FB2D9;padding:2px 10px 8px;line-height:1"><span class="w0" style="display:inline-block;font-family: 'Inter';font-weight:600;font-size:40px;letter-spacing:-0.03em;color:#ffffff;white-space:nowrap">i hope</span></span></div><div style="position:absolute;left:28px;top:474px"><span style="display:inline-block;background:#7FB2D9;padding:2px 10px 8px;line-height:1"><span class="w1" style="display:inline-block;font-family: 'Inter';font-weight:600;font-size:40px;letter-spacing:-0.03em;color:#ffffff;white-space:nowrap">it feels</span></span></div><div style="position:absolute;left:28px;top:528px"><span style="display:inline-block;background:#7FB2D9;padding:2px 10px 8px;line-height:1"><span class="w2" style="display:inline-block;font-family: 'Inter';font-weight:600;font-size:40px;letter-spacing:-0.03em;color:#ffffff;white-space:nowrap">like</span></span></div><div style="position:absolute;left:98px;top:582px"><span style="display:inline-block;background:#7FB2D9;padding:2px 10px 8px;line-height:1"><span class="w3" style="display:inline-block;font-family: 'Inter';font-weight:600;font-size:40px;letter-spacing:-0.03em;color:#ffffff;white-space:nowrap">me.</span></span></div>
+<div class="tg sh" style="position:absolute;left:36px;right:36px;text-align:center;top:656px;font-family:'Inter',sans-serif;font-size:7px;font-weight:600;letter-spacing:.1em;line-height:1.7;text-transform:uppercase;color:#ffffff">notes on getting dressed, vol. 02</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+componentDidMount() {
+setTimeout(function () {
+var vs = document.querySelectorAll('video');
+for (var i = 0; i < vs.length; i++) { vs[i].muted = true; var p = vs[i].play(); if (p && p.catch) p.catch(function () {}); }
+}, 300);
+}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

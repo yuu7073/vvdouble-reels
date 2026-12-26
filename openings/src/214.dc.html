@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening 214</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+@font-face{font-family:'Centaur';src:url(/_blob/aae274aca36c4f4cf3aba3dd9ef936c1) format('truetype');font-display:block}
+@font-face{font-family:'Palace Script MT';src:url(/_blob/17f717f7623b0e7de1a6568519d6e6cc) format('truetype');font-display:block}
+html,body{margin:0;overflow:hidden;scrollbar-width:none}
+a{color:#F3EEDF}a:hover{color:#F3EEDF}
+.sh{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.lb{animation:lb 4.8s ease infinite}@keyframes lb{0%,2%{opacity:0}8%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.l0{animation:l0 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes l0{0%,6%{opacity:0;transform:translateY(26px)}12%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.sc{animation:sc 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes sc{0%,14%{opacity:0;filter:blur(8px)}20%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.ring{stroke-dasharray:420;stroke-dashoffset:420;animation:ring 4.8s ease infinite}@keyframes ring{0%,2%{stroke-dashoffset:420}16%,94%{stroke-dashoffset:0;opacity:1}100%{opacity:0}}
+.tg{animation:tg 4.8s ease infinite}@keyframes tg{0%,36%{opacity:0;transform:translateY(6px)}44%,94%{opacity:1;transform:none}100%{opacity:0}}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; position: relative; overflow: hidden; background: #2a2620; font-family: 'Inter', sans-serif; color: #F3EEDF">
+<video src="/_blob/1add5360e70f77ac308e4b41dc202a56" poster="/_blob/6ced5218988dc2f2570b3f40fbbbbf10" autoPlay="{{ true }}" muted="{{ true }}" loop="{{ true }}" playsInline="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video><div style="position: absolute; inset: 0; background: rgba(22, 20, 17, 0.18)"></div>
+<div class="lb" style="position:absolute;left:147px;top:380px;width:110px;height:30px;display:flex;align-items:center;justify-content:center;font-family:'Inter',sans-serif;font-size:10px;font-weight:600;letter-spacing:.32em;text-transform:uppercase;font-size:10px;letter-spacing:.28em;color:#F3EEDF;padding-bottom:1px;box-sizing:border-box">entry 07</div><svg class="ring" aria-hidden="true" viewBox="0 0 110 30" style="position:absolute;left:147px;top:380px;width:110px;height:30px;overflow:visible"><ellipse cx="55" cy="15" rx="53" ry="13" fill="none" stroke="#F3EEDF" stroke-width="1.5"></ellipse></svg><div class="l0 sh" style="position:absolute;left:0;right:0;top:430px;text-align:center;font-family: 'Centaur';font-size:44px;line-height:1;color:#F3EEDF;white-space:nowrap">Things worth</div><div class="sc sh" style="position: absolute; left: 0; right: 0; top: 430px; text-align: center; font-family: 'Palace Script MT'; font-size: 128px; line-height: 1; color: #F3EEDF; white-space: nowrap">repeating</div>
+<div class="tg sh" style="position:absolute;left:36px;right:36px;text-align:center;top:662px;font-family:'Inter',sans-serif;font-size:7px;font-weight:600;letter-spacing:.1em;line-height:1.7;text-transform:uppercase;color:#F3EEDF">a short list of the things worth doing again,<br>starting with getting dressed.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+componentDidMount() {
+setTimeout(function () {
+var vs = document.querySelectorAll('video');
+for (var i = 0; i < vs.length; i++) { vs[i].muted = true; var p = vs[i].play(); if (p && p.catch) p.catch(function () {}); }
+}, 300);
+}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

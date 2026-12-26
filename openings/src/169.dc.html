@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening 169</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+@font-face{font-family:'Baskerville Old Face';src:url(/_blob/6d0e22a603edc73bb4790d6ce5699d78) format('truetype');font-display:block}
+@font-face{font-family:'Garamond Italic';src:url(/_blob/968844017acff7cafc2358142042b512) format('truetype');font-display:block}
+html,body{margin:0;overflow:hidden;scrollbar-width:none}
+a{color:#ffffff}a:hover{color:#ffffff}
+.sh{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.a{animation:a 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes a{0%,2%{opacity:0;transform:translateX(-30px)}8%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.b0{animation:b0 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes b0{0%,8%{opacity:0;transform:translateY(26px)}14%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.b1{animation:b1 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes b1{0%,14%{opacity:0;transform:translateY(26px)}20%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.b2{animation:b2 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes b2{0%,20%{opacity:0;transform:translateY(26px)}26%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.tg{animation:tg 4.8s ease infinite}@keyframes tg{0%,36%{opacity:0;transform:translateY(6px)}44%,94%{opacity:1;transform:none}100%{opacity:0}}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; position: relative; overflow: hidden; background: #2a2620; font-family: 'Inter', sans-serif; color: #ffffff">
+<video src="/_blob/210301d7d7acbef9839c8989a8369dd9" poster="/_blob/e87a8287b8520e951667ae4b390b44f3" autoPlay="{{ true }}" muted="{{ true }}" loop="{{ true }}" playsInline="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video><div style="position: absolute; inset: 0; background: rgba(22, 20, 17, 0.18)"></div>
+<div class="a sh" style="position:absolute;left:36px;top:372px;font-family: 'Baskerville Old Face';font-size:72px;line-height:1;color:#fff">Lately,</div><div class="b0 sh" style="position:absolute;right:36px;top:470px;font-family: 'Garamond Italic';font-size:34px;font-style:italic;line-height:1;color:#fff;white-space:nowrap">I dress for</div><div class="b1 sh" style="position:absolute;right:36px;top:514px;font-family: 'Garamond Italic';font-size:34px;font-style:italic;line-height:1;color:#fff;white-space:nowrap">the walk,</div><div class="b2 sh" style="position:absolute;right:36px;top:558px;font-family: 'Garamond Italic';font-size:34px;font-style:italic;line-height:1;color:#fff;white-space:nowrap">not the arrival.</div><div class="tg sh" style="position:absolute;left:36px;width:200px;text-align:left;top:630px;font-family:'Inter',sans-serif;font-size:7px;font-weight:600;letter-spacing:.1em;line-height:1.7;text-transform:uppercase;color:#ffffff">which changes what ends up in the bag,<br>and what stays home.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+componentDidMount() {
+setTimeout(function () {
+var vs = document.querySelectorAll('video');
+for (var i = 0; i < vs.length; i++) { vs[i].muted = true; var p = vs[i].play(); if (p && p.catch) p.catch(function () {}); }
+}, 300);
+}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

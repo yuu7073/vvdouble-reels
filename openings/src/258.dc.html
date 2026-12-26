@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening 258</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+html,body{margin:0;overflow:hidden;scrollbar-width:none}
+a{color:#ffffff}a:hover{color:#ffffff}
+.sh{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.r{animation:r 4.8s cubic-bezier(.3,.7,.2,1) infinite}@keyframes r{0%,2%{clip-path:inset(0 100% 0 0)}8%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.s{animation:s 4.8s ease infinite}@keyframes s{0%,8%{opacity:0}14%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.b{animation:b 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes b{0%,12%{opacity:0;filter:blur(8px)}18%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; position: relative; overflow: hidden; background: #2a2620; font-family: 'Inter', sans-serif; color: #ffffff">
+<video src="/_blob/6c659e3393cc4851eca2f7d0656faaa8" poster="/_blob/aa12e266829f692a1d62dfef5c8da198" autoPlay="{{ true }}" muted="{{ true }}" loop="{{ true }}" playsInline="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video><div style="position: absolute; inset: 0; background: rgba(22, 20, 17, 0.14)"></div>
+<div class="r" style="position:absolute;left:0px;top:440px;width:405px;height:1px;background:#ffffff"></div><div class="r" style="position:absolute;left:0px;top:548px;width:405px;height:1px;background:#ffffff"></div><div class="s sh" style="position:absolute;left:0;right:0;top:418px;text-align:center;font-family:'Inter',sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.3em;font-size:9px;color:#F4D66B">chapter two</div><div class="b sh" style="position:absolute;left:0;right:0;top:452px;text-align:center;font-family: 'Playfair Display';font-size:78px;font-style:italic;line-height:1;color:#fff">in between</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+componentDidMount() {
+setTimeout(function () {
+var vs = document.querySelectorAll('video');
+for (var i = 0; i < vs.length; i++) { vs[i].muted = true; var p = vs[i].play(); if (p && p.catch) p.catch(function () {}); }
+}, 300);
+}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

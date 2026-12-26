@@ -12,8 +12,8 @@ done
 [ -z "$args" ] && { echo "沒有要渲的"; mkdir -p mov; exit 0; }
 node render.js src out $args
 mkdir -p mov
-for d in out/*/; do
-  id=$(basename "$d")
+for pair in $args; do
+  id=${pair%%=*}; d="out/$id/"
   # 先把色彩乘上透明度（premultiplied，CapCut 讀 ProRes 4444 的慣例，否則邊緣會有白邊），再用 lanczos 縮到 1080x1920
   ffmpeg -y -loglevel error -framerate 30 -i "$d/f%04d.png" \
     -vf "format=rgba,premultiply=inplace=1,scale=1080:1920:flags=lanczos,format=yuva444p10le" \

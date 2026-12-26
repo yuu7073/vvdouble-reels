@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening 196</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@600&amp;display=swap">
+<style>
+@font-face{font-family:'Franklin Gothic Heavy';src:url(/_blob/738bb601b360954fd3eefcf149063aff) format('truetype');font-display:block}
+html,body{margin:0;overflow:hidden;scrollbar-width:none}
+a{color:#F5B8D0}a:hover{color:#F5B8D0}
+.sh{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.gw{animation:gw 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes gw{0%,2%{opacity:0;transform:translateX(-30px)}10%,94%{opacity:1;transform:rotate(-4deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(-4deg)}}
+.sm{animation:sm 4.8s ease infinite}@keyframes sm{0%,14%{opacity:0}20%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.tg{animation:tg 4.8s ease infinite}@keyframes tg{0%,36%{opacity:0;transform:translateY(6px)}44%,94%{opacity:1;transform:none}100%{opacity:0}}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; position: relative; overflow: hidden; background: #2a2620; font-family: 'Inter', sans-serif; color: #F5B8D0">
+<video src="/_blob/9aae5a81aaf3b460376b4cd6924a9c0b" poster="/_blob/f8ba89c3aebb25de25aed22c505a88c5" autoPlay="{{ true }}" muted="{{ true }}" loop="{{ true }}" playsInline="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video><div style="position: absolute; inset: 0; background: rgba(22, 20, 17, 0.10)"></div>
+<div class="gw" style="position:absolute;left:10px;top:410px;font-family: 'Franklin Gothic Heavy';font-size:138px;line-height:.85;letter-spacing:-0.04em;color:#F5B8D0;white-space:nowrap;transform:rotate(-4deg);transform-origin:left center">comfy</div><div class="sm sh" style="position:absolute;left:0;right:0;top:541px;text-align:center;font-family: 'Caveat';font-size:26px;color:#ffffff">(and that is the whole point)</div>
+<div class="tg sh" style="position:absolute;left:36px;right:36px;text-align:center;top:600px;font-family:'Inter',sans-serif;font-size:7px;font-weight:600;letter-spacing:.1em;line-height:1.7;text-transform:uppercase;color:#F5B8D0">a gentle walk through ordinary streets, dressed in comfort<br>and inspired by the beauty of everyday life.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+componentDidMount() {
+setTimeout(function () {
+var vs = document.querySelectorAll('video');
+for (var i = 0; i < vs.length; i++) { vs[i].muted = true; var p = vs[i].play(); if (p && p.catch) p.catch(function () {}); }
+}, 300);
+}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

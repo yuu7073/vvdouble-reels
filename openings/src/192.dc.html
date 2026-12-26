@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening 192</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+@font-face{font-family:'Lucida Calligraphy';src:url(/_blob/0448287d1bc0fbfb18067930489fe522) format('truetype');font-display:block}
+html,body{margin:0;overflow:hidden;scrollbar-width:none}
+a{color:#F3EEDF}a:hover{color:#F3EEDF}
+.sh{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.wd{animation:wd 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes wd{0%,4%{opacity:0;filter:blur(8px)}10%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.bd{animation:bd 4.8s cubic-bezier(.2,1.4,.4,1) infinite}@keyframes bd{0%,1%{opacity:0;transform:scale(.3) rotate(-14deg)}7%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.sb{animation:sb 4.8s ease infinite}@keyframes sb{0%,18%{opacity:0}24%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.spin{animation:spin 9s linear infinite;transform-origin:center}@keyframes spin{to{transform:rotate(360deg)}}
+.tg{animation:tg 4.8s ease infinite}@keyframes tg{0%,36%{opacity:0;transform:translateY(6px)}44%,94%{opacity:1;transform:none}100%{opacity:0}}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; position: relative; overflow: hidden; background: #2a2620; font-family: 'Inter', sans-serif; color: #F3EEDF">
+<video src="/_blob/9aae5a81aaf3b460376b4cd6924a9c0b" poster="/_blob/f8ba89c3aebb25de25aed22c505a88c5" autoPlay="{{ true }}" muted="{{ true }}" loop="{{ true }}" playsInline="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video><div style="position: absolute; inset: 0; background: rgba(22, 20, 17, 0.18)"></div>
+<div class="bd" style="position:absolute;left:270px;top:300px;width:116px;height:116px"><svg class="spin" aria-hidden="true" viewBox="0 0 120 120" style="width:100%;height:100%;overflow:visible"><defs><path id="rc192" d="M60 60 m -44 0 a 44 44 0 1 1 88 0 a 44 44 0 1 1 -88 0"></path></defs><text style="font-family:'Inter';font-size:12.5px;font-weight:700;letter-spacing:.2em;fill:#F3EEDF"><textPath href="#rc192">FEELS LIKE ME · EVERY DAY · </textPath></text><circle cx="60" cy="60" r="30" fill="none" stroke="#F3EEDF" stroke-width="1.5"></circle></svg><svg class="tw" aria-hidden="true" viewBox="0 0 100 100" style="position:absolute;left:46px;top:46px;width:24px;height:24px;animation-delay:0.0s"><path d="M50 0 C54 38 62 46 100 50 C62 54 54 62 50 100 C46 62 38 54 0 50 C38 46 46 38 50 0Z" fill="#F3EEDF"></path></svg></div><div class="wd sh" style="position:absolute;left:0;right:0;top:440px;text-align:center;font-family: 'Lucida Calligraphy';font-size:52px;line-height:1;color:#F3EEDF;white-space:nowrap">feels like me</div><div class="sb sh" style="position:absolute;left:0;right:0;top:498px;text-align:center;font-family:'Inter',sans-serif;font-size:10px;font-weight:600;letter-spacing:.32em;text-transform:uppercase;color:#F3EEDF">an everyday edit</div>
+<div class="tg sh" style="position:absolute;left:36px;right:36px;text-align:center;top:604px;font-family:'Inter',sans-serif;font-size:7px;font-weight:600;letter-spacing:.1em;line-height:1.7;text-transform:uppercase;color:#F3EEDF">an everyday edit for the days that start slowly<br>and end somewhere nice.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+componentDidMount() {
+setTimeout(function () {
+var vs = document.querySelectorAll('video');
+for (var i = 0; i < vs.length; i++) { vs[i].muted = true; var p = vs[i].play(); if (p && p.catch) p.catch(function () {}); }
+}, 300);
+}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

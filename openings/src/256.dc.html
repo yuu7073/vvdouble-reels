@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening 256</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:'Bodoni MT';src:url(/_blob/77d7dcefacf832ecf3bf2c3532c00ea5) format('truetype');font-display:block}
+@font-face{font-family:'Baskerville Old Face';src:url(/_blob/6d0e22a603edc73bb4790d6ce5699d78) format('truetype');font-display:block}
+html,body{margin:0;overflow:hidden;scrollbar-width:none}
+a{color:#ffffff}a:hover{color:#ffffff}
+.sh{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.n0{animation:n0 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes n0{0%,2%{opacity:0;transform:translateY(26px)}8%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.n1{animation:n1 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes n1{0%,9%{opacity:0;transform:translateY(26px)}15%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.n2{animation:n2 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes n2{0%,16%{opacity:0;transform:translateY(26px)}22%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; position: relative; overflow: hidden; background: #2a2620; font-family: 'Inter', sans-serif; color: #ffffff">
+<video src="/_blob/9aae5a81aaf3b460376b4cd6924a9c0b" poster="/_blob/f8ba89c3aebb25de25aed22c505a88c5" autoPlay="{{ true }}" muted="{{ true }}" loop="{{ true }}" playsInline="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video><div style="position: absolute; inset: 0; background: rgba(22, 20, 17, 0.14)"></div>
+<div class="n0 sh" style="position:absolute;left:36px;top:372px;font-family: 'Bodoni MT';font-size:110px;line-height:1;color:#F4D66B">3</div><div class="n0 sh" style="position:absolute;left:112px;top:430px;font-family: 'Baskerville Old Face';font-size:30px;line-height:1;color:#fff">pieces.</div><div class="n1 sh" style="position:absolute;left:36px;top:472px;font-family: 'Bodoni MT';font-size:110px;line-height:1;color:#F4D66B">1</div><div class="n1 sh" style="position:absolute;left:112px;top:530px;font-family: 'Baskerville Old Face';font-size:30px;line-height:1;color:#fff">afternoon.</div><div class="n2 sh" style="position:absolute;left:36px;top:572px;font-family: 'Bodoni MT';font-size:110px;line-height:1;color:#F4D66B">0</div><div class="n2 sh" style="position:absolute;left:112px;top:630px;font-family: 'Baskerville Old Face';font-size:30px;line-height:1;color:#fff">plans.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+componentDidMount() {
+setTimeout(function () {
+var vs = document.querySelectorAll('video');
+for (var i = 0; i < vs.length; i++) { vs[i].muted = true; var p = vs[i].play(); if (p && p.catch) p.catch(function () {}); }
+}, 300);
+}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

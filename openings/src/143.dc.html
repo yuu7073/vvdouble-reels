@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening 143</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+@font-face{font-family:'Freestyle Script';src:url(/_blob/bb728bf76e1754527ebd6b00335cefde) format('truetype');font-display:block}
+html,body{margin:0;overflow:hidden;scrollbar-width:none}
+a{color:#F28CB8}a:hover{color:#F28CB8}
+.sh{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.lb{animation:lb 4.8s ease infinite}@keyframes lb{0%,2%{opacity:0}8%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.wd{animation:wd 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes wd{0%,8%{opacity:0;filter:blur(8px)}14%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.sb{animation:sb 4.8s ease infinite}@keyframes sb{0%,22%{opacity:0}28%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.dd{stroke-dasharray:900;stroke-dashoffset:900;animation:dd 4.8s ease infinite}@keyframes dd{0%,4%{stroke-dashoffset:900}30%,94%{stroke-dashoffset:0;opacity:1}100%{opacity:0}}
+.dp{animation:dp 4.8s cubic-bezier(.2,1.2,.4,1) infinite}@keyframes dp{0%,10%{opacity:0;transform:scale(.6) rotate(-10deg)}18%,94%{opacity:1;transform:none}100%{opacity:0}}
+.dd-sparkle{-webkit-mask:url(/_blob/c15ee78aaff77f148ac7fa024aee6cac) center/contain no-repeat;mask:url(/_blob/c15ee78aaff77f148ac7fa024aee6cac) center/contain no-repeat}
+.dd-squiggle{-webkit-mask:url(/_blob/a02ee65824d4973180756a6e9eec2eaa) center/contain no-repeat;mask:url(/_blob/a02ee65824d4973180756a6e9eec2eaa) center/contain no-repeat}
+.dd-heart{-webkit-mask:url(/_blob/5ebfd17023f548a9a2590fd7e955ec4c) center/contain no-repeat;mask:url(/_blob/5ebfd17023f548a9a2590fd7e955ec4c) center/contain no-repeat}
+.dd-sparkles{-webkit-mask:url(/_blob/28b739cf934e23df2dcaee687a4451d6) center/contain no-repeat;mask:url(/_blob/28b739cf934e23df2dcaee687a4451d6) center/contain no-repeat}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; position: relative; overflow: hidden; background: #2a2620; font-family: 'Inter', sans-serif; color: #F28CB8">
+<video src="/_blob/9aae5a81aaf3b460376b4cd6924a9c0b" poster="/_blob/f8ba89c3aebb25de25aed22c505a88c5" autoPlay="{{ true }}" muted="{{ true }}" loop="{{ true }}" playsInline="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video><div style="position: absolute; inset: 0; background: rgba(22, 20, 17, 0.06)"></div>
+<div class="lb sh" style="position:absolute;left:0;right:0;top:416px;text-align:center;font-family:'Courier Prime';font-size:14px;letter-spacing:.28em;text-transform:uppercase;color:#F28CB8">studio notes</div><div class="wd sh" style="position:absolute;left:0;right:0;top:450px;text-align:center;font-family: 'Freestyle Script';font-size:58px;line-height:1;color:#F28CB8;white-space:nowrap">made for moving</div><div class="sb sh" style="position:absolute;left:0;right:0;top:514px;text-align:center;font-family:'Courier Prime';font-size:15px;letter-spacing:.06em;color:#F28CB8;font-style:italic">and staying put, too</div><div class="dp dd-heart" aria-hidden="true" style="position:absolute;left:300px;top:330px;width:60px;height:57px;background:#F28CB8;transform:rotate(10deg);animation-delay:0.0s"></div><div class="dp dd-sparkles" aria-hidden="true" style="position:absolute;left:40px;top:574px;width:44px;height:47px;background:#F28CB8;transform:rotate(-12deg);animation-delay:0.3s"></div><div class="dp dd-squiggle" aria-hidden="true" style="position:absolute;left:90px;top:574px;width:230px;height:33px;background:#F28CB8;transform:rotate(0deg);animation-delay:0.5s"></div><div class="dp dd-sparkle" aria-hidden="true" style="position:absolute;left:338px;top:598px;width:28px;height:29px;background:#F28CB8;transform:rotate(0deg);animation-delay:0.7s"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+componentDidMount() {
+setTimeout(function () {
+var vs = document.querySelectorAll('video');
+for (var i = 0; i < vs.length; i++) { vs[i].muted = true; var p = vs[i].play(); if (p && p.catch) p.catch(function () {}); }
+}, 300);
+}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

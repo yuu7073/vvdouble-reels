@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening 162</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@600&amp;display=swap">
+<style>
+html,body{margin:0;overflow:hidden;scrollbar-width:none}
+a{color:#ffffff}a:hover{color:#ffffff}
+.sh{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.p0{animation:p0 4.8s ease infinite}@keyframes p0{0%,3%{opacity:0}9%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.p1{animation:p1 4.8s ease infinite}@keyframes p1{0%,8%{opacity:0}14%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.p2{animation:p2 4.8s ease infinite}@keyframes p2{0%,13%{opacity:0}19%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.p3{animation:p3 4.8s ease infinite}@keyframes p3{0%,18%{opacity:0}24%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.tg{animation:tg 4.8s ease infinite}@keyframes tg{0%,36%{opacity:0;transform:translateY(6px)}44%,94%{opacity:1;transform:none}100%{opacity:0}}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; position: relative; overflow: hidden; background: #2a2620; font-family: 'Inter', sans-serif; color: #ffffff">
+<video src="/_blob/9aae5a81aaf3b460376b4cd6924a9c0b" poster="/_blob/f8ba89c3aebb25de25aed22c505a88c5" autoPlay="{{ true }}" muted="{{ true }}" loop="{{ true }}" playsInline="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video><div style="position: absolute; inset: 0; background: rgba(22, 20, 17, 0.10)"></div>
+<svg aria-hidden="true" viewBox="0 0 100 100" style="position:absolute;left:250px;top:330px;width:150px;height:150px"><polygon points="50.0,0.0 56.2,26.8 75.0,6.7 67.0,33.0 93.3,25.0 73.2,43.8 100.0,50.0 73.2,56.2 93.3,75.0 67.0,67.0 75.0,93.3 56.2,73.2 50.0,100.0 43.8,73.2 25.0,93.3 33.0,67.0 6.7,75.0 26.8,56.2 0.0,50.0 26.8,43.8 6.7,25.0 33.0,33.0 25.0,6.7 43.8,26.8" fill="#F4D66B"></polygon></svg><svg aria-hidden="true" viewBox="0 0 100 100" style="position:absolute;left:-30px;top:560px;width:120px;height:120px"><polygon points="50.0,0.0 57.4,27.2 79.4,9.5 69.4,35.9 97.6,34.5 74.0,50.0 97.6,65.5 69.4,64.1 79.4,90.5 57.4,72.8 50.0,100.0 42.6,72.8 20.6,90.5 30.6,64.1 2.4,65.5 26.0,50.0 2.4,34.5 30.6,35.9 20.6,9.5 42.6,27.2" fill="#F5B8D0"></polygon></svg><div class="p0 sh" style="position:absolute;left:36px;top:380px;width:220px;display:flex;justify-content:space-between;font-family: 'Poppins';font-size:30px;font-weight:600;letter-spacing:-0.03em;line-height:1;color:#ffffff"><span>good</span><span>outfits</span></div><div class="p1 sh" style="position:absolute;left:36px;top:411px;font-family: 'Poppins';font-size:30px;font-weight:600;letter-spacing:-0.03em;line-height:1;color:#ffffff;white-space:nowrap">are made</div><div class="p2 sh" style="position:absolute;left:36px;top:442px;font-family: 'Poppins';font-size:30px;font-weight:600;letter-spacing:-0.03em;line-height:1;color:#ffffff;white-space:nowrap">on ordinary</div><div class="p3 sh" style="position:absolute;left:36px;top:473px;font-family: 'Poppins';font-size:30px;font-weight:600;letter-spacing:-0.03em;line-height:1;color:#ffffff;white-space:nowrap">mornings.</div>
+<div class="tg sh" style="position:absolute;left:36px;width:230px;text-align:left;top:560px;font-family:'Inter',sans-serif;font-size:7px;font-weight:600;letter-spacing:.1em;line-height:1.7;text-transform:uppercase;color:#ffffff">between coffee and the door,<br>worn long after.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+componentDidMount() {
+setTimeout(function () {
+var vs = document.querySelectorAll('video');
+for (var i = 0; i < vs.length; i++) { vs[i].muted = true; var p = vs[i].play(); if (p && p.catch) p.catch(function () {}); }
+}, 300);
+}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

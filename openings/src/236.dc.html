@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening 236</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+@font-face{font-family:'Bodoni MT Italic';src:url(/_blob/52acf885e66d49a04eaabf7385bdd99b) format('truetype');font-display:block}
+html,body{margin:0;overflow:hidden;scrollbar-width:none}
+a{color:#ffffff}a:hover{color:#ffffff}
+.sh{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.mq{position:absolute;left:0;right:0;overflow:hidden;white-space:nowrap}.mq span{display:inline-block;font-family: 'Bodoni MT Italic';font-size:60px;line-height:1}.mq.a span{animation:mql 14s linear infinite;color:transparent;-webkit-text-stroke:1px #fff}.mq.b span{animation:mqr 14s linear infinite;color:#fff}@keyframes mql{from{transform:translateX(0)}to{transform:translateX(-50%)}}@keyframes mqr{from{transform:translateX(-50%)}to{transform:translateX(0)}}
+.mqa{animation:mqa 4.8s ease infinite}@keyframes mqa{0%,2%{opacity:0}8%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.mqb{animation:mqb 4.8s ease infinite}@keyframes mqb{0%,8%{opacity:0}14%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.tg{animation:tg 4.8s ease infinite}@keyframes tg{0%,36%{opacity:0;transform:translateY(6px)}44%,94%{opacity:1;transform:none}100%{opacity:0}}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; position: relative; overflow: hidden; background: #2a2620; font-family: 'Inter', sans-serif; color: #ffffff">
+<video src="/_blob/f2ca5dce670573a707b0b5ceec5c694a" poster="/_blob/64bf67079211b0e3a7fce01c66a126b8" autoPlay="{{ true }}" muted="{{ true }}" loop="{{ true }}" playsInline="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video><div style="position: absolute; inset: 0; background: rgba(22, 20, 17, 0.14)"></div>
+<div class="mq a mqa" style="top:430px"><span>the good kind of ordinary &nbsp;&nbsp;the good kind of ordinary &nbsp;&nbsp;the good kind of ordinary &nbsp;&nbsp;the good kind of ordinary &nbsp;&nbsp;</span></div><div class="mq b mqb sh" style="top:496px"><span>the good kind of ordinary &nbsp;&nbsp;the good kind of ordinary &nbsp;&nbsp;the good kind of ordinary &nbsp;&nbsp;the good kind of ordinary &nbsp;&nbsp;</span></div><div class="tg sh" style="position:absolute;left:36px;right:36px;text-align:center;top:592px;font-family:'Inter',sans-serif;font-size:7px;font-weight:600;letter-spacing:.1em;line-height:1.7;text-transform:uppercase;color:#ffffff">two lines, going their own way, like most good days.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+componentDidMount() {
+setTimeout(function () {
+var vs = document.querySelectorAll('video');
+for (var i = 0; i < vs.length; i++) { vs[i].muted = true; var p = vs[i].play(); if (p && p.catch) p.catch(function () {}); }
+}, 300);
+}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

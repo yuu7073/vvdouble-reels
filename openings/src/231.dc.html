@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening 231</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Playfair+Display:ital,wght@0,400;0,700;1,400&amp;display=swap">
+<style>
+html,body{margin:0;overflow:hidden;scrollbar-width:none}
+a{color:#ffffff}a:hover{color:#ffffff}
+.sh{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.r1{animation:r1 4.8s cubic-bezier(.3,.7,.2,1) infinite}@keyframes r1{0%,2%{clip-path:inset(0 100% 0 0)}8%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.r2{animation:r2 4.8s cubic-bezier(.3,.7,.2,1) infinite}@keyframes r2{0%,6%{clip-path:inset(0 100% 0 0)}12%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.hd{animation:hd 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes hd{0%,10%{opacity:0;transform:translateY(26px)}16%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.tkw{animation:tkw 4.8s ease infinite}@keyframes tkw{0%,4%{opacity:0}10%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.tk{position:absolute;left:0;right:0;top:604px;overflow:hidden;white-space:nowrap}.tk span{display:inline-block;animation:tk 16s linear infinite;font-family:'Inter',sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.3em;font-size:9px;color:#fff;line-height:1}@keyframes tk{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; position: relative; overflow: hidden; background: #2a2620; font-family: 'Inter', sans-serif; color: #ffffff">
+<video src="/_blob/9aae5a81aaf3b460376b4cd6924a9c0b" poster="/_blob/f8ba89c3aebb25de25aed22c505a88c5" autoPlay="{{ true }}" muted="{{ true }}" loop="{{ true }}" playsInline="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video><div style="position: absolute; inset: 0; background: rgba(22, 20, 17, 0.14)"></div>
+<div class="r1" style="position:absolute;left:0px;top:592px;width:405px;height:1px;background:#ffffff"></div><div class="r2" style="position:absolute;left:0px;top:626px;width:405px;height:1px;background:#ffffff"></div><div class="tk tkw sh"><span>THINGS I KEEP COMING BACK TO &nbsp;·&nbsp; THE PIECES THAT MAKE A SLOW MORNING &nbsp;·&nbsp; WORN MORE THAN ONCE, LOVED A LITTLE MORE EACH TIME &nbsp;·&nbsp; THINGS I KEEP COMING BACK TO &nbsp;·&nbsp; THE PIECES THAT MAKE A SLOW MORNING &nbsp;·&nbsp; WORN MORE THAN ONCE, LOVED A LITTLE MORE EACH TIME &nbsp;·&nbsp; </span></div><div class="hd sh" style="position:absolute;left:0;right:0;top:530px;text-align:center;font-family: 'Playfair Display';font-size:40px;font-style:italic;line-height:1;color:#fff">on rotation</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+componentDidMount() {
+setTimeout(function () {
+var vs = document.querySelectorAll('video');
+for (var i = 0; i < vs.length; i++) { vs[i].muted = true; var p = vs[i].play(); if (p && p.catch) p.catch(function () {}); }
+}, 300);
+}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

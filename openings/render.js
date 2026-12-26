@@ -24,6 +24,8 @@ const FIX = {
   '14': `.r-grid{animation:none !important;opacity:1 !important}`,  // 九宮格第 0 格就在，不淡入
   '25': `.ae-top,.ae-bot{animation:none !important}`,
   '48': `.bf-strip{animation:none !important;transform:rotate(-4deg) !important}`,  // 底片條定住，不掉下來
+  // Vol.2
+  '232': `.cr{top:0 !important;height:720px !important}@keyframes cr{from{transform:translateY(720px)}to{transform:translateY(-60%)}}`,  // 字幕捲動：裁切窗改成整個畫面（原本在畫面中間硬切字），最後一行還留在畫面上
 };
 
 // 直接改 HTML 的修正（SVG 路徑太短讓字被截掉之類）
@@ -104,8 +106,21 @@ function isSlotsMode(body) {
   return false;
 }
 
+const WINFONT_DIR = path.join(__dirname, 'winfonts');
+function blobFonts(style) {
+  // Vol.2 畫板用 Vivian 電腦的 Windows 字型（@font-face url(/_blob/<id>)）：改讀本機 winfonts/<id>.ttf；
+  // 這些字型檔不放 repo（授權），渲染前要從畫板附件抓下來放進 winfonts/，缺的會在 log 列出來
+  return style.replace(/url\((?:\/_blob\/)([0-9a-f]{32})\)/g, (m, b) => {
+    for (const ext of ['.ttf', '.otf']) if (fs.existsSync(path.join(WINFONT_DIR, b + ext))) return `url(file://${WINFONT_DIR}/${b}${ext})`;
+    const EMOJI_DIR = path.join(__dirname, 'emoji');
+    for (const ext of ['.png', '.jpg', '.jpeg']) if (fs.existsSync(path.join(EMOJI_DIR, b + ext))) return `url(file://${EMOJI_DIR}/${b}${ext})`;   // CSS 背景圖（塗鴉 PNG）
+    console.warn('缺附件 /_blob/' + b);
+    return m;
+  });
+}
+
 function buildHtml(src, id) {
-  const style = widenClip((src.match(/<style>([\s\S]*?)<\/style>/) || [, ''])[1]);
+  const style = blobFonts(widenClip([...src.matchAll(/<style>([\s\S]*?)<\/style>/g)].map(m => m[1]).join('\n')));   // 畫板可能有好幾個 <style>，全部收
   let body = src.slice(src.indexOf('</helmet>') + 9, src.indexOf('</x-dc>'));
   for (const [a, b] of (PATCH[id] || [])) body = body.split(a).join(b);
   const slots = id === '19' ? false : isSlotsMode(body);   // 19 上方字卡：影片在下半，直接用底下那支滿版就好
@@ -125,9 +140,12 @@ function buildHtml(src, id) {
     body = body.replace(/<video[\s\S]*?<\/video>/g, '');                 // 影片由 CapCut 放
     body = body.replace(/(<div style="width: 405px; height: 720px;[^"]*?)background:\s*#[0-9a-fA-F]{3,8}\s*;?/, '$1background: transparent;');
   }
-  // 貼紙圖（畫板附件 /_blob/<id>）改讀本機 emoji/<id>.png
+  // 貼紙圖（畫板附件 /_blob/<id>）改讀本機 emoji/<id>.png（Vol.2 也有 .jpg 示意照）
   const EMOJI_DIR = path.join(__dirname, 'emoji');
-  body = body.replace(/src="\/_blob\/([0-9a-f]{32})"/g, (m, b) => fs.existsSync(path.join(EMOJI_DIR, b + '.png')) ? `src="file://${EMOJI_DIR}/${b}.png"` : m);
+  body = body.replace(/src="\/_blob\/([0-9a-f]{32})"/g, (m, b) => {
+    for (const ext of ['.png', '.jpg', '.jpeg']) if (fs.existsSync(path.join(EMOJI_DIR, b + ext))) return `src="file://${EMOJI_DIR}/${b}${ext}"`;
+    return m;
+  });
   body = body.replace(/<div style="width: 405px; height: 720px;/, '<div id="root" style="width: 405px; height: 720px;');
   const dur = cycleSec(style);
   const cut = cutoffFrac(style, dur);

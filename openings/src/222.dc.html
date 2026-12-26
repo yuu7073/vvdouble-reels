@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening 222</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@600&amp;display=swap">
+<style>
+html,body{margin:0;overflow:hidden;scrollbar-width:none}
+a{color:#ffffff}a:hover{color:#ffffff}
+.sh{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.m0{animation:m0 4.8s ease infinite}@keyframes m0{0%,3%{opacity:0}9%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.m1{animation:m1 4.8s ease infinite}@keyframes m1{0%,9%{opacity:0}15%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.m2{animation:m2 4.8s ease infinite}@keyframes m2{0%,15%{opacity:0}21%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.m3{animation:m3 4.8s ease infinite}@keyframes m3{0%,21%{opacity:0}27%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.ul{stroke-dasharray:300;stroke-dashoffset:300;animation:ul 4.8s ease infinite}@keyframes ul{0%,8%{stroke-dashoffset:300}16%,94%{stroke-dashoffset:0;opacity:1}100%{opacity:0}}
+.tg{animation:tg 4.8s ease infinite}@keyframes tg{0%,36%{opacity:0;transform:translateY(6px)}44%,94%{opacity:1;transform:none}100%{opacity:0}}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; position: relative; overflow: hidden; background: #2a2620; font-family: 'Inter', sans-serif; color: #ffffff">
+<video src="/_blob/9aae5a81aaf3b460376b4cd6924a9c0b" poster="/_blob/f8ba89c3aebb25de25aed22c505a88c5" autoPlay="{{ true }}" muted="{{ true }}" loop="{{ true }}" playsInline="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video><div style="position: absolute; inset: 0; background: rgba(22, 20, 17, 0.16)"></div>
+<div class="m0 sh" style="position:absolute;left:44px;top:420px;font-family: 'Caveat';font-size:30px;line-height:1;letter-spacing:.06em;color:#ffffff;white-space:nowrap">reminder:</div><svg aria-hidden="true" viewBox="0 0 162 12" style="position:absolute;left:44px;top:453px;width:162px;height:12px;overflow:visible"><path class="ul" d="M2 7 C 48 2, 113 6, 160 4" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"></path></svg><div class="m1 sh" style="position:absolute;left:44px;top:460px;font-family: 'Caveat';font-size:30px;line-height:1;letter-spacing:.06em;color:#ffffff;white-space:nowrap">wear what</div><div class="m2 sh" style="position:absolute;left:44px;top:500px;font-family: 'Caveat';font-size:30px;line-height:1;letter-spacing:.06em;color:#ffffff;white-space:nowrap">you love</div><div class="m3 sh" style="position:absolute;left:44px;top:540px;font-family: 'Caveat';font-size:30px;line-height:1;letter-spacing:.06em;color:#ffffff;white-space:nowrap">(every day)</div>
+<div class="tg sh" style="position:absolute;left:36px;right:36px;text-align:center;top:652px;font-family:'Inter',sans-serif;font-size:7px;font-weight:600;letter-spacing:.1em;line-height:1.7;text-transform:uppercase;color:#ffffff">a reminder kept on the mirror,<br>for the mornings that forget.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+componentDidMount() {
+setTimeout(function () {
+var vs = document.querySelectorAll('video');
+for (var i = 0; i < vs.length; i++) { vs[i].muted = true; var p = vs[i].play(); if (p && p.catch) p.catch(function () {}); }
+}, 300);
+}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

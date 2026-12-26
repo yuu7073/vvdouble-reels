@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening 171</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shadows+Into+Light&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+html,body{margin:0;overflow:hidden;scrollbar-width:none}
+a{color:#ffffff}a:hover{color:#ffffff}
+.sh{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.f0{animation:f0 4.8s cubic-bezier(.2,1.4,.4,1) infinite}@keyframes f0{0%,2%{opacity:0;transform:scale(.3) rotate(-14deg)}8%,94%{opacity:1;transform:rotate(-1deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(-1deg)}}
+.f1{animation:f1 4.8s cubic-bezier(.2,1.4,.4,1) infinite}@keyframes f1{0%,8%{opacity:0;transform:scale(.3) rotate(-14deg)}14%,94%{opacity:1;transform:rotate(1deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(1deg)}}
+.f2{animation:f2 4.8s cubic-bezier(.2,1.4,.4,1) infinite}@keyframes f2{0%,14%{opacity:0;transform:scale(.3) rotate(-14deg)}20%,94%{opacity:1;transform:rotate(-1deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(-1deg)}}
+.cr{animation:cr 4.8s ease infinite}@keyframes cr{0%,24%{opacity:0}30%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.dd{stroke-dasharray:400;stroke-dashoffset:400;animation:dd 4.8s ease infinite}@keyframes dd{0%,14%{stroke-dashoffset:400}26%,94%{stroke-dashoffset:0;opacity:1}100%{opacity:0}}
+.tw{animation:tw 1.6s ease-in-out infinite alternate}@keyframes tw{from{opacity:.4;transform:scale(.7) rotate(-12deg)}to{opacity:1;transform:scale(1) rotate(10deg)}}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; position: relative; overflow: hidden; background: #2a2620; font-family: 'Inter', sans-serif; color: #ffffff">
+<video src="/_blob/112d813f3f3e12d28e2a30b64dab8f1b" poster="/_blob/277c0734a7b981264315a86458fe6da7" autoPlay="{{ true }}" muted="{{ true }}" loop="{{ true }}" playsInline="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video><div style="position: absolute; inset: 0; background: rgba(22, 20, 17, 0.12)"></div>
+<div class="f0 sh" style="position:absolute;left:34px;top:384px;font-family: 'Shadows Into Light';font-size:56px;line-height:1;letter-spacing:.02em;color:#ffffff;white-space:nowrap;transform:rotate(-1deg)">dress</div><div class="f1 sh" style="position:absolute;left:34px;top:438px;font-family: 'Shadows Into Light';font-size:56px;line-height:1;letter-spacing:.02em;color:#ffffff;white-space:nowrap;transform:rotate(1deg)">like you</div><div class="f2 sh" style="position:absolute;left:34px;top:492px;font-family: 'Shadows Into Light';font-size:56px;line-height:1;letter-spacing:.02em;color:#ffffff;white-space:nowrap;transform:rotate(-1deg)">mean it</div><svg aria-hidden="true" viewBox="0 0 100 20" style="position:absolute;left:240px;top:388px;width:100px;height:20px;overflow:visible"><path class="dd" d="M2 10 c 11 -16 16 16 30 0 c 11 -16 16 16 30 0 c 11 -16 16 16 30 0" fill="none" stroke="#F4D66B" stroke-width="3" stroke-linecap="round"></path></svg><svg class="tw" aria-hidden="true" viewBox="0 0 100 100" style="position:absolute;left:300px;top:500px;width:22px;height:22px;animation-delay:0.3s"><path d="M50 88 C 20 66 4 50 4 32 C 4 16 16 6 30 6 C 40 6 47 12 50 20 C 53 12 60 6 70 6 C 84 6 96 16 96 32 C 96 50 80 66 50 88Z" fill="#F5B8D0"></path></svg><div class="cr sh" style="position:absolute;left:0;right:0;top:614px;text-align:center;font-family:'Inter';font-size:13px;font-weight:700;letter-spacing:.18em;color:#ffffff">VOL. 02</div><div class="cr sh" style="position:absolute;left:0;right:0;top:638px;text-align:center;font-family:'Inter';font-size:7px;font-weight:600;letter-spacing:.1em;line-height:1.7;text-transform:uppercase;color:#ffffff;padding:0 30px">presented by vv double · filmed between coffee and the door<br>no retakes · one closet · every day</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+componentDidMount() {
+setTimeout(function () {
+var vs = document.querySelectorAll('video');
+for (var i = 0; i < vs.length; i++) { vs[i].muted = true; var p = vs[i].play(); if (p && p.catch) p.catch(function () {}); }
+}, 300);
+}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening 238</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Playfair+Display:ital,wght@0,400;0,700;1,400&amp;display=swap">
+<style>
+html,body{margin:0;overflow:hidden;scrollbar-width:none}
+a{color:#ffffff}a:hover{color:#ffffff}
+.sh{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.e0{animation:e0 4.8s ease infinite}@keyframes e0{0%,2%{opacity:0}8%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.e1{animation:e1 4.8s ease infinite}@keyframes e1{0%,6%{opacity:0}12%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.e2{animation:e2 4.8s ease infinite}@keyframes e2{0%,10%{opacity:0}16%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.e3{animation:e3 4.8s ease infinite}@keyframes e3{0%,14%{opacity:0}20%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.mid{animation:mid 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes mid{0%,20%{opacity:0;transform:translateY(26px)}26%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; position: relative; overflow: hidden; background: #2a2620; font-family: 'Inter', sans-serif; color: #ffffff">
+<video src="/_blob/210301d7d7acbef9839c8989a8369dd9" poster="/_blob/e87a8287b8520e951667ae4b390b44f3" autoPlay="{{ true }}" muted="{{ true }}" loop="{{ true }}" playsInline="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video><div style="position: absolute; inset: 0; background: rgba(22, 20, 17, 0.14)"></div>
+<div class="e0 sh" style="position:absolute;left:20px;right:20px;top:20px;font-family:'Inter',sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.3em;font-size:9px;letter-spacing:.18em;font-size:8px;color:#fff;white-space:nowrap;overflow:hidden;text-align:center">worn on a weekday &nbsp;·&nbsp; nothing planned &nbsp;·&nbsp; a good day</div><div class="e1 sh" style="position:absolute;right:20px;top:34px;height:652px;writing-mode:vertical-rl;font-family:'Inter',sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.3em;font-size:9px;letter-spacing:.18em;font-size:8px;color:#fff;white-space:nowrap;overflow:hidden;text-align:center">worn on a weekday &nbsp;·&nbsp; nothing planned &nbsp;·&nbsp; a good day</div><div class="e2 sh" style="position:absolute;left:20px;right:20px;bottom:20px;font-family:'Inter',sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.3em;font-size:9px;letter-spacing:.18em;font-size:8px;color:#fff;white-space:nowrap;overflow:hidden;text-align:center">worn on a weekday &nbsp;·&nbsp; nothing planned &nbsp;·&nbsp; a good day</div><div class="e3 sh" style="position:absolute;left:20px;top:34px;height:652px;writing-mode:vertical-rl;transform:rotate(180deg);font-family:'Inter',sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.3em;font-size:9px;letter-spacing:.18em;font-size:8px;color:#fff;white-space:nowrap;overflow:hidden;text-align:center">worn on a weekday &nbsp;·&nbsp; nothing planned &nbsp;·&nbsp; a good day</div><div class="mid sh" style="position:absolute;left:0;right:0;top:566px;text-align:center;font-family: 'Playfair Display';font-size:30px;font-style:italic;line-height:1;color:#fff">everything else is easy.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+componentDidMount() {
+setTimeout(function () {
+var vs = document.querySelectorAll('video');
+for (var i = 0; i < vs.length; i++) { vs[i].muted = true; var p = vs[i].play(); if (p && p.catch) p.catch(function () {}); }
+}, 300);
+}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

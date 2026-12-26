@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening 244</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+html,body{margin:0;overflow:hidden;scrollbar-width:none}
+a{color:#ffffff}a:hover{color:#ffffff}
+.sh{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.d{animation:d 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes d{0%,3%{opacity:0;transform:translateX(-30px)}9%,94%{opacity:1;transform:rotate(-12deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(-12deg)}}
+.d2{animation:d2 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes d2{0%,10%{opacity:0;transform:translateX(-30px)}16%,94%{opacity:1;transform:rotate(-12deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(-12deg)}}
+.tg{animation:tg 4.8s ease infinite}@keyframes tg{0%,36%{opacity:0;transform:translateY(6px)}44%,94%{opacity:1;transform:none}100%{opacity:0}}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; position: relative; overflow: hidden; background: #2a2620; font-family: 'Inter', sans-serif; color: #ffffff">
+<video src="/_blob/64c8ff272d48fce2722a37d0d411f088" poster="/_blob/6535b9d7745189436547400f31b0d658" autoPlay="{{ true }}" muted="{{ true }}" loop="{{ true }}" playsInline="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video><div style="position: absolute; inset: 0; background: rgba(22, 20, 17, 0.16)"></div>
+<div class="d sh" style="position:absolute;left:0;right:0;top:470px;text-align:center;transform:rotate(-12deg);font-family: 'Playfair Display';font-size:46px;font-style:italic;line-height:1;color:#fff;white-space:nowrap">nothing to fix here</div><div class="d2 sh" style="position:absolute;left:0;right:0;top:544px;text-align:center;transform:rotate(-12deg);font-family:'Inter',sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.3em;font-size:9px;color:#F4D66B">and nothing to add</div><div class="tg sh" style="position:absolute;left:36px;right:36px;text-align:center;top:640px;font-family:'Inter',sans-serif;font-size:7px;font-weight:600;letter-spacing:.1em;line-height:1.7;text-transform:uppercase;color:#ffffff">a quiet kind of done, worn all day.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+componentDidMount() {
+setTimeout(function () {
+var vs = document.querySelectorAll('video');
+for (var i = 0; i < vs.length; i++) { vs[i].muted = true; var p = vs[i].play(); if (p && p.catch) p.catch(function () {}); }
+}, 300);
+}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

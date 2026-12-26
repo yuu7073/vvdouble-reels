@@ -30,6 +30,9 @@
     "@fontsource/fraunces": "^5.0.0",
     "@fontsource/italiana": "^5.0.0",
     "@fontsource/mrs-saint-delafield": "^5.0.0",
-    "@fontsource/poppins": "^5.0.0"
+    "@fontsource/poppins": "^5.0.0",
+    "@fontsource/shadows-into-light": "^5.0.0",
+    "@fontsource/permanent-marker": "^5.0.0",
+    "@fontsource/kalam": "^5.0.0"
   }
 }

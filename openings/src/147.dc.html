@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening 147</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+@font-face{font-family:'Cooper Black';src:url(/_blob/94656d7df260a0bcab8d7a7c354e4d55) format('truetype');font-display:block}
+html,body{margin:0;overflow:hidden;scrollbar-width:none}
+a{color:#F5B8D0}a:hover{color:#F5B8D0}
+.sh{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.c0{animation:c0 4.8s cubic-bezier(.2,1.4,.4,1) infinite}@keyframes c0{0%,2%{opacity:0;transform:scale(.3) rotate(-14deg)}8%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.c1{animation:c1 4.8s cubic-bezier(.2,1.4,.4,1) infinite}@keyframes c1{0%,8%{opacity:0;transform:scale(.3) rotate(-14deg)}14%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.c2{animation:c2 4.8s cubic-bezier(.2,1.4,.4,1) infinite}@keyframes c2{0%,14%{opacity:0;transform:scale(.3) rotate(-14deg)}20%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.tw{animation:tw 1.6s ease-in-out infinite alternate}@keyframes tw{from{opacity:.4;transform:scale(.7) rotate(-12deg)}to{opacity:1;transform:scale(1) rotate(10deg)}}
+.gd{animation:gd 4.8s ease infinite}@keyframes gd{0%,30%{opacity:0}36%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; position: relative; overflow: hidden; background: #2a2620; font-family: 'Inter', sans-serif; color: #F5B8D0">
+<video src="/_blob/112d813f3f3e12d28e2a30b64dab8f1b" poster="/_blob/277c0734a7b981264315a86458fe6da7" autoPlay="{{ true }}" muted="{{ true }}" loop="{{ true }}" playsInline="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video><div style="position: absolute; inset: 0; background: rgba(22, 20, 17, 0.10)"></div>
+<div class="c0 sh" style="position:absolute;left:50px;top:400px;font-family: 'Cooper Black';font-size:66px;line-height:1;letter-spacing:-0.02em;color:#F5B8D0;white-space:nowrap">soft.</div><div class="c1 sh" style="position:absolute;left:150px;top:476px;font-family: 'Cooper Black';font-size:66px;line-height:1;letter-spacing:-0.02em;color:#F5B8D0;white-space:nowrap">easy.</div><div class="c2 sh" style="position:absolute;left:90px;top:552px;font-family: 'Cooper Black';font-size:66px;line-height:1;letter-spacing:-0.02em;color:#F5B8D0;white-space:nowrap">mine.</div><svg class="tw" aria-hidden="true" viewBox="0 0 100 100" style="position:absolute;left:30px;top:470px;width:28px;height:28px;animation-delay:0.0s;transform:rotate(-20deg)"><path d="M50 4 L61 38 L97 38 L68 59 L79 94 L50 72 L21 94 L32 59 L3 38 L39 38Z" fill="#F4D66B"></path></svg><svg class="tw" aria-hidden="true" viewBox="0 0 100 100" style="position:absolute;left:320px;top:400px;width:22px;height:22px;animation-delay:0.5s;transform:rotate(3deg)"><path d="M50 4 L61 38 L97 38 L68 59 L79 94 L50 72 L21 94 L32 59 L3 38 L39 38Z" fill="#F4D66B"></path></svg><svg class="tw" aria-hidden="true" viewBox="0 0 100 100" style="position:absolute;left:330px;top:560px;width:36px;height:36px;animation-delay:0.2s;transform:rotate(-14deg)"><path d="M50 4 L61 38 L97 38 L68 59 L79 94 L50 72 L21 94 L32 59 L3 38 L39 38Z" fill="#F4D66B"></path></svg><svg class="tw" aria-hidden="true" viewBox="0 0 100 100" style="position:absolute;left:60px;top:630px;width:16px;height:16px;animation-delay:0.8s;transform:rotate(9deg)"><path d="M50 4 L61 38 L97 38 L68 59 L79 94 L50 72 L21 94 L32 59 L3 38 L39 38Z" fill="#F4D66B"></path></svg><div class="gd sh" style="position:absolute;left:0;right:0;top:640px;text-align:center;font-family:'Inter',sans-serif;font-size:12px;font-weight:600;letter-spacing:.14em;color:#F5B8D0">[ A LITTLE LIST ]</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+componentDidMount() {
+setTimeout(function () {
+var vs = document.querySelectorAll('video');
+for (var i = 0; i < vs.length; i++) { vs[i].muted = true; var p = vs[i].play(); if (p && p.catch) p.catch(function () {}); }
+}, 300);
+}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

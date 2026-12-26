@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening 148</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+@font-face{font-family:'Kunstler Script';src:url(/_blob/dad9138479cb4e9c3dae9d1667d0c6af) format('truetype');font-display:block}
+html,body{margin:0;overflow:hidden;scrollbar-width:none}
+a{color:#F4D66B}a:hover{color:#F4D66B}
+.sh{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.lb{animation:lb 4.8s ease infinite}@keyframes lb{0%,2%{opacity:0}8%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.l0{animation:l0 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes l0{0%,6%{opacity:0;transform:translateY(26px)}12%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.l1{animation:l1 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes l1{0%,12%{opacity:0;transform:translateY(26px)}18%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.sc{animation:sc 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes sc{0%,20%{opacity:0;filter:blur(8px)}26%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.ring{stroke-dasharray:420;stroke-dashoffset:420;animation:ring 4.8s ease infinite}@keyframes ring{0%,2%{stroke-dashoffset:420}16%,94%{stroke-dashoffset:0;opacity:1}100%{opacity:0}}
+.tg{animation:tg 4.8s ease infinite}@keyframes tg{0%,36%{opacity:0;transform:translateY(6px)}44%,94%{opacity:1;transform:none}100%{opacity:0}}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; position: relative; overflow: hidden; background: #2a2620; font-family: 'Inter', sans-serif; color: #F4D66B">
+<video src="/_blob/6c659e3393cc4851eca2f7d0656faaa8" poster="/_blob/aa12e266829f692a1d62dfef5c8da198" autoPlay="{{ true }}" muted="{{ true }}" loop="{{ true }}" playsInline="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video><div style="position: absolute; inset: 0; background: rgba(22, 20, 17, 0.20)"></div>
+<div class="lb" style="position:absolute;left:145px;top:360px;width:114px;height:30px;display:flex;align-items:center;justify-content:center;font-family:'Inter',sans-serif;font-size:10px;font-weight:600;letter-spacing:.32em;text-transform:uppercase;font-size:10px;letter-spacing:.28em;color:#F4D66B;padding-bottom:1px;box-sizing:border-box">lesson 001</div><svg class="ring" aria-hidden="true" viewBox="0 0 114 30" style="position:absolute;left:145px;top:360px;width:114px;height:30px;overflow:visible"><ellipse cx="57" cy="15" rx="55" ry="13" fill="none" stroke="#F4D66B" stroke-width="1.5"></ellipse></svg><div class="l0 sh" style="position:absolute;left:0;right:0;top:410px;text-align:center;font-family: 'Playfair Display';font-size:34px;line-height:1;color:#F4D66B;white-space:nowrap">Things I wish</div><div class="l1 sh" style="position:absolute;left:0;right:0;top:446px;text-align:center;font-family: 'Playfair Display';font-size:34px;line-height:1;color:#F4D66B;white-space:nowrap">I knew about</div><div class="sc sh" style="position:absolute;left:0;right:0;top:478px;text-align:center;font-family: 'Kunstler Script';font-size:92px;line-height:1;color:#F4D66B;white-space:nowrap">getting dressed</div>
+<div class="tg sh" style="position:absolute;left:36px;right:36px;text-align:center;top:640px;font-family:'Inter',sans-serif;font-size:7px;font-weight:600;letter-spacing:.1em;line-height:1.7;text-transform:uppercase;color:#F4D66B">lessons collected slowly, from a closet<br>that has seen a lot of good mornings.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+componentDidMount() {
+setTimeout(function () {
+var vs = document.querySelectorAll('video');
+for (var i = 0; i < vs.length; i++) { vs[i].muted = true; var p = vs[i].play(); if (p && p.catch) p.catch(function () {}); }
+}, 300);
+}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

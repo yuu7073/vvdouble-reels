@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening 191</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+@font-face{font-family:'Garamond Italic';src:url(/_blob/968844017acff7cafc2358142042b512) format('truetype');font-display:block}
+html,body{margin:0;overflow:hidden;scrollbar-width:none}
+a{color:#ffffff}a:hover{color:#ffffff}
+.sh{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.w0{animation:w0 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes w0{0%,2%{opacity:0;filter:blur(8px)}8%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.w1{animation:w1 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes w1{0%,8%{opacity:0;filter:blur(8px)}14%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.w2{animation:w2 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes w2{0%,14%{opacity:0;filter:blur(8px)}20%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.w3{animation:w3 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes w3{0%,20%{opacity:0;filter:blur(8px)}26%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.tg{animation:tg 4.8s ease infinite}@keyframes tg{0%,36%{opacity:0;transform:translateY(6px)}44%,94%{opacity:1;transform:none}100%{opacity:0}}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; position: relative; overflow: hidden; background: #2a2620; font-family: 'Inter', sans-serif; color: #ffffff">
+<video src="/_blob/1add5360e70f77ac308e4b41dc202a56" poster="/_blob/6ced5218988dc2f2570b3f40fbbbbf10" autoPlay="{{ true }}" muted="{{ true }}" loop="{{ true }}" playsInline="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video><div style="position: absolute; inset: 0; background: rgba(22, 20, 17, 0.20)"></div>
+<div class="w0 sh" style="position:absolute;left:40px;top:380px;font-family: 'Garamond Italic';font-size:36px;font-style:italic;line-height:1;color:#fff;white-space:nowrap">what</div><div class="w1 sh" style="position:absolute;left:90px;top:418px;font-family: 'Garamond Italic';font-size:68px;font-style:italic;line-height:1;color:#fff;white-space:nowrap">I keep</div><div class="w2 sh" style="position:absolute;left:60px;top:494px;font-family: 'Garamond Italic';font-size:44px;font-style:italic;line-height:1;color:#fff;white-space:nowrap">coming back</div><div class="w3 sh" style="position:absolute;left:200px;top:536px;font-family: 'Garamond Italic';font-size:96px;font-style:italic;line-height:1;color:#fff;white-space:nowrap">to.</div><div class="tg sh" style="position:absolute;left:36px;right:36px;text-align:center;top:650px;font-family:'Inter',sans-serif;font-size:7px;font-weight:600;letter-spacing:.1em;line-height:1.7;text-transform:uppercase;color:#ffffff">the answer is shorter than the question.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+componentDidMount() {
+setTimeout(function () {
+var vs = document.querySelectorAll('video');
+for (var i = 0; i < vs.length; i++) { vs[i].muted = true; var p = vs[i].play(); if (p && p.catch) p.catch(function () {}); }
+}, 300);
+}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

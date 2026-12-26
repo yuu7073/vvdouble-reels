@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening 251</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+@font-face{font-family:'Engravers MT';src:url(/_blob/ac27d6cf56367688457d8dc461238b96) format('truetype');font-display:block}
+@font-face{font-family:'Garamond Italic';src:url(/_blob/968844017acff7cafc2358142042b512) format('truetype');font-display:block}
+html,body{margin:0;overflow:hidden;scrollbar-width:none}
+a{color:#ffffff}a:hover{color:#ffffff}
+.sh{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.r{animation:r 4.8s cubic-bezier(.3,.7,.2,1) infinite}@keyframes r{0%,2%{clip-path:inset(0 100% 0 0)}8%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.t{animation:t 4.8s ease infinite}@keyframes t{0%,8%{opacity:0}14%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.m{animation:m 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes m{0%,14%{opacity:0;transform:translateY(26px)}20%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; position: relative; overflow: hidden; background: #2a2620; font-family: 'Inter', sans-serif; color: #ffffff">
+<video src="/_blob/1add5360e70f77ac308e4b41dc202a56" poster="/_blob/6ced5218988dc2f2570b3f40fbbbbf10" autoPlay="{{ true }}" muted="{{ true }}" loop="{{ true }}" playsInline="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video><div style="position: absolute; inset: 0; background: rgba(22, 20, 17, 0.12)"></div>
+<div class="r" style="position:absolute;left:36px;top:592px;width:333px;height:1px;background:#ffffff"></div><div class="r" style="position:absolute;left:36px;top:596px;width:333px;height:1px;background:#ffffff"></div><div class="r" style="position:absolute;left:36px;top:650px;width:333px;height:1px;background:#ffffff"></div><div class="r" style="position:absolute;left:36px;top:654px;width:333px;height:1px;background:#ffffff"></div><div class="t sh" style="position:absolute;left:36px;top:606px;font-family: 'Engravers MT';font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#fff">the everyday edit</div><div class="t sh" style="position:absolute;right:36px;top:608px;font-family:'Inter',sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.3em;font-size:9px;color:#fff">vol. 02 &nbsp;·&nbsp; no. 251</div><div class="m sh" style="position:absolute;left:0;right:0;top:626px;text-align:center;font-family: 'Garamond Italic';font-size:18px;font-style:italic;line-height:1;color:#fff">softly, since 2018</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+componentDidMount() {
+setTimeout(function () {
+var vs = document.querySelectorAll('video');
+for (var i = 0; i < vs.length; i++) { vs[i].muted = true; var p = vs[i].play(); if (p && p.catch) p.catch(function () {}); }
+}, 300);
+}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

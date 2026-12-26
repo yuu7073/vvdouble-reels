@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening 243</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+@font-face{font-family:'Lucida Handwriting';src:url(/_blob/29ad27ef510db81f6327493c8a054478) format('truetype');font-display:block}
+html,body{margin:0;overflow:hidden;scrollbar-width:none}
+a{color:#ffffff}a:hover{color:#ffffff}
+.sh{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.ln{animation:ln 4.8s ease infinite}@keyframes ln{0%,2%{opacity:0}8%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.mg{animation:mg 4.8s ease infinite}@keyframes mg{0%,4%{opacity:0}10%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.n0{animation:n0 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes n0{0%,10%{opacity:0;transform:translateY(26px)}16%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.n1{animation:n1 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes n1{0%,18%{opacity:0;transform:translateY(26px)}24%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.n2{animation:n2 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes n2{0%,26%{opacity:0;transform:translateY(26px)}32%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; position: relative; overflow: hidden; background: #2a2620; font-family: 'Inter', sans-serif; color: #ffffff">
+<video src="/_blob/b074fec0082b9d7928e2a7ac9aca437a" poster="/_blob/5fb4fc76203330e6c11f8cfadf6b73a5" autoPlay="{{ true }}" muted="{{ true }}" loop="{{ true }}" playsInline="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video><div style="position: absolute; inset: 0; background: rgba(22, 20, 17, 0.12)"></div>
+<div class="ln" style="position:absolute;left:0px;top:400px;width:405px;height:1px;background:rgba(255,255,255,.55)"></div><div class="ln" style="position:absolute;left:0px;top:444px;width:405px;height:1px;background:rgba(255,255,255,.55)"></div><div class="ln" style="position:absolute;left:0px;top:488px;width:405px;height:1px;background:rgba(255,255,255,.55)"></div><div class="ln" style="position:absolute;left:0px;top:532px;width:405px;height:1px;background:rgba(255,255,255,.55)"></div><div class="ln" style="position:absolute;left:0px;top:576px;width:405px;height:1px;background:rgba(255,255,255,.55)"></div><div class="ln" style="position:absolute;left:0px;top:620px;width:405px;height:1px;background:rgba(255,255,255,.55)"></div><div class="mg" style="position:absolute;left:52px;top:380px;width:1px;height:300px;background:#F5B8D0"></div><div class="n0 sh" style="position:absolute;left:64px;top:420px;font-family: 'Lucida Handwriting';font-size:21px;line-height:1;color:#fff;white-space:nowrap">wore this to the market,</div><div class="n1 sh" style="position:absolute;left:64px;top:508px;font-family: 'Lucida Handwriting';font-size:21px;line-height:1;color:#fff;white-space:nowrap">then to lunch,</div><div class="n2 sh" style="position:absolute;left:64px;top:596px;font-family: 'Lucida Handwriting';font-size:21px;line-height:1;color:#fff;white-space:nowrap">then forgot I had it on.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+componentDidMount() {
+setTimeout(function () {
+var vs = document.querySelectorAll('video');
+for (var i = 0; i < vs.length; i++) { vs[i].muted = true; var p = vs[i].play(); if (p && p.catch) p.catch(function () {}); }
+}, 300);
+}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

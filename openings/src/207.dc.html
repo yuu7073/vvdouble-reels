@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening 207</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+@font-face{font-family:'Pristina';src:url(/_blob/a8d9df9944372079e368308463397749) format('truetype');font-display:block}
+@font-face{font-family:'Bodoni MT';src:url(/_blob/77d7dcefacf832ecf3bf2c3532c00ea5) format('truetype');font-display:block}
+@font-face{font-family:'Bodoni MT Italic';src:url(/_blob/52acf885e66d49a04eaabf7385bdd99b) format('truetype');font-display:block}
+html,body{margin:0;overflow:hidden;scrollbar-width:none}
+a{color:#ffffff}a:hover{color:#ffffff}
+.sh{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.a{animation:a 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes a{0%,2%{opacity:0;filter:blur(8px)}8%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.b{animation:b 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes b{0%,7%{opacity:0;transform:translateY(26px)}13%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.r1{animation:r1 4.8s cubic-bezier(.3,.7,.2,1) infinite}@keyframes r1{0%,12%{clip-path:inset(0 100% 0 0)}18%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.l0{animation:l0 4.8s ease infinite}@keyframes l0{0%,16%{opacity:0}22%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.l1{animation:l1 4.8s ease infinite}@keyframes l1{0%,21%{opacity:0}27%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.l2{animation:l2 4.8s ease infinite}@keyframes l2{0%,26%{opacity:0}32%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.tg{animation:tg 4.8s ease infinite}@keyframes tg{0%,36%{opacity:0;transform:translateY(6px)}44%,94%{opacity:1;transform:none}100%{opacity:0}}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; position: relative; overflow: hidden; background: #2a2620; font-family: 'Inter', sans-serif; color: #ffffff">
+<video src="/_blob/9aae5a81aaf3b460376b4cd6924a9c0b" poster="/_blob/f8ba89c3aebb25de25aed22c505a88c5" autoPlay="{{ true }}" muted="{{ true }}" loop="{{ true }}" playsInline="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video><div style="position: absolute; inset: 0; background: rgba(22, 20, 17, 0.18)"></div>
+<div class="a sh" style="position:absolute;left:0;right:0;top:372px;text-align:center;font-family: 'Pristina';font-size:60px;line-height:1;color:#F4D66B">a note</div><div class="b sh" style="position:absolute;left:0;right:0;top:428px;text-align:center;font-family: 'Bodoni MT';font-size:64px;line-height:1;color:#fff;white-space:nowrap">to myself</div><div class="r1" style="position:absolute;left:170px;top:506px;width:65px;height:1px;background:#ffffff"></div><div class="l0 sh" style="position:absolute;left:0;right:0;top:524px;text-align:center;font-family: 'Bodoni MT Italic';font-size:20px;font-style:italic;color:#fff">wear the soft thing.</div><div class="l1 sh" style="position:absolute;left:0;right:0;top:552px;text-align:center;font-family: 'Bodoni MT Italic';font-size:20px;font-style:italic;color:#fff">leave a little early.</div><div class="l2 sh" style="position:absolute;left:0;right:0;top:580px;text-align:center;font-family: 'Bodoni MT Italic';font-size:20px;font-style:italic;color:#fff">enjoy the walk.</div><div class="tg sh" style="position:absolute;left:36px;right:36px;text-align:center;top:640px;font-family:'Inter',sans-serif;font-size:7px;font-weight:600;letter-spacing:.1em;line-height:1.7;text-transform:uppercase;color:#ffffff">folded and kept in the same pocket all week.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+componentDidMount() {
+setTimeout(function () {
+var vs = document.querySelectorAll('video');
+for (var i = 0; i < vs.length; i++) { vs[i].muted = true; var p = vs[i].play(); if (p && p.catch) p.catch(function () {}); }
+}, 300);
+}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

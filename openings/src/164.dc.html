@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening 164</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+@font-face{font-family:'Edwardian Script ITC';src:url(/_blob/c001172e657156c1f3b8dfa34eb1a3cc) format('truetype');font-display:block}
+@font-face{font-family:'Perpetua Italic';src:url(/_blob/b0c36cf6a9006d67b7fda28fc700a461) format('truetype');font-display:block}
+html,body{margin:0;overflow:hidden;scrollbar-width:none}
+a{color:#F3EEDF}a:hover{color:#F3EEDF}
+.sh{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.wd{animation:wd 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes wd{0%,2%{opacity:0;filter:blur(8px)}8%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.q0{animation:q0 4.8s cubic-bezier(.2,1.4,.4,1) infinite}@keyframes q0{0%,10%{opacity:0;transform:scale(.3) rotate(-14deg)}15%,94%{opacity:1;transform:rotate(4deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(4deg)}}
+.q1{animation:q1 4.8s cubic-bezier(.2,1.4,.4,1) infinite}@keyframes q1{0%,15%{opacity:0;transform:scale(.3) rotate(-14deg)}20%,94%{opacity:1;transform:rotate(-5deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(-5deg)}}
+.q2{animation:q2 4.8s cubic-bezier(.2,1.4,.4,1) infinite}@keyframes q2{0%,20%{opacity:0;transform:scale(.3) rotate(-14deg)}25%,94%{opacity:1;transform:rotate(-3deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(-3deg)}}
+.q3{animation:q3 4.8s cubic-bezier(.2,1.4,.4,1) infinite}@keyframes q3{0%,25%{opacity:0;transform:scale(.3) rotate(-14deg)}30%,94%{opacity:1;transform:rotate(6deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(6deg)}}
+.cp{animation:cp 4.8s ease infinite}@keyframes cp{0%,24%{opacity:0}30%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.pr{animation:pr 4.8s ease infinite}@keyframes pr{0%,32%{opacity:0}38%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; position: relative; overflow: hidden; background: #2a2620; font-family: 'Inter', sans-serif; color: #F3EEDF">
+<video src="/_blob/112d813f3f3e12d28e2a30b64dab8f1b" poster="/_blob/277c0734a7b981264315a86458fe6da7" autoPlay="{{ true }}" muted="{{ true }}" loop="{{ true }}" playsInline="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video><div style="position: absolute; inset: 0; background: rgba(22, 20, 17, 0.20)"></div>
+<div class="wd sh" style="position:absolute;left:0;right:0;top:410px;text-align:center;font-family: 'Edwardian Script ITC';font-size:104px;line-height:1;color:#F3EEDF;white-space:nowrap">softwear</div><div class="q0" style="position:absolute;left:40px;top:310px;transform:rotate(4deg)"><span style="display:inline-block;border:1.5px solid #F3EEDF;border-radius:999px;padding:6px 16px 8px;font-family: 'Perpetua Italic';font-size:16px;line-height:1;color:#F3EEDF;white-space:nowrap">morning</span></div><div class="q1" style="position:absolute;left:250px;top:300px;transform:rotate(-5deg)"><span style="display:inline-block;border:1.5px solid #F3EEDF;border-radius:999px;padding:6px 16px 8px;font-family: 'Perpetua Italic';font-size:16px;line-height:1;color:#F3EEDF;white-space:nowrap">noon</span></div><div class="q2" style="position:absolute;left:36px;top:540px;transform:rotate(-3deg)"><span style="display:inline-block;border:1.5px solid #F3EEDF;border-radius:999px;padding:6px 16px 8px;font-family: 'Perpetua Italic';font-size:16px;line-height:1;color:#F3EEDF;white-space:nowrap">evening</span></div><div class="q3" style="position:absolute;left:236px;top:570px;transform:rotate(6deg)"><span style="display:inline-block;border:1.5px solid #F3EEDF;border-radius:999px;padding:6px 16px 8px;font-family: 'Perpetua Italic';font-size:16px;line-height:1;color:#F3EEDF;white-space:nowrap">repeat</span></div><div class="cp sh" style="position:absolute;left:0;right:0;top:630px;text-align:center;font-family: 'Perpetua Italic';font-size:17px;line-height:1.2;color:#F3EEDF">one closet, every hour of the day</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+componentDidMount() {
+setTimeout(function () {
+var vs = document.querySelectorAll('video');
+for (var i = 0; i < vs.length; i++) { vs[i].muted = true; var p = vs[i].play(); if (p && p.catch) p.catch(function () {}); }
+}, 300);
+}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening 178</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+@font-face{font-family:'Monotype Corsiva';src:url(/_blob/2466cbf8a9a370a415da0a5bca22d48d) format('truetype');font-display:block}
+html,body{margin:0;overflow:hidden;scrollbar-width:none}
+a{color:#ffffff}a:hover{color:#ffffff}
+.sh{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.hd{animation:hd 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes hd{0%,2%{opacity:0;filter:blur(8px)}8%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.n0{animation:n0 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes n0{0%,10%{opacity:0;transform:translateX(-30px)}16%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.n1{animation:n1 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes n1{0%,17%{opacity:0;transform:translateX(-30px)}23%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.n2{animation:n2 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes n2{0%,24%{opacity:0;transform:translateX(-30px)}30%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.tg{animation:tg 4.8s ease infinite}@keyframes tg{0%,36%{opacity:0;transform:translateY(6px)}44%,94%{opacity:1;transform:none}100%{opacity:0}}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; position: relative; overflow: hidden; background: #2a2620; font-family: 'Inter', sans-serif; color: #ffffff">
+<video src="/_blob/b074fec0082b9d7928e2a7ac9aca437a" poster="/_blob/5fb4fc76203330e6c11f8cfadf6b73a5" autoPlay="{{ true }}" muted="{{ true }}" loop="{{ true }}" playsInline="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video><div style="position: absolute; inset: 0; background: rgba(22, 20, 17, 0.18)"></div>
+<div class="hd sh" style="position:absolute;left:0;right:0;top:372px;text-align:center;font-family: 'Monotype Corsiva';font-size:54px;line-height:1;color:#ffffff;white-space:nowrap">three things to wear</div><div class="n0" style="position:absolute;left:56px;top:448px;display:flex;align-items:center;gap:12px"><span style="width:26px;height:26px;border-radius:50%;background:#F4D66B;color:#1E1C19;font-family:'Inter',sans-serif;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;padding-bottom:1px;box-sizing:border-box">1</span><span class="sh" style="font-family: 'Inter';font-size:20px;color:#ffffff;white-space:nowrap">something soft</span></div><div class="n1" style="position:absolute;left:56px;top:494px;display:flex;align-items:center;gap:12px"><span style="width:26px;height:26px;border-radius:50%;background:#F4D66B;color:#1E1C19;font-family:'Inter',sans-serif;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;padding-bottom:1px;box-sizing:border-box">2</span><span class="sh" style="font-family: 'Inter';font-size:20px;color:#ffffff;white-space:nowrap">something easy</span></div><div class="n2" style="position:absolute;left:56px;top:540px;display:flex;align-items:center;gap:12px"><span style="width:26px;height:26px;border-radius:50%;background:#F4D66B;color:#1E1C19;font-family:'Inter',sans-serif;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;padding-bottom:1px;box-sizing:border-box">3</span><span class="sh" style="font-family: 'Inter';font-size:20px;color:#ffffff;white-space:nowrap">something that feels like you</span></div>
+<div class="tg sh" style="position:absolute;left:36px;right:36px;text-align:center;top:644px;font-family:'Inter',sans-serif;font-size:7px;font-weight:600;letter-spacing:.1em;line-height:1.7;text-transform:uppercase;color:#ffffff">a very small list, kept on the mirror,<br>for the days that start before coffee.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+componentDidMount() {
+setTimeout(function () {
+var vs = document.querySelectorAll('video');
+for (var i = 0; i < vs.length; i++) { vs[i].muted = true; var p = vs[i].play(); if (p && p.catch) p.catch(function () {}); }
+}, 300);
+}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

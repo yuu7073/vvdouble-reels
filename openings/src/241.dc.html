@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening 241</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Italiana&amp;family=Courier+Prime&amp;display=swap">
+<style>
+@font-face{font-family:'Baskerville Old Face';src:url(/_blob/6d0e22a603edc73bb4790d6ce5699d78) format('truetype');font-display:block}
+html,body{margin:0;overflow:hidden;scrollbar-width:none}
+a{color:#ffffff}a:hover{color:#ffffff}
+.sh{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.h{animation:h 4.8s cubic-bezier(.2,.8,.2,1) infinite}@keyframes h{0%,2%{opacity:0;transform:translateY(26px)}8%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.c0{animation:c0 4.8s ease infinite}@keyframes c0{0%,10%{opacity:0}16%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.c1{animation:c1 4.8s ease infinite}@keyframes c1{0%,16%{opacity:0}22%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.c2{animation:c2 4.8s ease infinite}@keyframes c2{0%,22%{opacity:0}28%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; position: relative; overflow: hidden; background: #2a2620; font-family: 'Inter', sans-serif; color: #ffffff">
+<video src="/_blob/9aae5a81aaf3b460376b4cd6924a9c0b" poster="/_blob/f8ba89c3aebb25de25aed22c505a88c5" autoPlay="{{ true }}" muted="{{ true }}" loop="{{ true }}" playsInline="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video><div style="position: absolute; inset: 0; background: rgba(22, 20, 17, 0.14)"></div>
+<div class="h sh" style="position:absolute;left:36px;top:420px;font-family: 'Italiana';font-size:44px;line-height:1;color:#fff">contents</div><div class="c0 sh" style="position:absolute;left:36px;right:36px;top:482px;display:flex;align-items:baseline;font-family: 'Baskerville Old Face';font-size:19px;color:#fff"><span style="font-family: 'Courier Prime';font-size:10px;letter-spacing:.2em;margin-right:12px;color:#F4D66B">01</span><span>the morning</span><span style="flex:1;border-bottom:1px dotted rgba(255,255,255,.7);margin:0 10px 5px"></span><span>03</span></div><div class="c1 sh" style="position:absolute;left:36px;right:36px;top:522px;display:flex;align-items:baseline;font-family: 'Baskerville Old Face';font-size:19px;color:#fff"><span style="font-family: 'Courier Prime';font-size:10px;letter-spacing:.2em;margin-right:12px;color:#F4D66B">02</span><span>the walk</span><span style="flex:1;border-bottom:1px dotted rgba(255,255,255,.7);margin:0 10px 5px"></span><span>11</span></div><div class="c2 sh" style="position:absolute;left:36px;right:36px;top:562px;display:flex;align-items:baseline;font-family: 'Baskerville Old Face';font-size:19px;color:#fff"><span style="font-family: 'Courier Prime';font-size:10px;letter-spacing:.2em;margin-right:12px;color:#F4D66B">03</span><span>the rest of it</span><span style="flex:1;border-bottom:1px dotted rgba(255,255,255,.7);margin:0 10px 5px"></span><span>24</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+componentDidMount() {
+setTimeout(function () {
+var vs = document.querySelectorAll('video');
+for (var i = 0; i < vs.length; i++) { vs[i].muted = true; var p = vs[i].play(); if (p && p.catch) p.catch(function () {}); }
+}, 300);
+}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

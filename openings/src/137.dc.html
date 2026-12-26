@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opening 137</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+html,body{margin:0;overflow:hidden;scrollbar-width:none}
+a{color:#ffffff}a:hover{color:#ffffff}
+.sh{text-shadow:0 2px 18px rgba(0,0,0,.25)}
+.w0{animation:w0 4.8s cubic-bezier(.3,.7,.2,1) infinite}@keyframes w0{0%,3%{clip-path:inset(0 100% 0 0)}9%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.w1{animation:w1 4.8s cubic-bezier(.3,.7,.2,1) infinite}@keyframes w1{0%,9%{clip-path:inset(0 100% 0 0)}15%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.w2{animation:w2 4.8s cubic-bezier(.3,.7,.2,1) infinite}@keyframes w2{0%,15%{clip-path:inset(0 100% 0 0)}21%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.nt{animation:nt 4.8s ease infinite}@keyframes nt{0%,30%{opacity:0}36%,94%{opacity:1;transform:rotate(0deg);filter:none;clip-path:inset(-60px)}100%{opacity:0;transform:rotate(0deg)}}
+.tg{animation:tg 4.8s ease infinite}@keyframes tg{0%,36%{opacity:0;transform:translateY(6px)}44%,94%{opacity:1;transform:none}100%{opacity:0}}
+</style>
+</helmet>
+<div style="width: 405px; height: 720px; position: relative; overflow: hidden; background: #2a2620; font-family: 'Inter', sans-serif; color: #ffffff">
+<video src="/_blob/1add5360e70f77ac308e4b41dc202a56" poster="/_blob/6ced5218988dc2f2570b3f40fbbbbf10" autoPlay="{{ true }}" muted="{{ true }}" loop="{{ true }}" playsInline="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></video><div style="position: absolute; inset: 0; background: rgba(22, 20, 17, 0.04)"></div>
+<div style="position:absolute;left:28px;top:456px"><span style="display:inline-block;background:#6FA37A;padding:2px 10px 8px;line-height:1"><span class="w0" style="display:inline-block;font-family: 'Playfair Display';font-weight:400;font-size:38px;letter-spacing:-0.01em;color:#F3EEDF;font-style:italic;white-space:nowrap">wear what</span></span></div><div style="position:absolute;left:28px;top:508px"><span style="display:inline-block;background:#6FA37A;padding:2px 10px 8px;line-height:1"><span class="w1" style="display:inline-block;font-family: 'Playfair Display';font-weight:400;font-size:38px;letter-spacing:-0.01em;color:#F3EEDF;font-style:italic;white-space:nowrap">feels</span></span></div><div style="position:absolute;left:28px;top:560px"><span style="display:inline-block;background:#6FA37A;padding:2px 10px 8px;line-height:1"><span class="w2" style="display:inline-block;font-family: 'Playfair Display';font-weight:400;font-size:38px;letter-spacing:-0.01em;color:#F3EEDF;font-style:italic;white-space:nowrap">right</span></span></div>
+<div class="tg sh" style="position:absolute;left:36px;right:36px;text-align:center;top:646px;font-family:'Inter',sans-serif;font-size:7px;font-weight:600;letter-spacing:.1em;line-height:1.7;text-transform:uppercase;color:#ffffff">a closet manifesto, written on a tuesday</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":405,"height":720}}'>
+class Component extends DCLogic {
+componentDidMount() {
+setTimeout(function () {
+var vs = document.querySelectorAll('video');
+for (var i = 0; i < vs.length; i++) { vs[i].muted = true; var p = vs[i].play(); if (p && p.catch) p.catch(function () {}); }
+}, 300);
+}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
