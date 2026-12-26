@@ -1278,6 +1278,13 @@ class Api:
         except Exception as e:
             return {"ok": False, "error": str(e), "items": []}
 
+    def error_dismiss(self, eid=""):
+        """清除錯誤回報（全公司看到的那份）：給 id 清一筆，不給就全部清掉"""
+        try:
+            return self._cloud("errorDismiss", {"id": eid or ""}, timeout=20)
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
     # ---------- 更新與錯誤回報 ----------
     def check_update(self):
         """到 GitHub Releases 看有沒有新版本"""

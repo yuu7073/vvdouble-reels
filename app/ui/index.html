@@ -430,7 +430,7 @@ input.ipt::placeholder{color:var(--faint)}
       <div style="display:flex;align-items:center;gap:10px"><div style="font-size:12px;color:var(--mute)" id="verInfo"></div><div class="sp"></div><button class="btn w sm" onclick="app.checkUpdate(true)">檢查更新</button><button class="btn w sm" onclick="app.errorReport()">複製錯誤紀錄</button></div>
       <div id="updBox" class="card" style="display:none;padding:12px 16px;gap:10px;align-items:center;border-color:var(--blue)"></div>
       <div class="card" style="padding:12px 16px;display:flex;flex-direction:column;gap:8px">
-        <div class="row"><div class="h">錯誤回報（全公司）</div><div class="sp"></div><button class="btn w sm" onclick="app.loadErrors()">重新整理</button></div>
+        <div class="row"><div class="h">錯誤回報（全公司）</div><div class="sp"></div><button class="btn w sm" onclick="app.dismissErrors()">全部清除</button><button class="btn w sm" onclick="app.loadErrors()">重新整理</button></div>
         <div id="errList" style="font-size:12.5px;color:var(--mute);max-height:260px;overflow:auto">—</div>
       </div>
     </div>
@@ -688,7 +688,8 @@ const app = {
   async lineSave(){ const t=$('#lnTok').value.trim(), sct=$('#lnSec').value.trim(); if(!t){ this.toast('請貼 Channel access token',true); return; } const r=await this.call('line_setup',t,sct); if(!r||!r.ok){ this.toast(r?r.error:'失敗',true); return; } $('#modal').classList.remove('show'); this.toast('已存到雲端'); this.lineStatus(); },
   async lineTest(){ const r=await this.call('line_ping',true); if(!r||!r.ok){ this.toast(r?(r.error||(r.errors||[]).join('；')||'失敗'):'失敗',true); return; } this.toast(`已送出到 ${r.sent} 個群組／好友`); },
   async loadErrors(){ const el=$('#errList'); el.textContent='讀取中…'; const r=await this.call('error_list'); if(!r||!r.ok){ el.textContent=r?r.error:'無法讀取'; return; } if(!r.items.length){ el.textContent='目前沒有錯誤回報'; return; }
-    el.innerHTML=r.items.map(it=>`<div style="padding:6px 0;border-bottom:1px solid var(--line)"><div><b style="color:var(--text)">${esc(it.computer||it.user||'')}</b>　${esc((it.at||'').replace('T',' ').slice(0,16))}　v${esc(it.version||'')}</div><div style="color:var(--red)">${esc(it.context||'')}：${esc(it.error||'')}</div></div>`).join(''); },
+    el.innerHTML=r.items.map(it=>`<div style="padding:6px 0;border-bottom:1px solid var(--line)"><div><b style="color:var(--text)">${esc(it.computer||it.user||'')}</b>　${esc((it.at||'').replace('T',' ').slice(0,16))}　v${esc(it.version||'')}</div><div style="display:flex;gap:8px;align-items:flex-start"><div style="color:var(--red);flex:1">${esc(it.context||'')}：${esc(it.error||'')}</div><button class="btn w sm" onclick="app.dismissErrors(${JSON.stringify(it.id||'').replace(/"/g,'&quot;')})">清除</button></div></div>`).join(''); },
+  async dismissErrors(id){ const r=await this.call('error_dismiss',id||''); if(!r||!r.ok){ this.toast(r?r.error:'清除失敗',true); return; } this.toast(id?'已清除':'已全部清除'); this.loadErrors(); },
   async errorReport(){ const r=await this.call('error_report'); if(!r) return; this.toast(r.ok?'已複製最近的紀錄，貼給 Vivian 即可':'複製失敗，紀錄檔在 '+r.file, !r.ok); },
 
   /* ---------- YouTube ＋ 商品頁 ---------- */
