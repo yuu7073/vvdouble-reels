@@ -3,7 +3,7 @@
 
 長度模式：
   "20"／"25"／"30"  固定總長：放得下幾段就幾段，放不下的略過（每位模特至少 1 段）
-  "fit"            依片段：選入幾支放幾段，秒數跟著算；上限 30 秒，超過就先把中段壓到 4 拍，再減近拍、再減滿版
+  "fit"            依片段：選入幾支放幾段，秒數跟著算；上限 30 秒，超過就先把中段壓到 4 拍，再減近拍（2 支以內不減）、再減滿版
 """
 import math
 
@@ -58,8 +58,8 @@ def choose_counts(n_m_avail, n_d_avail, n_models, mode, beat_len, has_layout):
             t = total_sec(n_m, n_d, mid, beat_len, has_layout)
             if t <= FIT_CAP:
                 return n_m, n_d, mid, t
-        # 還是太長：先減近拍，再減滿版（保留每位模特至少 1 段）
-        while n_d > 1 and total_sec(n_m, n_d, lo, beat_len, has_layout) > FIT_CAP:
+        # 還是太長：先減近拍（放了 2 支近拍就不省，3 支才開始減），再減滿版（保留每位模特至少 1 段）
+        while n_d > 2 and total_sec(n_m, n_d, lo, beat_len, has_layout) > FIT_CAP:
             n_d -= 1
         while n_m > max(1, n_models) and total_sec(n_m, n_d, lo, beat_len, has_layout) > FIT_CAP:
             n_m -= 1
