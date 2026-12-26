@@ -650,7 +650,14 @@ class Api:
             return None
         products = []
         for p in s.get("products") or []:
-            clips = [c for c in (p.get("clips") or []) if c.get("path") and os.path.exists(c["path"])]
+            clips = []
+            for c in p.get("clips") or []:
+                if not c.get("path"):
+                    continue
+                if not os.path.exists(c["path"]) and c.get("source") and os.path.exists(c["source"]):
+                    c = dict(c, path=c["source"])        # 轉檔快取被清掉：先指回原檔，產生前會再轉
+                if os.path.exists(c["path"]):
+                    clips.append(c)
             if not clips and not (p.get("name") or "").strip():
                 continue
             p = dict(p, clips=clips)
@@ -869,6 +876,10 @@ class Api:
                 # 太重的相機檔（舊的工作階段帶回來、或轉檔失敗的）在產生前再轉一次；轉過的直接用快取
                 for c in spec.get("clips") or []:
                     try:
+                        # 轉檔快取被清掉（放超過兩週／超過容量／按過清除）→ 回到原始檔重新轉，不要直接報找不到
+                        if c.get("path") and not os.path.exists(c["path"]) and c.get("source") and os.path.exists(c["source"]):
+                            self._emit("log", {"job": ji, "msg": f"{os.path.basename(c.get('source', ''))}：轉檔版已被清掉，從原檔重新轉"})
+                            c["path"] = c["source"]
                         p2, note = _maybe_transcode(c.get("path", ""), lambda ev, p: self._emit("log", {"job": ji, "msg": p.get("name", "")}))
                         if p2 != c.get("path"):
                             self._emit("log", {"job": ji, "msg": f"{os.path.basename(c.get('path', ''))}：{note}"})
@@ -2318,6 +2329,7 @@ class Api:
             items.append({"path": fp, "name": name, "title": titles.get(name, ""), "thumb": self._opening_thumb(fp),
                           "frame": self._opening_frame(fp),
                           "preview": ("/media?p=" + quote(webm)) if os.path.exists(webm) else ""})
+        self._opening_seen = {f for f in files if f.lower().endswith(".mov") and not f.startswith(".")}   # 給 _opening_watch 比對用
         return {"root": root, "items": items, "sync": sync}
 
     def _opening_sync(self):
@@ -2367,6 +2379,25 @@ class Api:
             traceback.print_exc()
         finally:
             self._opening_sync_state["running"] = False
+
+    def _opening_watch(self):
+        """開頭動畫資料夾多了或少了 .mov（不是自己下載的，例如直接放進 Dropbox）→ 通知介面重讀版型庫"""
+        try:
+            root = self._opening_root()
+            if not root:
+                return
+            names = {f for f in os.listdir(root) if f.lower().endswith(".mov") and not f.startswith(".")}
+            last = getattr(self, "_opening_seen", None)
+            if last is None:
+                self._opening_seen = names
+                return
+            if names != last:
+                added = len(names - last)
+                self._opening_seen = names
+                print(f"[開頭動畫] 資料夾有變動：+{added} -{len(last - names)}")
+                self._emit("openings_changed", {"root": root, "added": added})
+        except Exception as e:
+            print(f"[開頭動畫] 檢查資料夾失敗：{e}")
 
     def opening_pick(self, exclude=None):
         items = self.opening_list()["items"]
@@ -2837,9 +2868,13 @@ def main():
     threading.Thread(target=_prune_transcode, daemon=True).start()     # 開機順便清轉檔快取
     threading.Timer(20.0, api._face_learn_history).start()             # 開機 20 秒後背景從完成紀錄學人臉
     def _opening_sync_loop():
+        tick = 0
         while True:
-            api._opening_sync()
-            time.sleep(30 * 60)      # 之後每 30 分鐘再看一次有沒有新的開頭動畫
+            if tick % 10 == 0:
+                api._opening_sync()      # 每 30 分鐘看一次雲端有沒有新的
+            api._opening_watch()         # 每 3 分鐘看一次資料夾本身（別台電腦放進 Dropbox 的也要刷新）
+            tick += 1
+            time.sleep(3 * 60)
     threading.Thread(target=_opening_sync_loop, daemon=True).start()
 
     def _hook(args):
