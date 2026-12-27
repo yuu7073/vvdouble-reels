@@ -2897,8 +2897,24 @@ def _serve(api):
     return srv.server_address[1]
 
 
+def _single_instance():
+    """已經開著一個就不再開第二個（兩個同時跑會互搶 CPU、轉檔、資料夾監看）"""
+    try:
+        import ctypes
+        h = ctypes.windll.kernel32.CreateMutexW(None, False, "VVReels_SingleInstance")
+        if ctypes.windll.kernel32.GetLastError() == 183:   # ERROR_ALREADY_EXISTS
+            ctypes.windll.user32.MessageBoxW(None, "實穿草稿產生器已經開著了，請用原本的視窗。", "VV 實穿草稿產生器", 0x40)
+            return False
+        globals()["_MUTEX"] = h
+    except Exception:
+        pass
+    return True
+
+
 def main():
     import webview
+    if not _single_instance():
+        return
     api = Api()
     port = _serve(api)
     print(f"[啟動] 介面位址 http://127.0.0.1:{port}/")

@@ -240,7 +240,7 @@ class Layer:
 
     def finish(self):
         """陰影合成（text-shadow 0 1px 2px rgba(0,0,0,.45)）後回傳 RGBA"""
-        if self.shadow.getbbox():
+        if False and self.shadow.getbbox():
             sh = self.shadow.filter(ImageFilter.GaussianBlur(2 * K / 2))
             sh = sh.point(lambda v: int(v * 0.45))
             shadow_img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -326,7 +326,7 @@ def _ink(d):
 
 
 def _sh(d):
-    return d["variant"] == "white"
+    return False   # 不加陰影：縮圖和 CapCut 裡看起來像黑色細框
 
 
 def _mx(d, left, w):
