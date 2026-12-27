@@ -738,19 +738,29 @@ def render(layout_id, data, out_dir, prefix="card", layers=None):
     return paths
 
 
+_PREVIEW_LOCK = __import__("threading").Lock()
+
+
 def preview(layout_id, data, bg=None, size=(270, 480)):
-    """合成預覽圖（給介面縮圖用）：bg 可為 PIL 圖或 None（深灰底）"""
+    """合成預覽圖（給介面縮圖用）：bg 可為 PIL 圖或 None（深灰底）。用一半解析度畫，快 4 倍"""
+    global W, H, K
     d = norm(data)
     d["tag2"] = d.get("tag2") or TAG2_DEFAULT.get(str(layout_id), "")
     fn = BUILDERS.get(str(layout_id))
-    base = Image.new("RGBA", (W, H), (60, 60, 60, 255))
-    if bg is not None:
-        b = bg.convert("RGB")
-        r = max(W / b.width, H / b.height)
-        b = b.resize((int(b.width * r) + 1, int(b.height * r) + 1), Image.LANCZOS)
-        base.paste(b, ((W - b.width) // 2, (H - b.height) // 2))
-    if fn:
-        for name, L in fn(d).items():
-            if L.used:
-                base = Image.alpha_composite(base, L.finish())
-    return base.resize(size, Image.LANCZOS)
+    with _PREVIEW_LOCK:
+        W0, H0, K0 = W, H, K
+        W, H, K = 540, 960, 540 / MW
+        try:
+            base = Image.new("RGBA", (W, H), (60, 60, 60, 255))
+            if bg is not None:
+                b = bg.convert("RGB")
+                r = max(W / b.width, H / b.height)
+                b = b.resize((int(b.width * r) + 1, int(b.height * r) + 1), Image.BILINEAR)
+                base.paste(b, ((W - b.width) // 2, (H - b.height) // 2))
+            if fn:
+                for name, L in fn(d).items():
+                    if L.used:
+                        base = Image.alpha_composite(base, L.finish())
+        finally:
+            W, H, K = W0, H0, K0
+    return base.resize(size, Image.BILINEAR)
