@@ -140,6 +140,12 @@ function buildHtml(src, id) {
     body = body.replace(/<video[\s\S]*?<\/video>/g, '');                 // 影片由 CapCut 放
     body = body.replace(/(<div style="width: 405px; height: 720px;[^"]*?)background:\s*#[0-9a-fA-F]{3,8}\s*;?/, '$1background: transparent;');
   }
+  // Vol.2（131 起）：畫板上幾乎每支都壓一層暗色遮罩在影片上，成品看起來全部暗暗的（Vivian 2026-12-27：不要每一個都有暗色色調）
+  // → 淡的（alpha ≤ 0.16）拿掉，只留較深的（≥ 0.18，約三分之一支）
+  if (Number(id) >= 131) {
+    body = body.replace(/<div style="position: absolute; inset: 0; background: rgba\(\d+, \d+, \d+, (0?\.\d+|0|1)\)"><\/div>/g,
+      (m, a) => (parseFloat(a) <= 0.16 ? '' : m));
+  }
   // 貼紙圖（畫板附件 /_blob/<id>）改讀本機 emoji/<id>.png（Vol.2 也有 .jpg 示意照）
   const EMOJI_DIR = path.join(__dirname, 'emoji');
   body = body.replace(/src="\/_blob\/([0-9a-f]{32})"/g, (m, b) => {
