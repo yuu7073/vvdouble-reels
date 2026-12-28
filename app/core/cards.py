@@ -72,6 +72,7 @@ def _font_dir():
 FONT_FILES = {
     ("inter", 400): "Inter-Regular.ttf", ("inter", 500): "Inter-Medium.ttf", ("inter", 600): "Inter-SemiBold.otf",
     ("noto", 400): "NotoSansTC-Regular.ttf", ("noto", 600): "NotoSansTC-Bold.otf",
+    ("serif", 600): "NotoSerifTC-SemiBold.ttf",
     ("corm-i", 500): "Cormorant-MediumItalic.ttf", ("corm-i", 600): "Cormorant-SemiBoldItalic.ttf",
     ("corm", 600): "Cormorant-SemiBold.ttf",
     ("mono", 400): "JetBrainsMono-Regular.ttf", ("mono", 700): "JetBrainsMono-Bold.ttf",
@@ -87,7 +88,7 @@ def _font(fam, weight, px):
         weight = 600 if weight >= 600 else (500 if weight >= 500 else 400)
     elif fam == "corm-i":
         weight = 600 if weight >= 600 else 500
-    elif fam == "corm":
+    elif fam in ("corm", "serif"):
         weight = 600
     elif fam == "mono":
         weight = 700 if weight >= 600 else 400
@@ -121,11 +122,17 @@ class Layer:
     # --- 量測 ---
     @staticmethod
     def _runs(text, fam, weight, px):
-        """把字串拆成 (字, 字型) ，中文用 Noto、其他用指定字型"""
+        """把字串拆成 (字, 字型)：中文用 Noto 黑體，襯線體（Cormorant）旁的中文用宋體；其他用指定字型"""
         out = []
+        serif = fam in ("corm", "corm-i")
+        prev = ""
         for ch in text:
-            f = _font("noto", weight, px) if (fam != "noto" and _is_cjk(ch)) else _font(fam, weight, px)
+            cjk = _is_cjk(ch)
+            if serif and prev and " " not in (prev, ch) and cjk != _is_cjk(prev):
+                out.append((" ", _font(fam, weight, px * 0.5)))   # 中英交界留一點空隙
+            f = _font("serif" if serif else "noto", weight, px) if (fam != "noto" and cjk) else _font(fam, weight, px)
             out.append((ch, f))
+            prev = ch
         return out
 
     def width(self, text, fam="inter", weight=400, px=10, ls=0):
