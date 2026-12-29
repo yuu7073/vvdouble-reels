@@ -1271,6 +1271,7 @@ class Api:
                 if items:
                     _save_json(SHEET_CACHE, {"ts": time.time(), "kind_ok": int(data.get("v") or 0) >= 2,
                                              "items": {k: {a: b for a, b in v.items() if a != "img"} for k, v in items.items()}})
+                    self._emit("sheet_synced", {})      # 款別先出來，照片在後面慢慢補
                     self._sheet_images(items)
             except Exception as e:
                 print(f"[試算表] 讀取失敗：{type(e).__name__}: {e}")
@@ -1308,21 +1309,27 @@ class Api:
         import urllib.request
         from urllib.parse import urlparse
         from PIL import Image
-        for key, it in items.items():
+        from concurrent.futures import ThreadPoolExecutor
+        todo = {}                        # 同一張圖有貨號、品名兩個名字，只抓一次；新檔期先抓
+        for key, it in sorted(items.items(), key=lambda x: x[1]["day"], reverse=True):
             u = it.get("img") or ""
-            host = (urlparse(u).hostname or "").lower()
-            if urlparse(u).scheme != "https" or not (host == "docs.google.com" or host.endswith(".googleusercontent.com")):
-                continue
-            out = self._sheet_img_path(key)
-            if os.path.exists(out):
-                continue
+            p = urlparse(u)
+            host = (p.hostname or "").lower()
+            if p.scheme == "https" and (host == "docs.google.com" or host.endswith(".googleusercontent.com")) and not os.path.exists(self._sheet_img_path(key)):
+                todo.setdefault(u, []).append(self._sheet_img_path(key))
+
+        def grab(job):
+            u, outs = job
             try:
                 with urllib.request.urlopen(u, timeout=20) as r:
                     im = Image.open(io.BytesIO(r.read(15_000_000))).convert("RGB")
                 im.thumbnail((480, 640))
-                im.save(out, "JPEG", quality=82)
+                for out in outs:
+                    im.save(out, "JPEG", quality=82)
             except Exception as e:
                 print(f"[試算表] 圖片讀取失敗：{type(e).__name__}")
+        with ThreadPoolExecutor(6) as ex:
+            list(ex.map(grab, todo.items()))
 
     def _photo_index(self):
         """官網部門\\★檔期\\分類 底下每個資料夾就是一個商品；名稱前面常有 ok、組合價，比對時去掉"""
