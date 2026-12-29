@@ -10,7 +10,7 @@ import os
 import re
 import sys
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 W, H = 1080, 1920
 MW, MH = 405, 720
@@ -20,19 +20,22 @@ WHITE = "#ffffff"
 SITE = "WWW.VVDOUBLE.COM"
 
 # IG 安全區（設計稿單位）：上 94、下 158、右側 56（下半部）
+TOP = 54          # 上方文字的位置：故意壓進上方安全區，才不會壓到臉
 SAFE_TOP, SAFE_BOTTOM, SAFE_RIGHT = 94, 158, 56
 URL_BOTTOM = 32   # 網址：照她以前成品的位置，置中貼近底部（約 CapCut y=-0.9）
 
 LAYOUTS = [
     {"id": "01", "name": "標籤貼紙"},
     {"id": "02", "name": "細字幕條"},
-    {"id": "03", "name": "大尺碼數字"},
     {"id": "04", "name": "括號註記"},
     {"id": "08", "name": "一行資訊"},
     {"id": "09", "name": "底線名字"},
     {"id": "16", "name": "打字機"},
     {"id": "17", "name": "引號尺碼"},
 ]
+STICKER_DROP = 46         # 01 標籤貼紙：貼右邊的比左邊低多少
+STICKER_SIZE_FONT = {"fam": "hun", "weight": 400, "px": 15.5, "ls": 1}   # 01 尺碼的字體：圓體
+STICKER_SIDE = {"VVN": "left", "亮亮": "right"}   # 01 標籤貼紙：誰固定貼哪一邊
 TAGS = ["精選單品", "HOT ITEMS", "BEST SELLER", "100% 實穿無修圖", "實品零想像"]
 
 # 顏色名稱 → 色票（找不到的用灰色，介面上會提醒改）
@@ -75,6 +78,7 @@ FONT_FILES = {
     ("serif", 600): "NotoSerifTC-SemiBold.ttf",
     ("corm-i", 500): "Cormorant-MediumItalic.ttf", ("corm-i", 600): "Cormorant-SemiBoldItalic.ttf",
     ("corm", 600): "Cormorant-SemiBold.ttf",
+    ("hun", 400): "jf-openhuninn-2.1.ttf",
     ("mono", 400): "JetBrainsMono-Regular.ttf", ("mono", 700): "JetBrainsMono-Bold.ttf",
 }
 _FONT_CACHE = {}
@@ -92,6 +96,8 @@ def _font(fam, weight, px):
         weight = 600
     elif fam == "mono":
         weight = 700 if weight >= 600 else 400
+    elif fam == "hun":
+        weight = 400
     size = max(1, int(round(px * K)))
     key = (fam, weight, size)
     if key not in _FONT_CACHE:
@@ -112,17 +118,19 @@ def _is_cjk(ch):
 class Layer:
     """一層：文字（可帶陰影）＋實心形狀，全部畫在 1080×1920 透明底上"""
 
-    def __init__(self):
+    def __init__(self, serif=False):
+        self.serif = serif     # True＝這款的中文全部用宋體；False＝中文用黑體（襯線英文旁的中文仍是宋體）
         self.im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         self.d = ImageDraw.Draw(self.im)
         self.shadow = Image.new("L", (W, H), 0)      # 要加陰影的文字先畫進這張遮罩
         self.sd = ImageDraw.Draw(self.shadow)
         self.used = False
+        self.boxes = Image.new("L", (W, H), 0)       # 實心色塊的位置：色塊不加陰影（會像黑框）
+        self.bd = ImageDraw.Draw(self.boxes)
 
     # --- 量測 ---
-    @staticmethod
-    def _runs(text, fam, weight, px):
-        """把字串拆成 (字, 字型)：中文用 Noto 黑體，襯線體（Cormorant）旁的中文用宋體；其他用指定字型"""
+    def _runs(self, text, fam, weight, px):
+        """把字串拆成 (字, 字型)：中文照這一層的設定用宋體或黑體，其他用指定字型"""
         out = []
         serif = fam in ("corm", "corm-i")
         prev = ""
@@ -130,7 +138,7 @@ class Layer:
             cjk = _is_cjk(ch)
             if serif and prev and " " not in (prev, ch) and cjk != _is_cjk(prev):
                 out.append((" ", _font(fam, weight, px * 0.5)))   # 中英交界留一點空隙
-            f = _font("serif" if serif else "noto", weight, px) if (fam != "noto" and cjk) else _font(fam, weight, px)
+            f = _font("serif" if (serif or self.serif) else "noto", weight, px) if (cjk and fam != "hun") else _font(fam, weight, px)
             out.append((ch, f))
             prev = ch
         return out
@@ -195,6 +203,8 @@ class Layer:
 
     def rect(self, x0, y0, x1, y1, fill, radius=0, outline=None, width=1):
         box = [x0 * K, y0 * K, x1 * K, y1 * K]
+        if fill and y1 - y0 > 8:
+            self.bd.rectangle(box, fill=255)
         if radius:
             self.d.rounded_rectangle(box, radius=radius * K, fill=fill, outline=outline, width=max(1, int(round(width * K))))
         else:
@@ -204,6 +214,7 @@ class Layer:
     def rrect_sides(self, x0, y0, x1, y1, fill, radius, left=True, right=True):
         """只圓某一側的矩形"""
         box = [x0 * K, y0 * K, x1 * K, y1 * K]
+        self.bd.rectangle(box, fill=255)
         self.d.rounded_rectangle(box, radius=radius * K, fill=fill,
                                  corners=(left, right, right, left))
         self.used = True
@@ -245,19 +256,40 @@ class Layer:
         self.used = True
         return self.width(text, fam, weight, px, ls), lh
 
-    def finish(self):
-        """陰影合成（text-shadow 0 1px 2px rgba(0,0,0,.45)）後回傳 RGBA"""
-        if False and self.shadow.getbbox():
-            sh = self.shadow.filter(ImageFilter.GaussianBlur(2 * K / 2))
-            sh = sh.point(lambda v: int(v * 0.45))
-            shadow_img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-            shadow_img.putalpha(sh)
-            dx, dy = 0, int(round(1 * K))
-            moved = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-            moved.paste(shadow_img, (dx, dy))
-            out = Image.alpha_composite(moved, self.im)
-            return out
-        return self.im
+    def finish(self, shadow=False):
+        """回傳 RGBA。shadow=True 時文字下面墊一層很淡的陰影（Vivian 不要重的陰影，不要再加深）"""
+        if not shadow:
+            return self.im
+        a = ImageChops.subtract(self.im.getchannel("A"), self.boxes)
+        if not a.getbbox():
+            return self.im
+        a = a.filter(ImageFilter.GaussianBlur(1.6 * K)).point(lambda v: int(v * 0.16))
+        base = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        base.putalpha(ImageChops.offset(a, 0, int(round(0.8 * K))))
+        return Image.alpha_composite(base, self.im)
+
+    def vtext(self, cx, y, text, fam, weight, px, color, ls=0):
+        """直排一行字：中文直立往下排，英數和括號轉 90 度。cx＝這一行的中心；回傳結束的 y"""
+        f_cjk = _font("serif", 600, px)
+        f_lat = _font(fam, weight, px)
+        for tok in re.findall(r"[《》「」『』（）()]|[\x21-\x7e]+(?: +[\x21-\x7e]+)*|.", text):
+            if tok == " ":
+                y += px * 0.4
+                continue
+            if _is_cjk(tok[0]) and tok not in "《》「」『』（）":
+                self.d.text((cx * K, y * K), tok, font=f_cjk, fill=color, anchor="mt" if tok in "・·" else "ma")
+                y += px + ls
+                continue
+            f = f_cjk if _is_cjk(tok[0]) else f_lat
+            n = f.getlength(tok) / K
+            asc, desc = f.getmetrics()
+            strip = Image.new("L", (int(n * K) + 4, asc + desc), 0)
+            ImageDraw.Draw(strip).text((0, 0), tok, font=f, fill=255)
+            strip = strip.rotate(-90, expand=True)
+            self.im.paste(color, (int(cx * K - strip.width / 2), int((y + 1) * K)), strip)
+            y += n + ls + (0 if _is_cjk(tok[0]) else 2)
+        self.used = True
+        return y
 
 
 def wrap(layer, text, fam, weight, px, max_w, ls=0):
@@ -312,6 +344,11 @@ def size_label(size_text):
     return s.split()[0] if s else ""
 
 
+def spaced(size):
+    """'F舒適' → 'F 舒適'（尺碼和中文之間空一格）"""
+    return re.sub(r"(?<=[A-Za-z0-9])\s*(?=[\u4e00-\u9fff])", " ", size or "")
+
+
 def norm(d):
     """把引擎給的資料補齊預設值"""
     d = dict(d or {})
@@ -321,7 +358,10 @@ def norm(d):
     d.setdefault("tag", TAGS[0])
     d.setdefault("tag2", "")
     d.setdefault("url", SITE)
-    d.setdefault("variant", "dark")     # dark＝調整版（模特資訊深色）／white＝全白版
+    d["url"] = (d["url"] or "").upper()   # 網址一律大寫
+    d.setdefault("variant", "white")    # white＝白字無陰影／shadow＝白字有陰影
+    if d["variant"] != "white":         # 舊設定的 dark（黑字版）已取消，改用有陰影
+        d["variant"] = "shadow"
     d.setdefault("side", "left")        # 模特卡在哪一邊（避開人）
     d.setdefault("model", {"名字": "", "身高": "", "體重": ""})
     d.setdefault("size", "")
@@ -329,11 +369,11 @@ def norm(d):
 
 
 def _ink(d):
-    return WHITE if d["variant"] == "white" else INK
+    return WHITE
 
 
 def _sh(d):
-    return False   # 不加陰影：縮圖和 CapCut 裡看起來像黑色細框
+    return d["variant"] == "shadow"
 
 
 def _mx(d, left, w):
@@ -357,11 +397,22 @@ def _tag_ax(d, right):
 
 # ---------------- 商品資訊區塊（各版型共用） ----------------
 def info_block(L, d, bottom=168, left=24, right=70, lead=None, lead_gap=2, swatches=False, colors_as="names",
-               url_inline=True, url_gap=2, center=False, top=None):
-    """左下（或置中上方）的品名／顏色／尺碼／網址。lead=最上面的短語 (text, style dict) 或 None"""
+               url_inline=True, url_gap=2, center=False, top=None, align=None):
+    """左下（或置中上方）的品名／顏色／尺碼／網址。lead=最上面的短語 (text, style dict) 或 None。align：l／c／r"""
     color = WHITE
+    al = align or ("c" if center else "l")
+    center = al == "c"
     maxw = (MW - left - right) if not center else MW - 48
-    name_lines = wrap(L, d["product"], "noto", 400, 11, maxw)
+    nfam, nw, npx, nmin = ("corm", 600, 13, 11.5) if L.serif else ("noto", 400, 11, 10.5)
+    name = d["product"]                         # 品名：先縮一點點排成一行，真的太長才折成差不多長的兩行
+    while npx > nmin and L.width(name, nfam, nw, npx) > maxw:
+        npx -= 0.25
+    name_lines = wrap(L, name, nfam, nw, npx, maxw)
+    if len(name_lines) == 2:
+        half = L.width(name, nfam, nw, npx) / 2
+        while half < maxw and len(wrap(L, name, nfam, nw, npx, half)) > 2:
+            half += 4
+        name_lines = wrap(L, name, nfam, nw, npx, half)
     rows = []   # (kind, payload, height)
     if lead:
         t, st = lead
@@ -370,7 +421,7 @@ def info_block(L, d, bottom=168, left=24, right=70, lead=None, lead_gap=2, swatc
         else:
             rows.append(("text", (t, st), st.get("px", 8) * 1.25 + st.get("mb", lead_gap)))
     for ln in name_lines:
-        rows.append(("name", ln, 11 * 1.5))
+        rows.append(("name", ln, 13 * 1.4))
     # 顏色＋尺碼列
     rows.append(("meta", None, 9 * 1.25))
     if url_inline and d.get("url"):
@@ -378,20 +429,18 @@ def info_block(L, d, bottom=168, left=24, right=70, lead=None, lead_gap=2, swatc
     gap = 4
     total = sum(h for _, _, h in rows) + gap * (len(rows) - 1)
     y = (MH - bottom - total) if top is None else top
-    x = left
+    x = left if al != "r" else MW - right
+    ax = MW / 2 if center else x
     for kind, payload, h in rows:
         if kind == "pill":
             t, st = payload
-            if center:
-                L.pill(MW / 2, y, t, bg=st.get("bg", INK), fg=st.get("fg", WHITE), px=8, ls=1.5, anchor="c")
-            else:
-                L.pill(x, y, t, bg=st.get("bg", INK), fg=st.get("fg", WHITE), px=8, ls=1.5)
+            L.pill(ax, y, t, bg=st.get("bg", INK), fg=st.get("fg", WHITE), px=8, ls=1.5, anchor=al)
         elif kind == "text":
             t, st = payload
-            L.text(MW / 2 if center else x, y, t, st.get("fam", "inter"), st.get("weight", 400), st.get("px", 8), color,
-                   st.get("ls", 2.5), True, "c" if center else "l")
+            L.text(ax, y, t, st.get("fam", "inter"), st.get("weight", 400), st.get("px", 8), color,
+                   st.get("ls", 2.5), True, al)
         elif kind == "name":
-            L.text(MW / 2 if center else x, y, payload, "noto", 400, 11, color, 0, True, "c" if center else "l", lh=11 * 1.5)
+            L.text(ax, y, payload, nfam, nw, npx, color, 0, True, al, lh=13 * 1.4)
         elif kind == "meta":
             parts = []
             cols = d.get("colors") or []
@@ -412,7 +461,7 @@ def info_block(L, d, bottom=168, left=24, right=70, lead=None, lead_gap=2, swatc
                     widths.append(L.width(p, "inter", 400, 9, 1.5))
             dot_w = L.width("·", "inter", 400, 9, 1.5)
             total_w = sum(widths) + (len(parts) - 1) * (dot_w + 16)
-            cx = (MW - total_w) / 2 if center else x
+            cx = {"c": (MW - total_w) / 2, "r": x - total_w}.get(al, x)
             for i, (kind2, p) in enumerate(parts):
                 if kind2 == "swatches":
                     cy = y + h / 2
@@ -430,7 +479,7 @@ def info_block(L, d, bottom=168, left=24, right=70, lead=None, lead_gap=2, swatc
                     L.text(cx, y, "·", "inter", 400, 9, color, 1.5, True, "l")
                     cx += dot_w + 8
         elif kind == "url":
-            L.text(MW / 2 if center else x, y + url_gap, payload, "inter", 400, 9, color, 2.5, True, "c" if center else "l")
+            L.text(ax, y + url_gap, payload, "inter", 400, 9, color, 2.5, True, al)
         y += h + gap
     return y
 
@@ -444,41 +493,48 @@ def _lum(hx):
         return 0.5
 
 
+URL_TOP = 46      # 網址放上面的版型
+
+
+def url_top(L, d):
+    L.text(MW / 2, URL_TOP, d["url"], "inter", 400, 9, WHITE, 2.5, True, "c")
+
+
 def url_center(L, d, bottom=168):
     L.text(MW / 2, MH - bottom - 9 * 1.25, d["url"], "inter", 400, 9, WHITE, 2.5, True, "c")
 
 
 # ---------------- 各版型 ----------------
 def L01(d):
-    ink = _ink(d)
     out = {}
-    T = Layer()   # 短語（左上）
-    tx, ta = (MW - 24, "r") if d["side"] == "left" else (24, "l")   # 短語跟貼紙相反邊
-    T.text(tx, 104, d["tag"], "inter", 400, 8, ink, 2.5, _sh(d), ta)
-    out["tag"] = T
-    M = Layer()   # 貼紙（設計稿在 left:262 top:432，右邊；人在右邊時鏡到左邊）
+    M = Layer()   # 貼紙：平的那側貼齊畫面邊，另一側圓角
     m = d["model"]
     name_w = M.width(m.get("名字", ""), "inter", 600, 12)
     hw = model_text(m)
-    hw_w = M.width(hw, "inter", 400, 10)
-    left_w = max(name_w, hw_w) + 20
-    size_w = M.width(d["size"], "inter", 600, 15) + 20
+    left_w = max(name_w, M.width(hw, "inter", 400, 10)) + 24
+    size = spaced(d["size"])
+    sf = STICKER_SIZE_FONT
+    size_w = M.width(size, **sf) + 26
     h = 7 + 12 * 1.25 + 10 * 1.25 + 7
     w = left_w + size_w
-    x = 262 if d["side"] == "right" else MW - 262 - w   # 設計稿預設放右邊
-    y = 432
-    M.rrect_sides(x, y, x + w, y + h, "#ffffff", 8, True, True)
-    M.rrect_sides(x + left_w, y, x + w, y + h, INK, 8, False, True)
-    M.text(x + 10, y + 7, m.get("名字", ""), "inter", 600, 12, INK)
-    M.text(x + 10, y + 7 + 12 * 1.25, hw, "inter", 400, 10, "#555555")
-    M.text(x + left_w + 10, y + (h - 15 * 1.25) / 2, d["size"], "inter", 600, 15, WHITE)
+    on_left = d["side"] == "left"
+    x = 0 if on_left else MW - w
+    y = 432 if on_left else 432 + STICKER_DROP   # 左右不同高，換模特時不會像原地跳
+    M.rrect_sides(x, y, x + left_w, y + h, "#ffffff", 0 if on_left else 10, not on_left, False)
+    M.rrect_sides(x + left_w, y, x + w, y + h, INK, 10 if on_left else 0, False, on_left)
+    M.text(x + 12, y + 7, m.get("名字", ""), "inter", 600, 12, INK)
+    M.text(x + 12, y + 7 + 12 * 1.25, hw, "inter", 400, 10, "#555555")
+    M.text(x + left_w + 13, y + (h - sf["px"] * 1.25) / 2, size, color=WHITE, **sf)
     out["model"] = M
-    I = Layer()
-    info_block(I, d, url_inline=False, bottom=168, swatches=True)
-    out["info"] = I
-    U = Layer()
-    url_center(U, d, bottom=URL_BOTTOM)
+    U = Layer()   # 網址和品名放上面（跟沒放字卡時的排法一樣）
+    url_top(U, d)
     out["url"] = U
+    I = Layer()
+    info_block(I, d, url_inline=False, top=URL_TOP + 19, center=True, swatches=True)
+    out["info"] = I
+    T = Layer()   # 短語放原本網址的位置
+    T.text(MW / 2, MH - URL_BOTTOM - 12 * 1.25, d["tag"], "inter", 400, 11, WHITE, 2.5, _sh(d), "c")
+    out["tag"] = T
     return out
 
 
@@ -492,10 +548,10 @@ def L02(d):
     parts = [(nm, {"fam": "inter", "weight": 600, "px": 11, "color": INK}),
              ("|", None), (hw, {"fam": "inter", "weight": 400, "px": 11, "color": "#444444"}),
              ("|", None), ("WEARING", {"fam": "inter", "weight": 400, "px": 11, "color": "#444444"}),
-             (d["size"], {"fam": "inter", "weight": 600, "px": 13, "color": INK, "pre": 5})]
+             (spaced(d["size"]), {"fam": "inter", "weight": 400, "px": 11, "color": "#444444", "pre": 5, "ls": 1})]
     ws = []
     for t, s in parts:
-        ws.append(1 if s is None else B.width(t, s["fam"], s["weight"], s["px"]))
+        ws.append(1 if s is None else B.width(t, s["fam"], s["weight"], s["px"], s.get("ls", 0)))
     total = 0
     for (t, s), w in zip(parts, ws):
         total += (20 + 1) if s is None else w + (s.get("pre", 0))
@@ -519,42 +575,14 @@ def L02(d):
             cx += 21
         else:
             cx += s.get("pre", 0)
-            B.text(cx, y0 + 7, t, s["fam"], s["weight"], s["px"], s["color"], 0, False, "l", lh=13 * 1.25)
+            B.text(cx, y0 + 7, t, s["fam"], s["weight"], s["px"], s["color"], s.get("ls", 0), False, "l", lh=13 * 1.25)
             cx += w
     out["model"] = B
-    T = Layer()
-    ax, aa = (24, "l") if d["side"] == "left" else (MW - 24, "r")
-    T.pill(ax, MH - 218 - (8 * 1.25 + 4), d["tag"], bg=INK, fg=WHITE, anchor=aa)
+    T = Layer()   # 短語：置中，在品名上面
+    T.pill(MW / 2, TOP - 8, d["tag"], bg=INK, fg=WHITE, anchor="c")
     out["tag"] = T
     I = Layer()
-    info_block(I, d, top=104, center=True, url_inline=False)
-    out["info"] = I
-    U = Layer()
-    url_center(U, d, bottom=URL_BOTTOM)
-    out["url"] = U
-    return out
-
-
-def L03(d):
-    ink = _ink(d)
-    out = {}
-    M = Layer()
-    m = d["model"]
-    x = 22
-    sw =M.width(d["size"], "inter", 600, 92, -3)
-    mx = _mx(d, x, max(sw, 150))
-    M.outline_text(mx, 104, d["size"], "inter", 600, 92, ink, stroke=1.5, ls=-3, lh=92 * 0.9)
-    yy = 104 + 92 * 0.9 + 8
-    line = " · ".join([p for p in [m.get("名字", ""), model_text(m)] if p])
-    M.text(mx, yy, line, "inter", 400, 11, ink, 1.5, _sh(d))
-    M.text(mx, yy + 11 * 1.25 + 2, "WEARING", "inter", 400, 9, ink, 2, _sh(d))
-    out["model"] = M
-    T = Layer()
-    ax, aa = _tag_ax(d, 24)
-    T.pill(ax, 104, d["tag"], border=ink, fg=ink, radius=999, pad=(2, 8), anchor=aa)
-    out["tag"] = T
-    I = Layer()
-    info_block(I, d, url_inline=False, bottom=168, lead=(d["tag2"], {"px": 8, "ls": 2.5}) if d["tag2"] else None, colors_as="none")
+    info_block(I, d, top=TOP + 14, center=True, url_inline=False)
     out["info"] = I
     U = Layer()
     url_center(U, d, bottom=URL_BOTTOM)
@@ -565,7 +593,7 @@ def L03(d):
 def L04(d):
     ink = _ink(d)
     out = {}
-    M = Layer()
+    M = Layer(True)
     m = d["model"]
     l1 = f"( {m.get('名字', '')}, {m.get('身高', '')}cm )" if m.get("身高") else f"( {m.get('名字', '')} )"
     w1 = M.width(l1, "corm-i", 500, 26)
@@ -574,7 +602,7 @@ def L04(d):
     w3 = M.width(l3, "inter", 400, 9, 2)
     bw = max(w1, w2, w3)
     x = _mx(d, 26, bw)
-    y = 104
+    y = TOP
     M.text(x, y, l1, "corm-i", 500, 26, ink, 0, _sh(d), lh=26 * 1.1)
     y += 26 * 1.1
     M.rich(x, y, [("wearing — ", {"fam": "corm-i", "weight": 500, "px": 20, "color": ink}),
@@ -582,15 +610,15 @@ def L04(d):
     y += 20 * 1.2 + 6
     M.text(x, y, l3, "inter", 400, 9, ink, 2, _sh(d))
     out["model"] = M
-    T = Layer()
+    T = Layer(True)
     ax, aa = _tag_ax(d, 26)
-    T.text(ax, 104, f"[ {d['size_range']} ]" if d["size_range"] else "[ ]", "corm-i", 500, 18, ink, 0, _sh(d), aa)
-    T.text(ax, 104 + 18 * 1.25 + 4, d["tag"], "inter", 400, 8, ink, 2.5, _sh(d), aa)
+    T.text(ax, TOP, f"[ {d['size_range']} ]" if d["size_range"] else "[ ]", "corm-i", 500, 18, ink, 0, _sh(d), aa)
+    T.text(ax, TOP + 18 * 1.25 + 4, d["tag"], "inter", 400, 8, ink, 2.5, _sh(d), aa)
     out["tag"] = T
-    I = Layer()
+    I = Layer(True)
     info_block(I, d, url_inline=False, bottom=104, lead=(d["tag2"], {"fam": "corm-i", "weight": 500, "px": 13, "ls": 0}) if d["tag2"] else None, url_gap=44)
     out["info"] = I
-    U = Layer()
+    U = Layer(True)
     url_center(U, d, bottom=URL_BOTTOM)
     out["url"] = U
     return out
@@ -602,20 +630,17 @@ def L08(d):
     M = Layer()
     m = d["model"]
     line = " · ".join([p for p in [m.get("名字", ""), model_text(m)] if p]) + " · WEARING "
-    w = M.width(line, "inter", 400, 11, 1) + M.width(d["size"], "inter", 600, 11, 1)
+    w = M.width(line, "inter", 400, 11, 1) + M.width(spaced(d["size"]), "inter", 600, 11, 1)
     x = _mx(d, 24, w)
-    M.rich(x, 104, [(line, {"fam": "inter", "weight": 400, "px": 11, "color": ink, "ls": 1}),
-                    (d["size"], {"fam": "inter", "weight": 600, "px": 11, "color": ink, "ls": 1})], shadow=_sh(d))
+    M.rich(x, TOP, [(line, {"fam": "inter", "weight": 400, "px": 11, "color": ink, "ls": 1}),
+                    (spaced(d["size"]), {"fam": "inter", "weight": 600, "px": 11, "color": ink, "ls": 1})], shadow=_sh(d))
     out["model"] = M
     T = Layer()
     ax, aa = _tag_ax(d, 24)
-    if d["variant"] == "white":
-        T.pill(ax, 104, d["tag"], bg=WHITE, fg=INK, anchor=aa)
-    else:
-        T.pill(ax, 104, d["tag"], bg=INK, fg=WHITE, anchor=aa)
+    T.pill(ax, TOP, d["tag"], bg=WHITE, fg=INK, anchor=aa)
     out["tag"] = T
     I = Layer()
-    info_block(I, d, url_inline=False, bottom=204, lead=(d["tag2"], {"px": 10, "ls": 2.5, "mb": 2}) if d["tag2"] else None, colors_as="count")
+    info_block(I, d, url_inline=False, bottom=URL_BOTTOM + 24, center=True, lead=(d["tag2"], {"px": 10, "ls": 2.5, "mb": 2}) if d["tag2"] else None)
     out["info"] = I
     U = Layer()
     url_center(U, d, bottom=URL_BOTTOM)
@@ -626,30 +651,30 @@ def L08(d):
 def L09(d):
     ink = _ink(d)
     out = {}
-    M = Layer()
+    M = Layer(True)
     m = d["model"]
     nm = m.get("名字", "")
     nw = M.width(nm, "inter", 500, 16, 1)
-    sw = M.width(d["size"], "inter", 600, 30)
+    sw = M.width(d["size"], "corm", 600, 32)
     bw = nw + 10 + sw
     x = _mx(d, 24, bw)
     # 名字＋底線（底線在名字下 3px），尺碼大字底部對齊
     name_h = 16 * 1.25
     size_h = 30 * 0.9
-    base_y = 104 + max(name_h + 3 + 1.5, size_h)
+    base_y = TOP + max(name_h + 3 + 1.5, size_h)
     M.text(x, base_y - 1.5 - 3 - name_h, nm, "inter", 500, 16, ink, 1, _sh(d))
     M.rect(x, base_y - 1.5, x + nw, base_y, ink)
-    M.text(x + nw + 10, base_y - size_h, d["size"], "inter", 600, 30, ink, 0, _sh(d), lh=size_h)
-    M.text(x, 146, model_text(m), "inter", 400, 9, ink, 2, _sh(d))
+    M.text(x + nw + 10, base_y - size_h, d["size"], "corm", 600, 32, ink, 0, _sh(d), lh=size_h)
+    M.text(x, TOP + 42, model_text(m), "inter", 400, 9, ink, 2, _sh(d))
     out["model"] = M
-    T = Layer()
+    T = Layer(True)
     ax, aa = _tag_ax(d, 24)
-    T.pill(ax, 104, d["tag"], border=ink, fg=ink, radius=999, pad=(2, 8), anchor=aa)
+    T.pill(ax, TOP, d["tag"], border=ink, fg=ink, radius=999, pad=(3, 10), px=11, ls=.6, anchor=aa)
     out["tag"] = T
-    I = Layer()
+    I = Layer(True)
     info_block(I, d, url_inline=False, bottom=168, lead=(d["tag2"], {"px": 8, "ls": 2.5}) if d["tag2"] else None, swatches=True)
     out["info"] = I
-    U = Layer()
+    U = Layer(True)
     url_center(U, d, bottom=URL_BOTTOM)
     out["url"] = U
     return out
@@ -663,27 +688,39 @@ def L16(d):
     rows = [f"model  {m.get('名字', '')}", f"height {m.get('身高', '')}cm" if m.get("身高") else "",
             f"weight {m.get('體重', '')}kg" if m.get("體重") else ""]
     rows = [r for r in rows if r]
-    bw = max([M.width(r, "mono", 400, 10, .5) for r in rows] + [M.width("size   ", "mono", 400, 10, .5) + M.width(d["size"], "mono", 700, 10, .5) + 8,
+    bw = max([M.width(r, "mono", 400, 10, .5) for r in rows] + [M.width("size   ", "mono", 400, 10, .5) + M.width(spaced(d["size"]), "mono", 400, 10, .5) + 9,
               M.width("// " + d["tag2"], "mono", 400, 9, 1.5)])
     x = _mx(d, 24, bw)
-    y = 104
+    y = TOP
     lh = 10 * 1.7
     for r in rows:
         M.text(x, y, r, "mono", 400, 10, ink, .5, _sh(d), lh=lh)
         y += lh
     w, _ = M.rich(x, y, [("size   ", {"fam": "mono", "weight": 400, "px": 10, "color": ink, "ls": .5}),
-                         (d["size"], {"fam": "mono", "weight": 700, "px": 10, "color": ink, "ls": .5})], lh=lh, shadow=_sh(d))
-    # 游標
-    cy = y + lh / 2
-    M.rect(x + w + 2, cy - 5.5 + 1, x + w + 8, cy + 5.5 + 1, ink)
+                         (spaced(d["size"]), {"fam": "mono", "weight": 400, "px": 10, "color": ink, "ls": .5})], lh=lh, shadow=_sh(d))
+    # 游標：底線
+    M.rect(x + w + 3, y + lh - 3.4, x + w + 9, y + lh - 2.4, ink)
     y += lh + 8
     M.text(x, y, "// " + d["tag2"], "mono", 400, 9, ink, 1.5, _sh(d))
     out["model"] = M
-    I = Layer()
-    info_block(I, d, url_inline=False, bottom=168, lead=(d["tag2"], {"pill": True, "bg": INK, "fg": WHITE, "mb": 16}) if d["tag2"] else None)
+    I = Layer()   # 商品資訊：跟上面的模特資訊同一種打字機排法，英文欄名後面接一條底線
+    x0, x1 = 24, MW - 24
+    items = [("item", d["product"]), ("color", " / ".join(c.get("name", "") for c in d["colors"] if c.get("name"))), ("size", d["size_range"])]
+    items = [(k, v) for k, v in items if v]
+    y = MH - 40 - lh * len(items)
+    for k, v in items:
+        label = k + " _"
+        I.text(x0, y, label, "mono", 400, 10, WHITE, .5, _sh(d), lh=lh)
+        vx = x0 + I.width("color _ ", "mono", 400, 10, .5) + .5
+        vpx = 10.5
+        while vpx > 7 and I.width(v, "mono", 400, vpx, .3) > x1 - vx:
+            vpx -= 0.25
+        I.text(vx, y, v, "mono", 400, vpx, WHITE, .3, _sh(d), lh=lh)
+        y += lh
     out["info"] = I
     U = Layer()
-    url_center(U, d, bottom=URL_BOTTOM)
+    ux, ua = _tag_ax(d, 24)   # 網址放右上（模特資訊的對面）
+    U.text(ux, TOP, d["url"], "mono", 400, 9, WHITE, .5, _sh(d), ua, lh=10 * 1.7)
     out["url"] = U
     return out
 
@@ -691,7 +728,7 @@ def L16(d):
 def L17(d):
     ink = _ink(d)
     out = {}
-    M = Layer()
+    M = Layer(True)
     m = d["model"]
     qw = M.width("“", "corm", 600, 46)
     sw = M.width(d["size"], "corm", 600, 34)
@@ -699,30 +736,48 @@ def L17(d):
     x = _mx(d, 24, bw)
     # 引號 opacity .6
     qc = ink + "99" if ink.startswith("#") and len(ink) == 7 else ink
-    y = 104
+    y = TOP
     M.rich(x, y, [("“", {"fam": "corm", "weight": 600, "px": 46, "color": qc}),
                   (d["size"], {"fam": "corm", "weight": 600, "px": 34, "color": ink}),
                   ("”", {"fam": "corm", "weight": 600, "px": 46, "color": qc})], lh=34, gap=4, shadow=_sh(d))
     line = " · ".join([p for p in [m.get("名字", ""), model_text(m)] if p])
-    M.text(_mx(d, 26, M.width(line, "inter", 400, 9, 2)), 150, line, "inter", 400, 9, ink, 2, _sh(d))
+    M.text(_mx(d, 26, M.width(line, "inter", 400, 9, 2)), TOP + 46, line, "inter", 400, 9, ink, 2, _sh(d))
     out["model"] = M
-    T = Layer()
+    T = Layer(True)
     ax, aa = _tag_ax(d, 24)
-    T.text(ax, 104, d["tag"].lower() if re.fullmatch(r"[A-Za-z0-9 %]+", d["tag"]) else d["tag"], "corm-i", 500, 13, ink, 0, _sh(d), aa)
+    T.text(ax, TOP, d["tag"].lower() if re.fullmatch(r"[A-Za-z0-9 %]+", d["tag"]) else d["tag"], "corm-i", 500, 13, ink, 0, _sh(d), aa)
     out["tag"] = T
-    I = Layer()
-    info_block(I, d, url_inline=False, bottom=168, lead=(d["tag2"], {"px": 8, "ls": 2.5}) if d["tag2"] else None, swatches=True)
+    I = Layer(True)
+    # 品名直排在空的那一側，不壓到人
+    top, room = 186, MH - URL_BOTTOM - 60 - 186
+    px = 13
+    probe = Layer(True)
+    n = probe.vtext(100, 0, d["product"], "corm", 600, px, WHITE, 1.5)
+    if n > room:
+        px = max(9, px * room / n)
+    x1, x2 = (32, 52) if d["side"] == "left" else (MW - 32, MW - 52)
+    I.vtext(x1, top, d["product"], "corm", 600, px, WHITE, 1.5 * px / 13)
+    yy = top + 2
+    if d["tag2"]:
+        yy = I.vtext(x2, yy, d["tag2"], "inter", 400, 9, WHITE, 2) + 8
+    for c in d.get("colors") or []:
+        hx = c.get("hex") or "#bbbbbb"
+        I.circle(x2, yy + 4, 4, hx, outline=("#ffffff99" if _lum(hx) < 0.35 else "#00000040"), width=1)
+        yy += 12
+    if d.get("size_range"):
+        I.vtext(x2, yy + 4, f"SIZE {d['size_range']}", "inter", 400, 9, WHITE, 1.5)
+    I.used = True
     out["info"] = I
-    U = Layer()
+    U = Layer(True)
     url_center(U, d, bottom=URL_BOTTOM)
     out["url"] = U
     return out
 
 
 # 第二句短語（商品資訊區上方那行）的預設；介面可自由輸入
-TAG2_DEFAULT = {"03": "100% 實穿無修圖", "04": "hot items", "08": "實品零想像", "09": "BEST SELLER", "16": "HOT ITEMS", "17": "精選單品 · 實品零想像"}
+TAG2_DEFAULT = {"04": "hot items", "09": "BEST SELLER", "16": "HOT ITEMS", "17": "精選單品 · 實品零想像"}
 
-BUILDERS = {"01": L01, "02": L02, "03": L03, "04": L04, "08": L08, "09": L09, "16": L16, "17": L17}
+BUILDERS = {"01": L01, "02": L02, "04": L04, "08": L08, "09": L09, "16": L16, "17": L17}
 
 
 def render(layout_id, data, out_dir, prefix="card", layers=None):
@@ -733,12 +788,13 @@ def render(layout_id, data, out_dir, prefix="card", layers=None):
     if not fn:
         return {}
     built = fn(d)
+    sh = _sh(d)
     os.makedirs(out_dir, exist_ok=True)
     paths = {}
     for name, L in built.items():
         if not L.used or (layers and name not in layers):
             continue
-        im = L.finish()
+        im = L.finish(sh)
         p = os.path.join(out_dir, f"{prefix}_{layout_id}_{name}.png")
         im.save(p)
         paths[name] = p
@@ -767,7 +823,7 @@ def preview(layout_id, data, bg=None, size=(270, 480)):
             if fn:
                 for name, L in fn(d).items():
                     if L.used:
-                        base = Image.alpha_composite(base, L.finish())
+                        base = Image.alpha_composite(base, L.finish(_sh(d)))
         finally:
             W, H, K = W0, H0, K0
     return base.resize(size, Image.BILINEAR)

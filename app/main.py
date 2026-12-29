@@ -935,7 +935,8 @@ class Api:
                 # 字卡版型：random → 這批不重複、最近用過的往後排
                 try:
                     cd = spec.get("card") or {}
-                    if (cd.get("layout") or "") == "random":
+                    lay = str(cd.get("layout") or "")
+                    if lay == "random" or (lay and lay not in cards.BUILDERS):   # 已取消的版型（例如 03）也改成自動挑
                         used = [(j.get("card") or {}).get("layout") for j in jobs if j is not spec]
                         cd["layout"] = self.card_pick(exclude=[u for u in used if u and u != "random"])
                         spec["card"] = cd

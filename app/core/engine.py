@@ -192,27 +192,27 @@ def _opening_slots(script, layout_track, opening_path, tdur, out_segments, log):
 
 
 def _card_variant(card_clips):
-    """自動選調整版／全白版：看第一段模特實拍左上角（模特資訊的位置）亮不亮"""
+    """自動選白字有沒有陰影：第一段模特實拍的上方（模特資訊的位置）偏亮就加陰影"""
     try:
         import subprocess
         import numpy as np
         c = next((c for c in card_clips if c.get("path")), None)
         if not c or g.vision is None:
-            return "dark"
+            return "shadow"
         exe = g.vision._ffmpeg()
         r = subprocess.run([exe, "-hide_banner", "-ss", f"{c['src'] + min(0.5, c['dur'] / SEC / 2):.2f}", "-i", c["path"], "-frames:v", "1",
                             "-vf", "scale=108:192", "-f", "rawvideo", "-pix_fmt", "gray", "-"],
                            capture_output=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         buf = r.stdout
         if len(buf) < 108 * 192:
-            return "dark"
+            return "shadow"
         fr = np.frombuffer(buf[:108 * 192], dtype=np.uint8).reshape(192, 108)
-        # 上方 104~200（設計稿）＝ 28~53 列；左右各看一半，取較亮那邊（模特卡會放較空的那邊）
-        band = fr[28:54, :].astype(np.float32) / 255.0
+        # 上方 50~150（設計稿）＝ 14~40 列；左右各看一半，取較亮那邊（模特卡會放較空的那邊）
+        band = fr[14:41, :].astype(np.float32) / 255.0
         lum = max(band[:, :54].mean(), band[:, 54:].mean())
-        return "dark" if lum > 0.55 else "white"
+        return "shadow" if lum > 0.4 else "white"
     except Exception:
-        return "dark"
+        return "shadow"
 
 
 def build_draft(spec, models, log=None, progress=None):
@@ -764,12 +764,16 @@ def build_draft(spec, models, log=None, progress=None):
     if card_on:
         try:
             variant = (card_cfg.get("variant") or "auto").strip()
-            if variant not in ("dark", "white"):
+            if variant == "dark":          # 舊設定的黑字版已取消
+                variant = "shadow"
+            if variant not in ("shadow", "white"):
                 variant = _card_variant(card_clips)
             data = {"product": base_name, "colors": card_cfg.get("colors") or [], "size_range": card_cfg.get("size_range") or "",
                     "tag": (card_cfg.get("tag") or "").strip() or cards.TAGS[0], "tag2": (card_cfg.get("tag2") or "").strip(),
                     "url": g.SITE_TEXT, "variant": variant}
             runs = [c for c in card_clips if c["t0"] + c["dur"] > card_t0]
+            if card_id == "01":            # 標籤貼紙：固定的模特固定貼同一邊（其他模特照人站的位置）
+                runs = [dict(c, side=cards.STICKER_SIDE.get(c["model"]["名字"], c["side"])) for c in runs]
             # 短語固定不動：放在模特卡多數時間的另一邊
             left_t = sum(c["dur"] for c in runs if c["side"] == "left")
             right_t = sum(c["dur"] for c in runs if c["side"] == "right")
@@ -812,7 +816,7 @@ def build_draft(spec, models, log=None, progress=None):
                         dy = -(28 * cards.K) / (g.HEIGHT / 2)    # 跟短語撞到同一邊：往下 28（設計稿 px）
                     script.add_segment(cc.VideoSegment(cc.VideoMaterial(cache[k]), cc.Timerange(m["t0"], m["dur"]), volume=0.0,
                                                        clip_settings=ClipSettings(transform_y=dy)), tr)
-            _log(log, f"字卡版型「{card_id} {next((x['name'] for x in cards.LAYOUTS if x['id'] == card_id), '')}」（{'全白' if variant == 'white' else '調整版'}，{len(merged)} 段模特卡）")
+            _log(log, f"字卡版型「{card_id} {next((x['name'] for x in cards.LAYOUTS if x['id'] == card_id), '')}」（{'白字無陰影' if variant == 'white' else '白字有陰影'}，{len(merged)} 段模特卡）")
             card_runs = []           # 原本的 MODEL 卡文字不放
             layout_meta = dict(layout_meta or {}, hide_title=True, hide_site=True)   # 品名／網址文字也不放（已在字卡裡）
             layout_windows = list(layout_windows) + [(0, cursor)]
