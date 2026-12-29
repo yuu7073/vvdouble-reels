@@ -176,6 +176,11 @@ DEFAULT_SETTINGS = {
 SITE_URL = "https://www.vvdouble.com"
 TODO_CACHE = os.path.join(DATA_DIR, "todo_cache.json")
 STATUS_NAME = "實穿影片製作狀態.json"
+SHEET_CACHE = os.path.join(DATA_DIR, "sheet_cache.json")     # 上架排程試算表：款別、照片、上架日
+USES_SUBDIR = "版型使用紀錄"                                  # 官網部門底下，每台電腦各寫一個檔，互不覆蓋
+MUSIC_MAX_USES = 5                                            # 用滿就不再自動挑（還是可以手動選）
+OPENING_MAX_USES = 3
+PUBLISH_HOUR = 18                                             # 定時公開：上架日前一天的幾點
 
 
 def _load_json(path, default):
@@ -186,11 +191,27 @@ def _load_json(path, default):
         return default
 
 
+_SAVE_LOCK = threading.RLock()
+
+
 def _save_json(path, data):
     """寫 JSON：先寫 .tmp 再換名；Dropbox 同步中會短暫鎖檔（WinError 5／32），重試幾次，還是不行就直接覆寫"""
+    with _SAVE_LOCK:                     # 上傳和製作草稿會同時存紀錄，一次只寫一個
+        _save_json_locked(path, data)
+
+
+def _save_json_locked(path, data):
+    for i in range(5):
+        try:
+            text = json.dumps(data, ensure_ascii=False, indent=1)
+            break
+        except RuntimeError:             # 另一個執行緒剛好在改這份資料，等一下再轉
+            if i == 4:
+                raise
+            time.sleep(0.05)
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=1)
+        f.write(text)
     for i in range(6):
         try:
             os.replace(tmp, path)
@@ -199,7 +220,7 @@ def _save_json(path, data):
             time.sleep(0.3 * (i + 1))
     try:
         with open(path, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=1)
+            f.write(text)
     finally:
         try:
             os.remove(tmp)
@@ -533,7 +554,10 @@ class Api:
             except Exception as e:
                 print(f"人臉名單載入失敗：{e}")
                 self._faces = None
-        self._busy = False
+        self._busy = False             # 製作草稿／直播切款
+        self._pub_jobs = []            # 上傳排隊：[{id, name, ...}]，第一個是正在傳的；和製作互不影響
+        self._pub_lock = threading.Lock()
+        self._sheet_busy = False
         self._events = []
         self._lock = threading.Lock()
 
@@ -559,7 +583,7 @@ class Api:
         """介面每半秒來拿一次事件（不依賴後端推送）"""
         with self._lock:
             ev, self._events = self._events, []
-        return {"events": ev, "busy": self._busy}
+        return {"events": ev, "busy": self._busy, "uploads": self._uploads()}
 
     def _migrate_models_csv(self):
         models = []
@@ -616,6 +640,7 @@ class Api:
             # 版型（LOOKBOOK／相機／郵票…）已停用，改用開頭動畫；設定 show_layouts=true 可叫回來
             "layouts": layouts.list_layouts() if (layouts and self.settings.get("show_layouts")) else [],
             "openings": self.opening_list(),
+            "uses": self.layout_uses(),
             "cards": {"layouts": cards.LAYOUTS, "tags": cards.TAGS, "tag2": cards.TAG2_DEFAULT},
             "frozen": FROZEN,
             "log_file": LOG_FILE,
@@ -903,12 +928,12 @@ class Api:
                             self._emit("log", {"job": ji, "msg": "這個版型需要底圖，但找不到當期的形象擺拍／空景"})
                 except Exception:
                     traceback.print_exc()
-                # 一定要有音樂：沒選就從音樂庫隨機帶一首（這批不重複）
+                # 一定要有音樂：沒選就從音樂庫帶用最少、最久沒用的一首（這批不重複）
                 try:
                     mp = (spec.get("music") or {}).get("path") if spec.get("music") else None
                     if not mp or not os.path.exists(mp):
                         used = [(j.get("music") or {}).get("path") for j in jobs if j is not spec and j.get("music")]
-                        pick = self.music_pick("random", exclude=[u for u in used if u])
+                        pick = self.music_pick("least_used", exclude=[u for u in used if u])
                         if pick:
                             spec["music"] = {"path": pick["path"], "start": None}
                             self._emit("log", {"job": ji, "msg": f"沒選音樂，自動帶：{pick.get('name') or os.path.basename(pick['path'])}"})
@@ -916,7 +941,7 @@ class Api:
                             self._emit("log", {"job": ji, "msg": "沒選音樂，音樂庫也是空的，這支沒配樂"})
                 except Exception:
                     traceback.print_exc()
-                # 開頭動畫：random → 從開頭動畫庫挑一支（這批不重複、最近用過的往後排）
+                # 開頭動畫：random → 從開頭動畫庫挑沒用過的（這批不重複）
                 try:
                     op = (spec.get("opening") or "").strip()
                     if op == "random":
@@ -932,7 +957,7 @@ class Api:
                         spec["opening"] = ""
                 except Exception:
                     traceback.print_exc()
-                # 字卡版型：random → 這批不重複、最近用過的往後排
+                # 字卡版型：random → 這批不重複、用最少的先
                 try:
                     cd = spec.get("card") or {}
                     lay = str(cd.get("layout") or "")
@@ -1014,6 +1039,8 @@ class Api:
     def history_delete(self, ids):
         """刪除完成頁的紀錄（只刪 app 內的紀錄，不動 CapCut 草稿、YouTube、商品頁）"""
         ids = set(ids or [])
+        if any(self._uploading(i) for i in ids):
+            return {"ok": False, "error": "這支正在上傳，傳完再刪"}
         before = len(self.history)
         self.history = [h for h in self.history if h.get("id") not in ids]
         _save_json(HISTORY_FILE, self.history)
@@ -1024,6 +1051,8 @@ class Api:
         rec = next((h for h in self.history if h.get("id") == hist_id), None)
         if not rec:
             return {"ok": False, "error": "找不到紀錄"}
+        if self._uploading(hist_id):
+            return {"ok": False, "error": "這支正在上傳，傳完再改"}
         if rec.get("youtube_id"):
             return {"ok": False, "error": "這支已經上傳 YouTube，請先「撤下」再改綁"}
         new_name = (item or {}).get("name", "").strip()
@@ -1202,12 +1231,194 @@ class Api:
             tabs = sorted(kept, key=lambda t: (t["year"], t["month"], t["day"]), reverse=True)[:12]
         for t in tabs:
             t["ym"] = f"{t.get('year') or ''}-{t.get('month')}"
+        self._sheet_attach(tabs)
+        self._sheet_sync(force=force)
         cached_at = (cache or {}).get("ts") if (fresh and not force) or (err and source == "shopline") else dt.datetime.now().timestamp()
         return {"ok": True, "tabs": tabs, "status": self.todo_status()["status"], "error": err, "source": source,
+                "kind_ok": bool((_load_json(SHEET_CACHE, {}) or {}).get("kind_ok")), "sheet_busy": self._sheet_busy,
                 "cached_at": dt.datetime.fromtimestamp(cached_at or dt.datetime.now().timestamp()).strftime("%H:%M"),
                 "history_names": [h.get("name") for h in self.history if h.get("ok")],
                 "history_skus": [h.get("sku") for h in self.history if h.get("ok") and h.get("sku")]}
 
+
+    # ---------- 上架排程試算表：款別（形象款／特殊企劃款）、照片、上架日 ----------
+    def _sheet_attach(self, tabs):
+        """把試算表的款別貼到清單上（貨號優先，沒有再用品名）"""
+        c = _load_json(SHEET_CACHE, {}) or {}
+        by = c.get("items") or {}
+        for t in tabs:
+            for it in t.get("items", []):
+                x = by.get((it.get("sku") or "").upper()) or by.get(self._norm_name(it.get("name"))) or {}
+                it["kind"] = x.get("kind", "")
+
+    def _sheet_sync(self, force=False):
+        """背景讀試算表（分頁多時要一分多鐘），讀完通知介面。新版 Apps Script 只回近期檔期，很快"""
+        url = (self.settings.get("todo_url") or "").strip()
+        c = _load_json(SHEET_CACHE, {}) or {}
+        age = time.time() - float(c.get("ts") or 0)
+        keep = 600 if c.get("kind_ok") else 6 * 3600        # 舊版 Apps Script 很慢又沒有款別，不要一直抓
+        if not url or self._sheet_busy or (age < (60 if force else keep)):
+            return
+        self._sheet_busy = True
+
+        def work():
+            try:
+                import urllib.request
+                u = url + ("&" if "?" in url else "?") + "mode=extra&days=100"
+                with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "VVReels/1.0"}), timeout=240) as r:
+                    data = json.loads(r.read().decode("utf-8"))
+                items = self._sheet_items(data)
+                if items:
+                    _save_json(SHEET_CACHE, {"ts": time.time(), "kind_ok": int(data.get("v") or 0) >= 2,
+                                             "items": {k: {a: b for a, b in v.items() if a != "img"} for k, v in items.items()}})
+                    self._sheet_images(items)
+            except Exception as e:
+                print(f"[試算表] 讀取失敗：{type(e).__name__}: {e}")
+            finally:
+                self._sheet_busy = False
+                self._emit("sheet_synced", {})
+        threading.Thread(target=work, daemon=True).start()
+
+    def _sheet_items(self, data):
+        out = {}
+        for t in data.get("tabs") or []:
+            m = re.search(r"(20\d{2})-(\d{2})(\d{2})(?!\d)", t.get("tab", ""))
+            if not m or "清點" in t.get("tab", "") or "副本" in t.get("tab", ""):
+                continue
+            try:
+                day = dt.date(int(m.group(1)), int(m.group(2)), int(m.group(3))).isoformat()
+            except ValueError:
+                continue
+            for it in t.get("items") or []:
+                rec = {"day": day, "kind": re.sub(r"\s+", "", str(it.get("kind") or ""))[:20], "img": str(it.get("img") or "")}
+                for k in {(it.get("sku") or "").strip().upper(), self._norm_name(it.get("name"))}:
+                    if not k:
+                        continue
+                    old = out.get(k)
+                    if old is None or old["day"] <= day:       # 延期會出現在兩個分頁：用比較晚的那個
+                        out[k] = {**rec, "kind": rec["kind"] or (old or {}).get("kind", "")}
+        return out
+
+    def _sheet_img_path(self, key):
+        return os.path.join(THUMB_DIR, "sheet_" + hashlib.md5(key.encode("utf-8")).hexdigest()[:16] + ".jpg")
+
+    def _sheet_images(self, items):
+        """試算表裡的商品圖：網址很快會失效，讀到就存成縮圖。只接受 Google 的網址"""
+        import io
+        import urllib.request
+        from urllib.parse import urlparse
+        from PIL import Image
+        for key, it in items.items():
+            u = it.get("img") or ""
+            host = (urlparse(u).hostname or "").lower()
+            if urlparse(u).scheme != "https" or not (host == "docs.google.com" or host.endswith(".googleusercontent.com")):
+                continue
+            out = self._sheet_img_path(key)
+            if os.path.exists(out):
+                continue
+            try:
+                with urllib.request.urlopen(u, timeout=20) as r:
+                    im = Image.open(io.BytesIO(r.read(15_000_000))).convert("RGB")
+                im.thumbnail((480, 640))
+                im.save(out, "JPEG", quality=82)
+            except Exception as e:
+                print(f"[試算表] 圖片讀取失敗：{type(e).__name__}")
+
+    def _photo_index(self):
+        """官網部門\\★檔期\\分類 底下每個資料夾就是一個商品；名稱前面常有 ok、組合價，比對時去掉"""
+        now = time.time()
+        if getattr(self, "_photo_idx", None) and now - self._photo_idx[0] < 300:
+            return self._photo_idx[1]
+        root, out = self._bg_root(), []
+        try:
+            for d in sorted(os.listdir(root), reverse=True) if root else []:
+                p = os.path.join(root, d, "分類")
+                if not d.startswith("★") or not os.path.isdir(p):
+                    continue
+                for f in os.listdir(p):
+                    fp = os.path.join(p, f)
+                    if not f.startswith(".") and os.path.isdir(fp):
+                        out.append((self._photo_key(f), fp))
+        except Exception as e:
+            print(f"[照片] 讀分類資料夾失敗：{e}")
+        self._photo_idx = (now, out)
+        return out
+
+    def _photo_key(self, s):
+        return re.sub(r"[\W_]", "", re.sub(r"《.*?》", "", self._norm_name(s)))
+
+    def _photo_file(self, name):
+        q = self._photo_key(name)
+        if len(q) < 5:
+            return ""
+        hits = [fp for k, fp in self._photo_index() if q in k]
+        for folder in hits:
+            for dp, dns, fns in os.walk(folder):
+                dns[:] = sorted(x for x in dns if not x.startswith("."))
+                pics = [f for f in sorted(fns) if f.lower().endswith(IMAGE_EXT) and not f.startswith(".")]
+                if pics:
+                    return os.path.join(dp, pics[0])
+        return ""
+
+    def todo_photos(self, items):
+        """待製作清單的照片：先用 Dropbox 分類資料夾，沒有再用試算表的圖。回 {貨號或品名: 縮圖}"""
+        from PIL import Image, ImageOps
+        out = {}
+        for it in (items or [])[:12]:
+            sku, name = (it.get("sku") or "").strip(), it.get("name") or ""
+            key, jpg = sku or name, ""
+            try:
+                src = self._photo_file(name)
+                if src:
+                    jpg = os.path.join(THUMB_DIR, "todo_" + hashlib.md5(f"{src}|{os.path.getmtime(src)}".encode("utf-8")).hexdigest()[:16] + ".jpg")
+                    if not os.path.exists(jpg):
+                        with Image.open(src) as im:
+                            im.draft("RGB", (960, 1280))          # JPEG 直接用小尺寸解碼，快很多
+                            im = ImageOps.exif_transpose(im).convert("RGB")
+                            im.thumbnail((480, 640))
+                            im.save(jpg, "JPEG", quality=82)
+            except Exception as e:
+                print(f"[照片] {name[:20]}：{type(e).__name__}: {e}")
+                jpg = ""
+            if not jpg or not os.path.exists(jpg):
+                jpg = next((p for p in (self._sheet_img_path(k) for k in (sku.upper(), self._norm_name(name)) if k) if os.path.exists(p)), "")
+            out[key] = ""
+            if jpg:
+                with open(jpg, "rb") as f:
+                    out[key] = "data:image/jpeg;base64," + base64.b64encode(f.read()).decode("ascii")
+        return out
+
+    def publish_default(self, hist_id):
+        """定時公開的預設時間：上架日前一天 18:00；已經過了就用下一個 18:00；查不到上架日就留空給人選"""
+        rec = next((h for h in self.history if h.get("id") == hist_id), None)
+        if not rec:
+            return {"at": "", "day": ""}
+        sku, nm = (rec.get("sku") or "").strip().upper(), self._norm_name(rec.get("name"))
+        day = ""
+        # 官網排的上架日優先（延期的款在試算表會留在兩個分頁），官網清單沒有才看試算表
+        for t in ((_load_json(TODO_CACHE, {}) or {}).get("data") or {}).get("tabs", []):
+            if any((sku and (i.get("sku") or "").strip().upper() == sku) or self._norm_name(i.get("name")) == nm for i in t.get("items", [])):
+                try:
+                    day = dt.date(int(t["year"]), int(t["month"]), int(t["day"])).isoformat()
+                except Exception:
+                    pass
+                break
+        if not day:
+            by = (_load_json(SHEET_CACHE, {}) or {}).get("items") or {}
+            day = (by.get(sku) or by.get(nm) or {}).get("day", "")
+        if not day:
+            return {"at": "", "day": ""}
+        return {**self._publish_time(day, dt.datetime.now()), "day": day}
+
+    @staticmethod
+    def _publish_time(day, now):
+        at = dt.datetime.combine(dt.date.fromisoformat(day) - dt.timedelta(days=1), dt.time(PUBLISH_HOUR))
+        late = at <= now + dt.timedelta(minutes=15)
+        if late:
+            at = dt.datetime.combine(now.date(), dt.time(PUBLISH_HOUR))
+            if at <= now + dt.timedelta(minutes=15):
+                at += dt.timedelta(days=1)
+        return {"at": at.strftime("%Y-%m-%dT%H:%M"), "late": late}
 
     # ---------- 匯出自動偵測：成品資料夾一出現對應檔案就自動勾「已匯出」 ----------
     def _watch_exports(self):
@@ -1341,6 +1552,8 @@ class Api:
         import tempfile
         if not FROZEN:
             return {"ok": False, "error": "開發模式不支援自動更新"}
+        if self._busy or self._uploads():
+            return {"ok": False, "error": "還在上傳或製作草稿，做完再更新"}
         try:
             self._emit("update_progress", {"msg": "下載中…", "pct": 0})
             tmp = os.path.join(tempfile.gettempdir(), "vvreels_update.zip")
@@ -1946,58 +2159,23 @@ class Api:
         path = rec.get("export_file") or self._find_export(rec["name"])
         if not path or not os.path.exists(path):
             return {"ok": False, "error": "成品資料夾裡沒有這支影片，請先勾「已匯出」"}
-        if self._busy:
-            return {"ok": False, "error": "正在處理中"}
-        self._busy = True
-        threading.Thread(target=self._publish_worker, args=(rec, path, title, list(product_ids or []), options or {}), daemon=True).start()
-        return {"ok": True}
+        with self._pub_lock:
+            if any(j["id"] == hist_id for j in self._pub_jobs):
+                return {"ok": False, "error": "這支已經在上傳或排隊中"}
+            self._pub_jobs.append({"id": hist_id, "rec": rec, "path": path, "title": title,
+                                   "ids": list(product_ids or []), "options": options or {}, "pct": 0, "msg": "排隊中"})
+            start = len(self._pub_jobs) == 1
+        if start:
+            threading.Thread(target=self._publish_worker, daemon=True).start()
+        return {"ok": True, "queued": not start}
 
-    def batch_publish(self, items, options=None):
-        """批次：items=[{id, title?, product_ids?}]；沒給標題就用 AI 第一句、沒給商品就用同名各色。一支一支做，失敗不中斷"""
-        if self._busy:
-            return {"ok": False, "error": "正在處理中"}
-        jobs = []
-        for it in items or []:
-            rec = next((h for h in self.history if h.get("id") == it.get("id")), None)
-            if rec:
-                jobs.append((rec, it))
-        if not jobs:
-            return {"ok": False, "error": "沒有可處理的項目"}
-        self._busy = True
-        threading.Thread(target=self._batch_worker, args=(jobs, options or {}), daemon=True).start()
-        return {"ok": True, "n": len(jobs)}
+    def _uploads(self):
+        with self._pub_lock:
+            return [{"id": j["id"], "name": j["rec"].get("name", ""), "pct": j.get("pct") or 0, "msg": j.get("msg") or ""} for j in self._pub_jobs]
 
-    def _batch_worker(self, jobs, options):
-        n = len(jobs)
-        done = 0
-        try:
-            for i, (rec, it) in enumerate(jobs):
-                hid = rec["id"]
-                self._emit("batch_progress", {"i": i, "n": n, "id": hid, "name": rec.get("name")})
-                try:
-                    path = rec.get("export_file") or self._find_export(rec["name"])
-                    if not rec.get("youtube_id") and (not path or not os.path.exists(path)):
-                        raise RuntimeError("找不到成品檔")
-                    title = it.get("title") or rec.get("youtube_title") or ""
-                    if not title and not rec.get("youtube_id"):
-                        try:
-                            t = self.yt_titles(hid)
-                            title = (t.get("titles") or [""])[0]
-                        except Exception:
-                            title = ""
-                    ids = it.get("product_ids")
-                    if ids is None and options.get("embed", True):
-                        ids = [i for grp in self._product_groups(rec) for i in grp["ids"]]
-                    if not options.get("embed", True):
-                        ids = []
-                    ok = self._publish_one(rec, path, title, list(ids or []), options)
-                    done += 1 if ok else 0
-                except Exception as e:
-                    traceback.print_exc()
-                    self._emit("pub_done", {"id": hid, "ok": False, "error": str(e), "record": rec})
-        finally:
-            self._busy = False
-            self._emit("batch_done", {"n": n, "done": done})
+    def _uploading(self, hist_id):
+        with self._pub_lock:
+            return any(j["id"] == hist_id for j in self._pub_jobs)
 
     def yt_set_status(self, hist_id, privacy="public", publish_at=""):
         """改單支的公開狀態（立即公開／私人／定時公開）"""
@@ -2020,6 +2198,8 @@ class Api:
         rec = next((h for h in self.history if h.get("id") == hist_id), None)
         if not rec or not rec.get("youtube_id"):
             return {"ok": False, "error": "這筆沒有上傳紀錄"}
+        if self._uploading(hist_id):
+            return {"ok": False, "error": "這支還在處理中，等它做完再撤下"}
         vid = rec["youtube_id"]
         msgs = []
         try:
@@ -2079,18 +2259,33 @@ class Api:
                  "#VVDOUBLE #大尺碼不是特例 #肉肉女孩"]
         return "\n".join(lines)[:4900]
 
-    def _publish_worker(self, rec, path, title, product_ids, options=None):
-        try:
-            self._publish_one(rec, path, title, product_ids, options or {})
-        finally:
-            self._busy = False
+    def _publish_worker(self):
+        """一支一支傳，傳完接下一支；失敗的不影響後面"""
+        while True:
+            with self._pub_lock:
+                if not self._pub_jobs:
+                    return
+                j = self._pub_jobs[0]
+            try:
+                self._publish_one(j["rec"], j["path"], j["title"], j["ids"], j["options"], job=j)
+            except Exception:
+                traceback.print_exc()
+            with self._pub_lock:
+                self._pub_jobs.pop(0)
+                if not self._pub_jobs:
+                    return
 
-    def _publish_one(self, rec, path, title, product_ids, options):
+    def _publish_one(self, rec, path, title, product_ids, options, job=None):
         """上傳 YouTube（可選 公開／私人／定時公開）＋放到商品頁；回傳成功與否，事件照舊發 pub_progress／pub_done"""
         import urllib.request
         import urllib.error
         hid = rec["id"]
-        emit = lambda step, msg, pct=None: self._emit("pub_progress", {"id": hid, "step": step, "msg": msg, "pct": pct})
+        def emit(step, msg, pct=None):
+            if job is not None:
+                job["msg"] = msg
+                if pct is not None:
+                    job["pct"] = pct
+            self._emit("pub_progress", {"id": hid, "step": step, "msg": msg, "pct": pct})
         try:
             if not rec.get("youtube_id"):
                 emit("auth", "取得 YouTube 授權…")
@@ -2441,14 +2636,58 @@ class Api:
         except Exception as e:
             print(f"[開頭動畫] 檢查資料夾失敗：{e}")
 
-    def card_pick(self, exclude=None):
+    # ---------- 開頭／字卡用過幾次 ----------
+    def _uses_dir(self):
+        root = self._bg_root()
+        return os.path.join(root, USES_SUBDIR) if root else ""
+
+    def _uses_mine(self):
+        """這台電腦的次數：直接從完成紀錄算（刪掉的、重做取代掉的草稿不算）"""
+        op, cd = {}, {}
+        for h in self.history:
+            if not h.get("ok"):
+                continue
+            if h.get("opening"):
+                k = os.path.splitext(os.path.basename(h["opening"]))[0]
+                op[k] = op.get(k, 0) + 1
+            if h.get("card"):
+                cd[h["card"]] = cd.get(h["card"], 0) + 1
+        return {"openings": op, "cards": cd}
+
+    def layout_uses(self):
+        """開頭、字卡各用過幾次＝這台＋其他同事的電腦"""
+        mine = self._uses_mine()
+        total = {k: dict(v) for k, v in mine.items()}
+        me = re.sub(r"[^\w-]", "_", os.environ.get("COMPUTERNAME", "") or "PC") + ".json"
+        d = self._uses_dir()
+        if d:
+            try:
+                os.makedirs(d, exist_ok=True)
+                if _load_json(os.path.join(d, me), None) != mine:
+                    _save_json(os.path.join(d, me), mine)
+                for f in os.listdir(d):
+                    if not f.lower().endswith(".json") or f == me or f.startswith("."):
+                        continue
+                    o = _load_json(os.path.join(d, f), {}) or {}
+                    for part in ("openings", "cards"):
+                        for k, n in (o.get(part) or {}).items():
+                            total[part][k] = total[part].get(k, 0) + int(n or 0)
+            except Exception as e:
+                print(f"[版型次數] 共用紀錄讀寫失敗，先用這台的：{e}")
+        return {**total, "opening_max": OPENING_MAX_USES}
+
+    @staticmethod
+    def _least(ids, uses, exclude, limit=0):
+        """用最少的裡面隨機挑一個；limit＝用滿就不自動挑（全部用滿時還是挑最少的）"""
         import random
-        ex = set(exclude or [])
-        ids = [x["id"] for x in cards.LAYOUTS]
-        recent = [h.get("card") for h in self.history[-8:] if h.get("card")]
-        pool = [i for i in ids if i not in ex] or ids
-        fresh = [i for i in pool if i not in recent] or pool
-        return random.choice(fresh)
+        pool = [i for i in ids if i not in exclude] or list(ids)
+        if limit:
+            pool = [i for i in pool if uses.get(i, 0) < limit] or [i for i in ids if uses.get(i, 0) < limit] or pool
+        low = min(uses.get(i, 0) for i in pool)
+        return random.choice([i for i in pool if uses.get(i, 0) == low])
+
+    def card_pick(self, exclude=None):
+        return self._least([x["id"] for x in cards.LAYOUTS], self.layout_uses()["cards"], set(exclude or []))
 
     def card_previews(self, data, clip_path="", clip_start=0.0):
         """8 款字卡版型的預覽縮圖（疊在第一支影片的畫面上）；回 {items:[{id,name,thumb}]}"""
@@ -2490,12 +2729,9 @@ class Api:
         items = self.opening_list()["items"]
         if not items:
             return None
-        import random
-        ex = set(exclude or [])
-        recent = [h.get("opening") for h in self.history[-12:] if h.get("opening")]
-        pool = [i["path"] for i in items if i["path"] not in ex] or [i["path"] for i in items]
-        fresh = [p for p in pool if p not in recent] or pool
-        return random.choice(fresh)
+        stem = {os.path.splitext(os.path.basename(i["path"]))[0]: i["path"] for i in items}
+        ex = {os.path.splitext(os.path.basename(p))[0] for p in (exclude or []) if p}
+        return stem[self._least(list(stem), self.layout_uses()["openings"], ex, OPENING_MAX_USES)]
 
     def bg_set_root(self, path):
         self.settings["bg_root"] = path
@@ -2558,7 +2794,7 @@ class Api:
                 "uses": len(uses), "last_use": uses[-1] if uses else None,
                 "added": dt.datetime.fromtimestamp(mtime).strftime("%Y-%m-%d"),
             })
-        return {"folder": folder, "tracks": tracks,
+        return {"folder": folder, "tracks": tracks, "max_uses": MUSIC_MAX_USES,
                 "last_added": dt.datetime.fromtimestamp(newest).strftime("%Y-%m-%d") if newest else None}
 
     def music_set_folder(self, path):
@@ -2636,13 +2872,23 @@ class Api:
     def music_pick(self, mode="least_used", exclude=None):
         lst = self.music_list()["tracks"]
         ex = set(exclude) if isinstance(exclude, (list, tuple, set)) else ({exclude} if exclude else set())
-        lst = [t for t in lst if t["path"] not in ex] or lst
         if not lst:
             return None
+        import random
+        # 音樂的次數是匯出時才記；已產草稿還沒匯出的也先算進去，才不會連續幾支都挑到同一首
+        pend = {}
+        for h in self.history[-60:]:
+            if h.get("ok") and h.get("music") and not h.get("exported"):
+                k = os.path.basename(h["music"])
+                pend[k] = pend.get(k, 0) + 1
+        n = lambda t: t["uses"] + pend.get(t["key"], 0)
+        # 用滿的不挑；全部用滿就還是從最少的挑，不讓影片沒音樂
+        pool = [t for t in lst if t["path"] not in ex and n(t) < MUSIC_MAX_USES] or [t for t in lst if n(t) < MUSIC_MAX_USES] \
+            or [t for t in lst if t["path"] not in ex] or lst
         if mode == "random":
-            import random
-            return random.choice(lst)
-        return sorted(lst, key=lambda t: (t["uses"], (t["last_use"] or {}).get("date", "")))[0]
+            return random.choice(pool)
+        random.shuffle(pool)             # 次數和日期都一樣時不要永遠挑同一首
+        return min(pool, key=lambda t: (n(t), (t["last_use"] or {}).get("date", "")))
 
     # ---------- 預覽（完成頁：瀏覽器直接播草稿順序） ----------
     def preview_info(self, hist_id):
@@ -2969,6 +3215,17 @@ def main():
             win.dom.document.events.drop += _on_drop
         except Exception as e:
             print(f"拖曳掛載失敗：{e}")
+
+    def _on_closing():
+        n = len(api._uploads())
+        if not n:
+            return True
+        try:
+            import ctypes
+            return ctypes.windll.user32.MessageBoxW(None, f"還有 {n} 支影片在上傳或排隊，現在關掉會中斷。\n確定要關閉嗎？", "VV 實穿草稿產生器", 0x4 | 0x30 | 0x100) == 6
+        except Exception:
+            return True
+    win.events.closing += _on_closing
 
     win.events.loaded += _hook_drop
     threading.Timer(3.0, api._warm_todo).start()

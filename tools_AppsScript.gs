@@ -1,8 +1,10 @@
 // VV 實穿草稿產生器 — 待製作清單
 // 貼在「2026上架排程」試算表的 擴充功能 → Apps Script，部署為網頁應用程式（執行身分：我；存取：知道連結的任何人）
 // 只回傳影片製作需要的欄位：順序、狀態、貨號、款號、名稱、顏色、規格、拍攝特點、模特著用尺碼
+// ?mode=extra&days=100：只回近期檔期的 貨號、名稱、款別（形象款/特殊企劃款）、圖片，很快
 
 function doGet(e) {
+  if (e && e.parameter && e.parameter.mode === "extra") return extra_(parseInt(e.parameter.days, 10) || 100);
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var want = (e && e.parameter && e.parameter.tab) || "";
   var out = { updated: new Date().toISOString(), tabs: [] };
@@ -74,4 +76,43 @@ function doGet(e) {
     out.tabs.push({ tab: title, year: year, code: code, month: parseInt(code.slice(0, 2), 10), items: items });
   });
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function extra_(days) {
+  var out = { v: 2, updated: new Date().toISOString(), tabs: [] };
+  var from = new Date().getTime() - days * 86400000;
+  SpreadsheetApp.getActiveSpreadsheet().getSheets().forEach(function (sh) {
+    var title = sh.getName();
+    if (/清點|副本/.test(title)) return;
+    var m = title.match(/(20\d{2})-(\d{2})(\d{2})(?!\d)/);
+    if (!m || new Date(+m[1], +m[2] - 1, +m[3]).getTime() < from) return;
+    var vals = sh.getDataRange().getValues();
+    if (vals.length < 2) return;
+    var head = vals[0].map(function (h) { return String(h || "").replace(/\s+/g, ""); });
+    var cName = head.indexOf("名稱") >= 0 ? head.indexOf("名稱") : head.indexOf("商品名稱");
+    var cSku = head.indexOf("貨號"), cImg = head.indexOf("圖片"), cKind = -1;
+    head.forEach(function (h, i) { if (cKind < 0 && /形象款|企劃款/.test(h)) cKind = i; });
+    if (cName < 0) return;
+    var items = [];
+    for (var r = 1; r < vals.length; r++) {
+      var name = String(vals[r][cName] || "").trim();
+      if (!name) continue;
+      items.push({
+        sku: cSku < 0 ? "" : String(vals[r][cSku] || "").trim(),
+        name: name,
+        kind: cKind < 0 ? "" : String(vals[r][cKind] || "").trim(),
+        img: cImg < 0 ? "" : imageUrl_(vals[r][cImg])
+      });
+    }
+    out.tabs.push({ tab: title, items: items });
+  });
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// 儲存格裡的圖片 → 暫時網址（讀不到就留空，工具會改用 Dropbox 的照片）
+function imageUrl_(v) {
+  try {
+    if (v && typeof v.getContentUrl === "function") return v.getContentUrl() || "";
+  } catch (err) {}
+  return "";
 }

@@ -179,6 +179,39 @@ input.ipt::placeholder{color:var(--faint)}
 .cb.on{background:var(--blue);border-color:var(--blue)}
 .st{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:12px;font-size:12px;font-weight:500;white-space:nowrap}
 .st i{width:7px;height:7px;border-radius:4px;display:inline-block}
+/* 製作頁 */
+#view-work .left{width:260px}#view-work .left.hide{display:none}
+#view-work .center{padding:14px 18px;gap:10px}
+#view-work .right{width:640px;padding:0;gap:0;overflow:hidden}
+.wcols{flex:1;min-height:0;display:flex}
+.colA{--pw:clamp(190px,calc((100vh - 440px)*.5625),300px);width:332px;flex:none;padding:14px 16px;display:flex;flex-direction:column;gap:12px;overflow:auto}
+.colB{flex:1;min-width:0;border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.colB .pk{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:0 14px 14px}
+.colB .opbox{height:auto;min-height:0}
+.pv{position:relative;width:var(--pw);aspect-ratio:9/16;border-radius:12px;overflow:hidden;background:#1c1c1c;margin:0 auto;flex:none}
+.pv>canvas,.pv>video,.pv>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.seg2{display:flex;background:var(--bg);border-radius:10px;padding:3px;margin:14px 14px 10px;flex:none}.seg2 button{flex:1;height:32px;border-radius:8px;font-weight:600;color:var(--mute)}.seg2 button.on{background:var(--ink);color:var(--onink)}
+.wfoot{flex:none;border-top:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;gap:14px}
+.talkmode .colA{width:auto;flex:1}
+@media (max-width:1300px){#view-work .right{width:560px}.colA{width:290px;--pw:clamp(180px,calc((100vh - 440px)*.5625),258px)}}
+#grid.grid{flex:1;min-height:0;display:flex;flex-wrap:wrap;gap:10px;align-content:flex-start;padding:2px}
+.gp{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px 10px;max-width:100%}.gp.hot{border-color:var(--blue);background:var(--blue-bg)}
+.gh{display:flex;align-items:center;gap:8px;min-height:30px;margin-bottom:6px;white-space:nowrap;font-size:12.5px}.gh b{font-size:14px}
+.gc{display:flex;flex-wrap:wrap;gap:8px}
+.cl{width:var(--cw,140px);cursor:pointer;position:relative}.cl .thumb{outline:2px solid transparent;outline-offset:1px}.cl.on .thumb{outline-color:var(--blue)}.cl.unused .thumb img{opacity:.3}
+.cl .thumb .use{width:26px;height:26px;font-size:14px}.cl:hover .dur{right:38px}.cl:hover .del{display:flex}
+.cl.ghost{opacity:.4}.cl.ins-left::before,.cl.ins-right::before{content:"";position:absolute;top:0;bottom:0;width:3px;border-radius:2px;background:var(--blue);z-index:3}.cl.ins-left::before{left:-6px}.cl.ins-right::before{right:-6px}
+.cl .bd{position:absolute;left:6px;bottom:8px;font-size:11px;padding:2px 6px;border-radius:5px;background:rgba(0,0,0,.65);color:#fff;z-index:2;max-width:calc(100% - 60px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cl .warnchip{position:absolute;right:6px;top:38px;z-index:2;font-size:11px;padding:2px 6px;border-radius:4px;background:rgba(0,0,0,.6);color:#ffc46b}
+.tl{position:relative;height:46px;border-radius:8px;overflow:hidden;background:#222 center/100% 100% no-repeat;border:1px solid var(--line2)}
+.tl input{position:absolute;inset:0;width:100%;height:100%;margin:0;appearance:none;-webkit-appearance:none;background:none;cursor:pointer}
+.tl input::-webkit-slider-thumb{-webkit-appearance:none;width:8px;height:44px;border-radius:4px;background:var(--blue);border:2px solid #fff}
+.btn.on{background:var(--ink);color:var(--onink);border-color:var(--ink)}
+.opit .ut{position:absolute;left:4px;top:4px;font-size:11px;line-height:18px;padding:0 6px;border-radius:9px;background:rgba(0,0,0,.62);color:#fff;z-index:1}.opit .ut.n{background:#1e7a46}.opit .ut.x{background:#b05d00}
+.colB .opgrid{grid-auto-rows:max-content}.colB .opit{aspect-ratio:auto}.colB .opit img{aspect-ratio:9/16;height:auto}
+details.more>summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:28px}details.more>summary::-webkit-details-marker{display:none}
+#upChip{cursor:pointer}
+.tph{width:54px;height:72px;border-radius:6px;background:var(--sub);object-fit:cover;display:block;cursor:zoom-in}.tph.no{display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--faint);border:1px dashed var(--line2);cursor:default}
 ::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:var(--line2);border-radius:4px}
 </style>
 </head>
@@ -197,6 +230,7 @@ input.ipt::placeholder{color:var(--faint)}
       <button data-view="settings">設定</button>
     </div>
     <div class="sp"></div>
+    <span class="chip b" id="upChip" style="display:none" onclick="app.upShow()" title="點一下看是哪一支"></span>
     <button class="btn l sm" id="themeBtn" onclick="app.toggleTheme()" title="深色模式" style="width:34px;padding:0;font-size:15px">☾</button>
     <span id="capcutChip" class="chip g"><span class="dot"></span>CapCut 已關閉</span>
   </div>
@@ -211,7 +245,7 @@ input.ipt::placeholder{color:var(--faint)}
     <div style="flex:1;min-width:0;padding:18px 22px;display:flex;flex-direction:column;gap:12px;overflow:hidden">
       <div style="display:flex;align-items:center;gap:8px"><div style="display:flex;align-items:center;gap:8px;flex:1" id="todoChips"></div><input class="ipt" id="todoQ" style="width:220px;height:32px" placeholder="搜尋名稱／貨號" oninput="app.todoQ=this.value;app.renderTodo()"></div>
       <div class="card" style="flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden">
-        <div class="tr head" style="grid-template-columns:28px 110px 1fr 150px 180px 100px 96px"><span><input type="checkbox" id="todoAll" onchange="app.todoCheckAll(this.checked)" title="全選目前列出的"></span><span>檔期</span><span>名稱</span><span>顏色</span><span>標籤／特點</span><span>狀態</span><span></span></div>
+        <div class="tr head" style="grid-template-columns:28px 54px minmax(0,1fr) 110px 120px 170px 92px 92px"><span><input type="checkbox" id="todoAll" onchange="app.todoCheckAll(this.checked)" title="全選目前列出的"></span><span>照片</span><span>名稱</span><span>款別</span><span>顏色</span><span>標籤／特點</span><span>狀態</span><span></span></div>
         <div id="todoRows" style="overflow:auto;flex:1"></div>
       </div>
     </div>
@@ -219,41 +253,48 @@ input.ipt::placeholder{color:var(--faint)}
 
   <!-- ===== 製作 ===== -->
   <div class="view main on" id="view-work">
-    <div class="left">
-      <div style="padding:16px 16px 10px" class="row">
-        <div class="h">本次製作（<span id="prodCount">0</span>）</div>
-        <button class="btn k sm" onclick="app.addProduct()">＋ 新增</button>
-      </div>
-      <div class="plist" id="plist"></div>
-      <div class="sp"></div>
-      <div class="drop" id="dropHint">把商品資料夾或影片<br>拖進視窗任何地方</div>
+    <div class="left hide" id="listPane">
+      <div style="padding:14px 14px 8px" class="row"><div class="h">商品清單（<span id="prodCount">0</span>）</div><button class="btn l sm" onclick="app.toggleList(false)">收起</button></div>
+      <div style="padding:0 12px 8px;display:flex;gap:6px"><button class="btn k sm" style="flex:1" onclick="app.addProduct()">＋ 新增</button><button class="btn w sm" style="flex:1" onclick="app.pickBatch()" title="大資料夾裡每個子資料夾一個商品，自動配對商品、分配開頭與音樂">匯入大資料夾</button></div>
+      <div class="plist" id="plist" style="flex:1;padding-bottom:12px"></div>
     </div>
 
     <div class="center" id="centerPane">
-      <div style="display:flex;align-items:center;gap:10px">
+      <div style="display:flex;align-items:center;gap:8px">
+        <button class="btn w" id="listBtn" style="padding:0 12px" onclick="app.toggleList()" title="打開或收起商品清單">☰ 商品</button>
         <div style="position:relative;flex:1;min-width:0"><input class="ipt" id="prodName" style="height:38px;font-size:15px;font-weight:700" placeholder="商品名稱（輸入兩個字以上自動查找）" oninput="app.renameProduct(this.value);app.lookupProduct(this.value)" onfocus="app.lookupProduct(this.value)" onblur="setTimeout(()=>$('#lookup').style.display='none',200)"><div id="lookup" class="card" style="display:none;position:absolute;left:0;right:0;top:42px;z-index:5;max-height:360px;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.15)"></div></div>
         <button class="btn w" onclick="app.pickVideos()">＋ 加入影片</button>
         <button class="btn w" onclick="app.pickFolder()">＋ 加入資料夾</button>
-        <button class="btn w" onclick="app.pickBatch()" title="大資料夾裡每個子資料夾一個商品，自動配對商品、分配開頭與音樂">＋ 匯入大資料夾</button>
       </div>
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:28px">
-        <span style="font-size:12px;color:var(--mute);flex:none">搭配商品</span><div id="extraChips" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"></div>
-        <div style="position:relative;flex:1;min-width:220px;max-width:420px"><input class="ipt" id="extraQ" style="height:28px;font-size:12.5px" placeholder="＋ 套裝另一件（輸入品名查找）" oninput="app.lookupExtra(this.value)" onfocus="app.lookupExtra(this.value)" onblur="setTimeout(()=>$('#lookupX').style.display='none',200)"><div id="lookupX" class="card" style="display:none;position:absolute;left:0;right:0;top:32px;z-index:5;max-height:300px;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.15)"></div></div>
-      </div>
-      <div style="display:flex;align-items:center;gap:8px;color:var(--mute)" id="filterBar">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:30px;color:var(--mute)" id="filterBar">
         <span class="chip k" id="cntAll">全部 0</span>
-        <span class="chip w" id="cntModel"></span>
-        <span class="chip w" id="cntClose">近拍 0</span>
-        <div class="sp"></div>
+        <span id="cntClose" style="display:none"></span><span id="cntModel" style="display:none"></span>
+        <div id="extraChips" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"></div>
+        <div style="position:relative;width:200px;flex:none"><input class="ipt" id="extraQ" style="height:28px;font-size:12.5px" placeholder="＋ 套裝另一件" oninput="app.lookupExtra(this.value)" onfocus="app.lookupExtra(this.value)" onblur="setTimeout(()=>$('#lookupX').style.display='none',200)"><div id="lookupX" class="card" style="display:none;position:absolute;right:0;width:420px;top:32px;z-index:5;max-height:300px;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.15)"></div></div>
         <span id="analyzing" style="font-size:12px"></span><span id="visionHint" class="chip o" style="display:none">人物偵測未啟用，近拍請手動勾</span>
-        <span style="font-size:12px">拖曳卡片可調順序</span>
+        <div class="sp"></div>
+        <div class="cdseg" id="zoomSeg" style="width:210px" title="影片縮圖大小"><button data-z="0" onclick="app.setZoom(0)">放滿</button><button data-z="170" onclick="app.setZoom(170)">中</button><button data-z="230" onclick="app.setZoom(230)">大</button></div>
       </div>
       <div class="grid" id="grid"></div>
-      <div class="empty" id="emptyHint" style="display:none">把影片拖進來<br><span style="font-size:12px">程式會自動判斷近拍，其餘選模特和尺碼</span></div>
+      <div class="empty" id="emptyHint" style="display:none">把影片或商品資料夾拖進來<br><span style="font-size:12px">程式會自動判斷近拍，其餘選模特和尺碼</span></div>
     </div>
 
     <div class="right">
-      <div class="modeSeg" id="modeSeg"><div class="on" onclick="app.setMode('reels')">實穿快剪</div><div onclick="app.setMode('talk')">講解影片</div></div>
+     <div class="wcols">
+      <div class="colA">
+      <div class="row" style="min-height:34px"><div class="modeSeg" id="modeSeg"><div class="on" onclick="app.setMode('reels')">實穿快剪</div><div onclick="app.setMode('talk')">講解影片</div></div><button class="btn l sm" id="clBack" style="display:none" onclick="app.selectClip(null)">關閉大圖</button></div>
+
+      <div id="clipBox" style="display:none;flex-direction:column;gap:10px">
+        <div class="row" style="min-height:20px"><b id="clTitle"></b><span id="clName" style="font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span></div>
+        <div class="pv" onclick="app.clipToggle()" title="點一下播放／暫停"><img id="clImg" alt=""><video id="clVid" muted playsinline preload="metadata"></video></div>
+        <div class="tl" id="clTl"><input type="range" id="clStart" min="0" max="10" step="0.1" value="0" oninput="app.clipStart(this.value)" aria-label="從第幾秒開始"></div>
+        <div class="row" style="min-height:26px"><span id="clStartTxt"></span><button class="btn l sm" id="clAuto" onclick="app.clipStart('')">改回自動</button></div>
+        <div class="two"><button class="btn w sm" style="flex:1" id="clFirst" onclick="app.clipDo('first')">設為第一支</button><button class="btn w sm" style="flex:1" id="clClose" onclick="app.clipDo('closeup')">近拍</button><button class="btn w sm" style="flex:1" id="clMulti" onclick="app.clipDo('multi')">多人</button></div>
+        <div class="two" id="clWear"><select class="sel" id="clModel" onchange="app.clipSet('model',this.value)"></select><select class="sel" id="clSize" onchange="app.clipSet('size',this.value)"></select><input class="ipt" id="clFit" style="width:76px;flex:none" placeholder="舒適" oninput="app.clipSet('fit',this.value)"></div>
+        <div class="row" id="clX2" style="display:none"><span style="font-size:12px;color:var(--mute)">搭配件尺碼</span><select class="sel" id="clSize2" style="width:120px" onchange="app.clipSet('size2',this.value)"></select></div>
+        <div class="row" id="clTagRow" style="display:none"><span style="font-size:12px;color:var(--mute)">穿插畫面</span><select class="sel" id="clTag" style="width:120px" onchange="app.clipSet('tag',this.value)"></select></div>
+        <button class="btn w sm" id="clUse" onclick="app.clipDo('use')">不選這支</button>
+      </div>
 
       <div id="talkPanel" style="display:none;flex-direction:column;gap:12px">
         <div class="row"><span class="h">主講片段</span><span id="talkMain" style="font-size:12px;color:var(--mute);flex:1;margin-left:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span></div>
@@ -279,71 +320,32 @@ input.ipt::placeholder{color:var(--faint)}
         <div class="row"><span>自動潤飾</span><div class="tog" id="optBeautyTalk" onclick="app.toggleOpt('beauty',this)"></div></div>
       </div>
 
-      <div style="display:flex;flex-direction:column;gap:10px" class="reelsOnly">
-        <div class="row"><span class="h">音樂</span><button class="btn l sm" onclick="app.go('music')">音樂庫</button></div>
-        <select class="sel" id="musicSel" style="height:36px;font-weight:500" onchange="app.setMusic(this.value)"></select>
-        <div id="musicMeta" style="font-size:12px;color:var(--mute);padding:0 2px"></div>
-        <div class="two">
-          <button class="btn l sm" style="flex:1" onclick="app.pickMusic('least_used')">最久沒用的一首</button>
-          <button class="btn l sm" style="flex:1" onclick="app.pickMusic('random')">隨機</button>
-        </div>
-        <div style="display:flex;gap:8px;align-items:center">
-          <button class="btn k sm" id="musicPlay" style="width:36px;height:36px;border-radius:18px;padding:0;flex:none" onclick="app.musicToggle()" aria-label="試聽"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
-          <div id="musicWave" style="flex:1;height:36px;border-radius:8px;background:var(--sub);border:1px solid var(--line);position:relative;overflow:hidden;cursor:pointer"></div>
-        </div>
-        <div class="row"><span>從第幾秒</span><div style="display:flex;gap:6px;align-items:center"><input class="ipt" id="musicStart" style="width:80px" placeholder="自動" oninput="app.setMusicStart(this.value)"><span id="musicHint" style="font-size:12px;color:var(--faint)"></span></div></div>
-        <audio id="musicAudio" preload="none"></audio>
-      </div>
 
+      <div id="sideBox" class="reelsOnly" style="display:flex;flex-direction:column;gap:12px">
+        <div class="pv" id="opPrevWrap" onmouseenter="app.opHover(true)" onmouseleave="app.opHover(false)" title="套在首支影片上的預覽，滑過播放">
+          <canvas id="opPrev" width="270" height="480"></canvas>
+          <video id="opPrevClip" muted playsinline preload="none" style="display:none"></video>
+          <video id="opPrevAnim" muted playsinline preload="none" style="display:none"></video>
+        </div>
+        <div class="pv" id="cdPrevWrap" style="display:none" title="套在首支影片上的預覽">
+          <canvas id="cdPrev" width="270" height="480" onclick="app.cardPickColor(event)" onmousemove="app.cardHover(event)"></canvas>
+          <div id="cdPickHint" style="display:none;position:absolute;left:0;right:0;bottom:0;padding:6px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;text-align:center">點畫面吸色</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div class="row" style="min-height:24px;gap:10px"><span class="h" style="flex:none">音樂</span><div id="musicMeta" style="font-size:12px;color:var(--mute);text-align:right"></div></div>
+          <div class="two"><select class="sel" id="musicSel" style="height:36px;font-weight:500;min-width:0" onchange="app.setMusic(this.value)"></select><button class="btn l" style="padding:0 12px" title="挑用最少、最久沒用的" onclick="app.pickMusic('least_used')">換一首</button></div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button class="btn k sm" id="musicPlay" style="width:36px;height:36px;border-radius:18px;padding:0;flex:none" onclick="app.musicToggle()" aria-label="試聽"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
+            <div id="musicWave" style="flex:1;height:36px;border-radius:8px;background:var(--sub);border:1px solid var(--line);position:relative;overflow:hidden;cursor:pointer"></div>
+          </div>
+          <audio id="musicAudio" preload="none"></audio>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px"><div class="row" style="min-height:22px"><span class="h">影片長度</span><span id="lenMeta" style="font-size:12px;color:var(--mute)"></span></div>
+          <div id="lenBtns" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"></div></div>
       <div style="display:flex;flex-direction:column;gap:10px" id="laySec" class="reelsOnly">
         <div class="row"><span class="h">版型</span></div>
         <select class="sel" id="layoutSel" style="height:36px;font-weight:500" onchange="app.setLayout(this.value)"></select>
         <div id="layoutMeta" style="font-size:12px;color:var(--mute);padding:0 2px"></div>
-      </div>
-
-      <div style="display:flex;flex-direction:column;gap:10px" class="reelsOnly">
-        <div class="row"><span class="h">開頭</span><span id="opMeta" style="font-size:12px;color:var(--mute);flex:1;margin-left:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><button class="btn l sm" onclick="app.openingLib()">版型庫</button></div>
-        <div style="display:flex;gap:14px;align-items:stretch">
-          <div style="width:220px;flex:none;display:flex;flex-direction:column;gap:8px">
-            <div id="opPrevWrap" style="position:relative;width:220px;height:391px;border-radius:10px;overflow:hidden;background:#1c1c1c" onmouseenter="app.opHover(true)" onmouseleave="app.opHover(false)" title="套在首支影片上的預覽，滑過播放">
-              <canvas id="opPrev" width="270" height="480" style="width:220px;height:391px;display:block"></canvas>
-              <video id="opPrevClip" muted playsinline preload="none" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none"></video>
-              <video id="opPrevAnim" muted playsinline preload="none" style="position:absolute;inset:0;width:100%;height:100%;display:none"></video>
-            </div>
-            <div class="two" id="opBtns">
-              <button class="btn l sm" style="flex:1" onclick="app.setOpening('random')">隨機</button>
-              <button class="btn l sm" style="flex:1" onclick="app.setOpening('')">不使用版型</button>
-            </div>
-          </div>
-          <div id="opPick" class="opbox"></div>
-        </div>
-      </div>
-
-      <div style="display:flex;flex-direction:column;gap:10px" class="reelsOnly">
-        <div class="row"><span class="h">字卡</span><span id="cdMeta" style="font-size:12px;color:var(--mute);flex:1;margin-left:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span></div>
-        <div style="display:flex;gap:14px;align-items:stretch">
-          <div style="width:220px;flex:none;display:flex;flex-direction:column;gap:8px">
-            <div id="cdPrevWrap" style="position:relative;width:220px;height:391px;border-radius:10px;overflow:hidden;background:#1c1c1c" title="套在首支影片上的預覽">
-              <canvas id="cdPrev" width="270" height="480" style="width:220px;height:391px;display:block" onclick="app.cardPickColor(event)" onmousemove="app.cardHover(event)"></canvas>
-              <div id="cdPickHint" style="display:none;position:absolute;left:0;right:0;bottom:0;padding:6px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;text-align:center">點畫面吸色</div>
-            </div>
-            <div class="two" id="cdBtns">
-              <button class="btn l sm" style="flex:1" onclick="app.setCard('random')">隨機</button>
-              <button class="btn l sm" style="flex:1" onclick="app.setCard('')">不用字卡</button>
-            </div>
-            <div class="cdseg" id="cdVar">
-              <button class="on" onclick="app.setCardVariant('auto')">自動</button><button onclick="app.setCardVariant('shadow')">有陰影</button><button onclick="app.setCardVariant('white')">無陰影</button>
-            </div>
-          </div>
-          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:10px">
-            <div id="cdPick" class="opbox" style="height:262px;flex:none"></div>
-            <div style="display:flex;gap:8px;align-items:center"><span class="h" style="width:52px;flex:none">短語</span><input class="ipt" id="cdTag" style="flex:1;min-width:0;height:34px;font-size:14px" placeholder="HOT ITEMS" oninput="app.cardField('tag',this.value)"><button class="btn w sm" style="flex:none;height:34px" onclick="app.cardShuffleTag()">換一句</button></div>
-            <div style="display:flex;gap:8px;align-items:center"><span class="h" style="width:52px;flex:none">短語 2</span><input class="ipt" id="cdTag2" style="flex:1;min-width:0;height:34px;font-size:14px" placeholder="資訊區上方那句（空白＝用版型預設）" oninput="app.cardField('tag2',this.value)"></div>
-            <div style="display:flex;gap:8px;align-items:center"><span class="h" style="width:52px;flex:none">尺碼</span><input class="ipt" id="cdSize" style="flex:1;min-width:0;height:34px;font-size:14px" placeholder="L – 6L" oninput="app.cardField('size_range',this.value)"></div>
-            <div style="display:flex;gap:8px;align-items:flex-start"><span class="h" style="width:52px;flex:none;line-height:30px">顏色</span><div id="cdColors" style="flex:1;display:flex;flex-wrap:wrap;gap:6px;align-items:center"></div></div>
-            <div id="cdEyeHint" style="display:none;font-size:12px;color:var(--mute)">吸管：滑過左邊預覽畫面看顏色，點一下吸取，Esc 取消</div>
-          </div>
-        </div>
       </div>
 
       <div style="display:flex;flex-direction:column;gap:10px" id="bgSec">
@@ -356,24 +358,42 @@ input.ipt::placeholder{color:var(--faint)}
         </div>
       </div>
 
-      <div style="display:flex;flex-direction:column;gap:8px" class="reelsOnly">
-        <div class="row"><span class="h">影片長度</span><span id="lenMeta" style="font-size:12px;color:var(--mute)"></span></div>
-        <div id="lenBtns" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"></div>
-        <div class="h" style="margin-top:4px">輸出</div>
+        <details class="more"><summary><span class="h">更多設定</span><span style="font-size:12px;color:var(--mute)">置中、穩定、潤飾、音樂起點 ▾</span></summary>
+        <div class="row"><span>從第幾秒</span><div style="display:flex;gap:6px;align-items:center"><input class="ipt" id="musicStart" style="width:80px" placeholder="自動" oninput="app.setMusicStart(this.value)"><span id="musicHint" style="font-size:12px;color:var(--faint)"></span></div></div>
         <div class="row" style="display:none"><span>總長上限</span><div class="ipt" style="width:120px;justify-content:space-between"><input id="optMax" style="border:0;width:60px;background:none" type="number" min="15" max="60" onchange="app.setOpt('max_total',+this.value)"><span style="color:var(--faint)">秒</span></div></div>
         <div class="row" style="display:none"><span>中間近拍</span><div class="ipt" style="width:136px;justify-content:space-between"><input id="optMid1" style="border:0;width:34px;background:none;text-align:center" type="number" step="0.5" min="1" max="4" onchange="app.setMid()">–<input id="optMid2" style="border:0;width:34px;background:none;text-align:center" type="number" step="0.5" min="1" max="4" onchange="app.setMid()"><span style="color:var(--faint)">秒</span></div></div>
         <div class="row"><span>人物置中</span><div class="tog" id="optCenter" onclick="app.toggleOpt('person_center',this)"></div></div>
         <div class="row"><span>自動穩定</span><div class="tog" id="optStab" onclick="app.toggleOpt('stabilize',this)"></div></div>
         <div class="row"><span>自動潤飾</span><div class="tog" id="optBeauty" onclick="app.toggleOpt('beauty',this)"></div></div>
+        <div class="row" style="min-height:20px"><span style="color:var(--mute);font-size:12px">節奏預覽</span></div>
+        <div id="rhythm" style="display:flex;gap:2px;height:40px"></div>
+        </details>
+      </div>
       </div>
 
-      <div class="sp"></div>
-      <div class="card reelsOnly" style="padding:12px;background:var(--sub);display:flex;flex-direction:column;gap:8px">
-        <div class="row" style="min-height:20px"><span style="color:var(--mute);font-size:12px">節奏預覽</span><b id="estTotal" style="font-size:12.5px">—</b></div>
-        <div id="rhythm" style="display:flex;gap:2px;height:40px"></div>
-        <div id="estUse" style="font-size:11.5px;color:var(--mute);line-height:1.5">—</div>
+      <div class="colB reelsOnly">
+        <div class="seg2" id="sideSeg"><button class="on" data-t="op" onclick="app.setSide('op')">開頭</button><button data-t="cd" onclick="app.setSide('cd')">字卡</button></div>
+        <div class="pk" id="pkOp">
+          <div class="two" id="opBtns"><button class="btn l sm" style="flex:1" onclick="app.setOpening('random')">隨機（沒用過優先）</button><button class="btn l sm" onclick="app.openingLib()">搜尋</button><button class="btn l sm" onclick="app.setOpening('')">不使用</button></div>
+          <div id="opMeta" style="font-size:12px;color:var(--mute)"></div>
+          <div id="opPick" class="opbox"></div>
+        </div>
+        <div class="pk" id="pkCd" style="display:none">
+            <div style="display:flex;gap:8px;align-items:center"><span class="h" style="width:52px;flex:none">短語</span><input class="ipt" id="cdTag" style="flex:1;min-width:0;height:34px;font-size:14px" placeholder="HOT ITEMS" oninput="app.cardField('tag',this.value)"><button class="btn w sm" style="flex:none;height:34px" onclick="app.cardShuffleTag()">換一句</button></div>
+            <div style="display:flex;gap:8px;align-items:center"><span class="h" style="width:52px;flex:none">短語 2</span><input class="ipt" id="cdTag2" style="flex:1;min-width:0;height:34px;font-size:14px" placeholder="資訊區上方那句（空白＝用版型預設）" oninput="app.cardField('tag2',this.value)"></div>
+            <div style="display:flex;gap:8px;align-items:center"><span class="h" style="width:52px;flex:none">尺碼</span><input class="ipt" id="cdSize" style="flex:1;min-width:0;height:34px;font-size:14px" placeholder="L – 6L" oninput="app.cardField('size_range',this.value)"></div>
+            <div style="display:flex;gap:8px;align-items:flex-start"><span class="h" style="width:52px;flex:none;line-height:30px">顏色</span><div id="cdColors" style="flex:1;display:flex;flex-wrap:wrap;gap:6px;align-items:center"></div></div>
+            <div id="cdEyeHint" style="display:none;font-size:12px;color:var(--mute)">吸管：滑過左邊預覽畫面看顏色，點一下吸取，Esc 取消</div>
+            <div class="cdseg" id="cdVar">
+              <button class="on" onclick="app.setCardVariant('auto')">自動</button><button onclick="app.setCardVariant('shadow')">有陰影</button><button onclick="app.setCardVariant('white')">無陰影</button>
+            </div>
+          <div class="two" id="cdBtns"><button class="btn l sm" style="flex:1" onclick="app.setCard('random')">隨機（少用的優先）</button><button class="btn l sm" onclick="app.setCard('')">不使用</button></div>
+          <div id="cdMeta" style="font-size:12px;color:var(--mute)"></div>
+          <div id="cdPick" class="opbox"></div>
+        </div>
       </div>
-      <div style="display:flex;gap:10px"><button class="btn k xl" id="btnGen" style="flex:3" onclick="app.generate(false)">產生這支草稿</button><button class="btn w xl" id="btnGenAll" style="flex:1;font-size:13px" onclick="app.generate(true)">產生全部</button></div>
+     </div>
+     <div class="wfoot"><div style="flex:1;min-width:0;font-size:12px;color:var(--mute);line-height:1.5"><b id="estTotal" style="color:var(--ink)">—</b><div id="estUse">—</div></div><button class="btn k xl" id="btnGen" style="width:240px" onclick="app.generate()">產生草稿</button></div>
     </div>
   </div>
 
@@ -385,7 +405,6 @@ input.ipt::placeholder{color:var(--faint)}
         <div class="bar"><i id="progBar" style="width:0%"></i></div>
         <div class="log" id="progLog" style="display:none"></div>
       </div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap" id="doneBar"></div>
       <div class="card" id="doneList" style="display:flex;flex-direction:column;overflow:hidden"></div>
       <div class="sp"></div>
       <button class="btn w" onclick="app.openCapCut()">打開 CapCut</button>
@@ -514,6 +533,7 @@ const app = {
     this._sessionReady = true;
     setInterval(async () => { const r = await this.call('capcut_running'); if (r!==null) this.updateCapcut(r); }, 4000);
     setInterval(() => this.sessionSave(), 3000);
+    window.addEventListener('resize', () => this.fitGrid());
     window.addEventListener('beforeunload', () => this.sessionSave(true));
     setInterval(() => this.poll(), 500);
     const dk=this.state.disk||{}; $('#verInfo').innerHTML = `版本 ${esc(this.state.version||'')}・人物偵測 ${this.state.vision_ok?'可用':'未啟用：'+esc(this.state.vision_error||'')}・C 槽剩 <b style="color:${dk.free_gb<5?'var(--orange)':'inherit'}">${dk.free_gb??'?'} GB</b>・轉檔快取 ${dk.transcode_mb??0} MB <a href="#" style="color:var(--mute);margin-left:4px" onclick="app.clearTranscode();return false">清理</a>`;
@@ -523,11 +543,17 @@ const app = {
   },
   updateCapcut(running) {
     const c=$('#capcutChip'); c.className='chip '+(running?'r':'g'); c.innerHTML=`<span class="dot"></span>CapCut ${running?'開啟中':'已關閉'}`;
-    $('#btnGen').disabled = running || this.busy; $('#btnGenAll').disabled = running || this.busy;
+    $('#btnGen').disabled = running || this.busy; $('#btnGen').textContent=this.busy?'產生中…':(running?'請先關閉 CapCut':'產生草稿');
   },
+  uploads:[],
+  setUploads(u){ const was=this.uploads.map(x=>x.id).join(); this.uploads=u; const c=$('#upChip'); c.style.display=u.length?'':'none';
+    if(u.length) c.textContent=`上傳中 ${Math.round((u[0].pct||0)*100)}%${u.length>1?`・還有 ${u.length-1} 支排隊`:''}・可以繼續製作`;
+    if(was!==u.map(x=>x.id).join()) this.renderHistory(); },
+  upShow(){ if(!this.uploads.length) return; this.go('done'); this.showDetailId(this.uploads[0].id); },
+  async reloadUses(){ const r=await this.call('layout_uses'); if(!r) return; this.state.uses=r; this.renderOpening(); this.renderCard(); },
   async poll() {
     if (this._polling) return; this._polling=true;
-    try { const r = await this.call('poll_events'); if (r && r.events) for (const e of r.events) { try { this.emit(e.event, e.payload); } catch(err) { console.error(err); } } }
+    try { const r = await this.call('poll_events'); if(r) this.setUploads(r.uploads||[]); if (r && r.events) for (const e of r.events) { try { this.emit(e.event, e.payload); } catch(err) { console.error(err); } } }
     finally { this._polling=false; }
   },
   emit(ev, p) {
@@ -543,15 +569,14 @@ const app = {
     else if (ev==='progress') { this.progress(p.job, p.i, p.n, p.name); }
     else if (ev==='live_progress') { const m=$('#liveMsg'); if(m) m.textContent=p.msg; if(p.dir){ this.liveDir=p.dir; $('#liveSplitBtn').style.display=''; } if(p.done){ if(p.error) this.toast('直播：'+p.error,true); else if(p.split){ $('#liveListBtn').style.display=''; this.liveOpen(); } else this.toast('直播分析完成，可以切款'); } }
     else if (ev==='job_done') { this.results.push(p); if (p.ok){ if(p.replaces) this.state.history=this.state.history.filter(h=>h.id!==p.replaces); this.state.history.push(p); } this.renderHistory(); this.showDetail(p); }
-    else if (ev==='all_done') { this.busy=false; this.updateCapcut(false); $('#progTitle').textContent='全部完成'; $('#progSub').textContent=''; $('#progBar').style.width='100%'; this.toast('草稿已產生，可以打開 CapCut'); }
+    else if (ev==='all_done') { this.busy=false; this.updateCapcut(false); $('#progTitle').textContent='全部完成'; $('#progSub').textContent=''; $('#progBar').style.width='100%'; this.toast('草稿已產生，可以打開 CapCut'); this.reloadUses(); }
     else if (ev==='update_progress') { const m=$('#updMsg'); if(m) m.textContent=p.msg; }
     else if (ev==='pub_progress') { const b=$('#pubBox'); if(b&&b.dataset.id===p.id){ $('#pubMsg').textContent=p.msg; if(p.pct!=null) $('#pubBar').style.width=Math.round(p.pct*100)+'%'; } }
-    else if (ev==='batch_progress') { $('#progTitle').textContent=`批次 ${p.i+1} / ${p.n}`; $('#progSub').textContent=p.name||''; $('#progBar').style.width=Math.round(p.i/Math.max(1,p.n)*100)+'%'; }
-    else if (ev==='batch_done') { $('#progTitle').textContent=`批次完成 ${p.done} / ${p.n}`; $('#progSub').textContent=''; $('#progBar').style.width='100%'; this.doneSel.clear(); this.renderHistory(); this.toast(`批次完成：成功 ${p.done} / ${p.n}`, p.done<p.n); }
-    else if (ev==='pub_done') { const rec=this.state.history.find(x=>x.id===p.id); if(rec&&p.record) Object.assign(rec,p.record); if(p.ok){ this.toast('已上傳 YouTube'+(p.results&&p.results.length?`，放到 ${p.results.filter(x=>x.ok).length} 個商品頁`:'')); } else this.toast(p.error,true); this.renderHistory(); if(rec&&$('#detail').dataset.id===rec.id) this.showDetail(rec); }
+    else if (ev==='sheet_synced') { if(this.todo){ Object.keys(this._photos).forEach(k=>{ if(!this._photos[k]) delete this._photos[k]; }); this.loadTodo(); } }
+    else if (ev==='pub_done') { this.uploads=this.uploads.filter(x=>x.id!==p.id); const rec=this.state.history.find(x=>x.id===p.id); if(rec&&p.record) Object.assign(rec,p.record); if(p.ok){ this.toast('已上傳 YouTube'+(p.results&&p.results.length?`，放到 ${p.results.filter(x=>x.ok).length} 個商品頁`:'')); } else this.toast(p.error,true); this.renderHistory(); if(rec&&$('#detail').dataset.id===rec.id) this.showDetail(rec); }
     else if (ev==='music_analyzing') { $('#mAnalyzing').textContent = p.i<p.n ? `分析 ${p.i+1}/${p.n}　${p.name}` : ''; if (p.i>=p.n) this.reloadMusic(); }
   },
-  go(v) { this.view=v; document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on', x.id==='view-'+v)); document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on', b.dataset.view===v)); if(v==='todo'){ if(!this.todo) this.loadTodo(); else this.call('todo_status').then(r=>{ if(r&&r.ok&&this.todo){ Object.assign(this.todo,{status:r.status,history_names:r.history_names,history_skus:r.history_skus}); this.renderTodo(); } }); } if(v==='bg'&&!this.bg) this.reloadBg(); if(v==='settings'&&!this._errLoaded){ this._errLoaded=true; this.loadErrors(); this.lineStatus(); } },
+  go(v) { this.view=v; document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on', x.id==='view-'+v)); document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on', b.dataset.view===v)); if(v==='todo'){ if(!this.todo) this.loadTodo(); else this.call('todo_status').then(r=>{ if(r&&r.ok&&this.todo){ Object.assign(this.todo,{status:r.status,history_names:r.history_names,history_skus:r.history_skus}); this.renderTodo(); } }); } if(v==='work') setTimeout(()=>this.fitGrid(),0); if(v==='bg'&&!this.bg) this.reloadBg(); if(v==='settings'&&!this._errLoaded){ this._errLoaded=true; this.loadErrors(); this.lineStatus(); } },
 
   toggleTheme(){ const cur=document.documentElement.dataset.theme==='dark'?'light':'dark'; this.applyTheme(cur); try{ localStorage.setItem('vv_theme',cur); }catch(e){} this.call('save_settings',{theme:cur}); },
   applyTheme(t){ document.documentElement.dataset.theme=t; const b=$('#themeBtn'); if(b) b.textContent=t==='dark'?'☀':'☾'; },
@@ -623,11 +648,16 @@ const app = {
   setBg(path){ const P=this.P(); if(!P) return; P.background=path||''; this.renderBgPick(); this.toast(path?'已選底圖':'這支不用底圖'); },
   async pickBg(mode){ const p=await this.call('bg_pick',mode); if(!p){ this.toast('底圖庫是空的',true); return; } this.setBg(p); },
   setOpening(v){ const P=this.P(); if(!P) return; P.opening=v===undefined?'random':v; this.renderOpening(); },
-  pickOpening(){ // 隨機挑一支：避開清單裡其他商品用的，也避開這支現在這個
+  // 還沒做的其他商品已經分到的也算一次，才不會好幾支都分到同一款
+  pending(fn){ const o={}; const me=this.P(); this.products.forEach(p=>{ if(p===me||this.isMade(p)) return; const k=fn(p); if(k) o[k]=(o[k]||0)+1; }); return o; },
+  leastUsed(ids,uses,pend,skip,limit){ const n=i=>(uses[i]||0)+(pend[i]||0); let pool=ids.filter(i=>i!==skip); if(!pool.length) pool=ids.slice(); if(limit){ const p=pool.filter(i=>(uses[i]||0)<limit); if(p.length) pool=p; } const low=Math.min(...pool.map(n)); const c=pool.filter(i=>n(i)===low); return c[Math.floor(Math.random()*c.length)]; },
+  opUses(name){ return ((this.state.uses||{}).openings||{})[name]||0; },
+  useTag(n,max){ return n?`<span class="ut ${max&&n>=max?'x':''}" title="${max&&n>=max?'用滿 '+max+' 次，隨機不會再挑到，還是可以自己選':''}">用過 ${n}</span>`:'<span class="ut n">沒用過</span>'; },
+  pickOpening(){
     const P=this.P(); const lib=(this.state.openings&&this.state.openings.items)||[]; if(!lib.length) return '';
-    const used=new Set(this.products.filter(x=>x!==P).map(x=>x.opening).concat([P.opening]));
-    const pool=lib.filter(i=>!used.has(i.path)); const src=pool.length?pool:lib;
-    return src[Math.floor(Math.random()*src.length)].path;
+    const nm=p=>(lib.find(i=>i.path===p.opening)||{}).name; const u=this.state.uses||{};
+    const pick=this.leastUsed(lib.map(i=>i.name),u.openings||{},this.pending(nm),nm(P),u.opening_max||3);
+    return lib.find(i=>i.name===pick).path;
   },
   drawOpeningPreview(P, lib){
     const cv=$('#opPrev'); if(!cv) return; const ctx=cv.getContext('2d'); ctx.clearRect(0,0,cv.width,cv.height);
@@ -666,7 +696,7 @@ const app = {
     if(sy.running) meta.textContent=`下載中 ${sy.done||0}/${sy.total||'…'}`;
     meta.textContent=P.opening==='random'?'自動挑選':(P.opening?lib.find(i=>i.path===P.opening)?.name||'':'不用');
     this.drawOpeningPreview(P, lib);
-    el.innerHTML=`<div class="opgrid">${lib.map(i=>`<div class="opit ${i.path===P.opening?'on':''}" title="${esc(i.name)}" onclick="app.setOpening(${JSON.stringify(i.path).replace(/"/g,'&quot;')})">${i.thumb?`<img src="${i.thumb}" alt="">`:''}<div class="nm">${esc(i.name.replace(/^開頭/,''))}</div></div>`).join('')}</div>`;
+    el.innerHTML=`<div class="opgrid">${lib.map(i=>`<div class="opit ${i.path===P.opening?'on':''}" title="${esc(i.name)}" onclick="app.setOpening(${JSON.stringify(i.path).replace(/"/g,'&quot;')})">${i.thumb?`<img src="${i.thumb}" alt="" loading="lazy">`:''}${this.useTag(this.opUses(i.name),(this.state.uses||{}).opening_max)}<div class="nm">${esc(i.name.replace(/^開頭/,''))}</div></div>`).join('')}</div>`;
     const on=el.querySelector('.opit.on'); if(on&&on.scrollIntoView) on.scrollIntoView({block:'nearest'});
   },
   openingLib(){
@@ -674,7 +704,7 @@ const app = {
     const box=$('#modalBox');
     const draw=(q)=>{ q=(q||'').trim().toLowerCase(); const list=lib.filter(i=>!q||i.name.toLowerCase().includes(q)||(i.title||'').toLowerCase().includes(q));
       $('#opLibN').textContent=q?`符合「${q}」的 ${list.length} 支`:`${lib.length} 支`;
-      $('#opLibGrid').innerHTML=list.map(i=>`<div class="opit ${i.path===P.opening?'on':''}" onclick="app.setOpening(${JSON.stringify(i.path).replace(/"/g,'&quot;')});$('#modal').classList.remove('show');$('#modalBox').classList.remove('wide')">${i.thumb?`<img src="${i.thumb}" alt="">`:''}<div class="nm"><b>${esc(i.name.replace(/^開頭/,''))}</b><span>${esc(i.title||'')}</span></div></div>`).join('')||`<div style="grid-column:1/-1;padding:30px;text-align:center;color:var(--mute)">沒有符合的版型</div>`; };
+      $('#opLibGrid').innerHTML=list.map(i=>`<div class="opit ${i.path===P.opening?'on':''}" onclick="app.setOpening(${JSON.stringify(i.path).replace(/"/g,'&quot;')});$('#modal').classList.remove('show');$('#modalBox').classList.remove('wide')">${i.thumb?`<img src="${i.thumb}" alt="" loading="lazy">`:''}${this.useTag(this.opUses(i.name),(this.state.uses||{}).opening_max)}<div class="nm"><b>${esc(i.name.replace(/^開頭/,''))}</b><span>${esc(i.title||'')}</span></div></div>`).join('')||`<div style="grid-column:1/-1;padding:30px;text-align:center;color:var(--mute)">沒有符合的版型</div>`; };
     box.innerHTML=`<div style="padding:14px 18px;border-bottom:1px solid var(--line3);display:flex;align-items:center;gap:12px">
         <b>開頭版型庫</b><span id="opLibN" style="font-size:12px;color:var(--mute)"></span>
         <input class="ipt" id="opLibQ" placeholder="搜尋編號或文字" style="width:320px;height:34px;margin-left:8px" oninput="app._opLibDraw(this.value)">
@@ -699,7 +729,7 @@ const app = {
     c._ready=true; P.card=c; return c;
   },
   cardPayload(P){ const c=P.card||{}; return {layout:(c.layout===undefined?'random':c.layout), variant:c.variant||'auto', tag:c.tag||'', tag2:c.tag2||'', colors:(c.colors||[]).map(x=>({name:x.name,hex:x.hex||''})), size_range:c.size_range||''}; },
-  pickCard(P){ const lib=this.cardLib(); if(!lib.length) return ''; const used=new Set(this.products.filter(x=>x!==P).map(x=>x.card&&x.card.layout)); const pool=lib.filter(i=>!used.has(i.id)); const src=pool.length?pool:lib; return src[Math.floor(Math.random()*src.length)].id; },
+  pickCard(P){ const lib=this.cardLib(); if(!lib.length) return ''; return this.leastUsed(lib.map(i=>i.id),(this.state.uses||{}).cards||{},this.pending(p=>p.card&&p.card.layout),P.card&&P.card.layout,0); },
   setCard(v){ const P=this.P(); if(!P||!P.card) return; P.card.layout=(v===undefined?'random':v); if(P.card.layout==='random') P.card.layout=this.pickCard(P); this.renderCard(); },
   setCardVariant(v){ const P=this.P(); if(!P||!P.card) return; P.card.variant=v; this.renderCard(); },
   cardField(k,v){ const P=this.P(); if(!P||!P.card) return; P.card[k]=v; this.cardPreviews(true); },
@@ -760,7 +790,7 @@ const app = {
   renderCardGrid(){
     const el=$('#cdPick'); if(!el) return; const P=this.P(); if(!P||!P.card) return;
     const lib=this.cardLib(); const items=this._cdItems||[];
-    el.innerHTML=`<div class="opgrid" style="grid-template-columns:repeat(4,minmax(0,1fr))">${lib.map(i=>{ const t=items.find(x=>x.id===i.id); return `<div class="opit ${i.id===P.card.layout?'on':''}" title="${esc(i.name)}" onclick="app.setCard('${i.id}')">${t&&t.thumb?`<img src="${t.thumb}" alt="">`:''}<div class="nm">${i.id} ${esc(i.name)}</div></div>`; }).join('')}</div>`;
+    el.innerHTML=`<div class="opgrid">${lib.map(i=>{ const t=items.find(x=>x.id===i.id); return `<div class="opit ${i.id===P.card.layout?'on':''}" title="${esc(i.name)}" onclick="app.setCard('${i.id}')">${t&&t.thumb?`<img src="${t.thumb}" alt="">`:''}${this.useTag(((this.state.uses||{}).cards||{})[i.id]||0,0)}<div class="nm">${i.id} ${esc(i.name)}</div></div>`; }).join('')}</div>`;
     const meta=$('#cdMeta'); if(meta) meta.textContent=P.card.layout?`${P.card.layout} ${(lib.find(i=>i.id===P.card.layout)||{}).name||''}`:'不放字卡';
   },
   async renderCard(){
@@ -816,6 +846,8 @@ const app = {
   /* ---------- YouTube ＋ 商品頁 ---------- */
   publishBox(r){
     if(!r.exported) return '';
+    const up=this.uploads.find(x=>x.id===r.id);      // 正在傳或排隊：切走再回來也看得到進度
+    if(up) return `<div id="pubBox" data-id="${r.id}" style="padding:12px 18px;border-top:1px solid var(--line3);background:var(--sub)"><div style="display:flex;gap:8px;align-items:center"><div class="bar" style="flex:1"><i id="pubBar" style="width:${Math.round((up.pct||0)*100)}%"></i></div><span id="pubMsg" style="font-size:12px;color:var(--mute);min-width:120px">${esc(up.msg)}</span></div></div>`;
     if(r.youtube_id) return `<div id="pubBox" data-id="${r.id}" style="padding:12px 18px;border-top:1px solid var(--line3);background:var(--sub);display:flex;flex-direction:column;gap:8px">
         <div style="display:flex;align-items:center;gap:10px"><span class="chip b">${esc(this.ytLabel(r))}</span><a href="#" onclick="app.call('open_url','${r.youtube_url}');return false" style="font-size:13px">${esc(r.youtube_title||r.youtube_url)}</a><div class="sp"></div>${r.privacy==='private'||r.publish_at?`<button class="btn w sm" onclick="app.setStatus('${r.id}','public','')">立即公開</button>`:`<button class="btn l sm" onclick="app.setStatus('${r.id}','private','')">改私人</button>`}<span class="chip ${(r.embedded||[]).length?'r':'w'}">Shopline ${(r.embedded||[]).length} 個商品頁</span></div>
         <div id="pubProducts" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--mute)">讀取商品…</div>
@@ -826,40 +858,13 @@ const app = {
         <div style="display:flex;gap:8px;align-items:center;font-size:12px;color:var(--mute)"><span style="flex:none">公開方式</span>${this.privacyPicker('pub')}</div>
         <div style="display:flex;gap:8px;align-items:center"><div class="bar" style="flex:1"><i id="pubBar" style="width:0"></i></div><span id="pubMsg" style="font-size:12px;color:var(--mute);min-width:120px"></span><button class="btn k" id="pubBtn" onclick="app.doPublish('${r.id}')">上傳 YouTube 並放到商品頁</button></div></div>`;
   },
-  nextTen(){ const d=new Date(); if(d.getHours()>=22) d.setDate(d.getDate()+1); d.setHours(22,0,0,0); const p=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; },
-  privacyPicker(prefix){ return `<select class="sel" id="${prefix}Priv" style="height:30px;width:auto" onchange="$('#${prefix}At').style.display=this.value==='schedule'?'':'none'"><option value="public">立即公開</option><option value="schedule">定時公開</option><option value="private">私人（之後手動公開）</option></select><input class="ipt" type="datetime-local" id="${prefix}At" value="${this.state.settings.last_publish_at||this.nextTen()}" style="height:30px;width:200px;display:none">`; },
-  pubOptions(prefix){ const v=($('#'+prefix+'Priv')||{}).value||'public'; const at=($('#'+prefix+'At')||{}).value||'';
-    if(v==='schedule'&&at&&at!==this.state.settings.last_publish_at){ this.state.settings.last_publish_at=at; this.call('save_settings',{last_publish_at:at}); }   // 記住這檔的排程時間，下次直接帶入
-    return v==='schedule'?{privacy:'private',publish_at:at}:{privacy:v,publish_at:''}; },
+  privacyPicker(prefix){ return `<select class="sel" id="${prefix}Priv" style="height:30px;width:auto" onchange="$('#${prefix}At').style.display=this.value==='schedule'?'':'none'"><option value="schedule">定時公開</option><option value="public">立即公開</option><option value="private">私人（之後手動公開）</option></select><input class="ipt" type="datetime-local" id="${prefix}At" style="height:30px;width:200px"><span id="${prefix}AtHint" style="font-size:12px"></span>`; },
+  async loadPublishAt(r){ const x=await this.call('publish_default',r.id); const at=$('#pubAt'), h=$('#pubAtHint'); if(!at||!$('#pubBox')||$('#pubBox').dataset.id!==r.id) return;
+    const d=x&&x.day?x.day.slice(5).replace('-','/').replace(/\b0/g,''):''; if(x&&x.at&&!at.value) at.value=x.at;
+    h.textContent=!d?'查不到上架日，請自己選時間':(x.late?`${d} 上架，前一天已經過了，先帶下一個 18:00`:`${d} 上架的前一天`); h.style.color=(!d||x.late)?'var(--orange)':'var(--mute)'; },
+  pubOptions(prefix){ const v=($('#'+prefix+'Priv')||{}).value||'schedule'; const at=($('#'+prefix+'At')||{}).value||'';
+    return v==='schedule'?{privacy:'private',publish_at:at,schedule:true}:{privacy:v,publish_at:''}; },
   async setStatus(id,privacy,at){ const r=await this.call('yt_set_status',id,privacy,at||''); if(!r||!r.ok){ this.toast(r?r.error:'失敗',true); return; } const rec=this.state.history.find(x=>x.id===id); if(rec&&r.record) Object.assign(rec,r.record); this.renderHistory(); if(rec) this.showDetail(rec); this.toast(at?'已設定時公開':(privacy==='public'?'已公開':'已改為私人')); },
-  doneCheck(id,on){ on?this.doneSel.add(id):this.doneSel.delete(id); this.renderHistory(); },
-  doneSelectReady(){ (this.state.history||[]).filter(r=>r.ok&&r.exported&&!r.youtube_id).forEach(r=>this.doneSel.add(r.id)); this.renderHistory(); },
-  batchUploadOpen(){
-    const sel=(this.state.history||[]).filter(r=>this.doneSel.has(r.id)&&r.exported&&!r.youtube_id);
-    $('#modalBox').innerHTML=`<div style="padding:18px;border-bottom:1px solid var(--line3);font-weight:700">批次上傳 YouTube（${sel.length} 支）</div>
-      <div style="padding:18px;display:flex;flex-direction:column;gap:12px">
-        <div style="display:flex;gap:8px;align-items:center;font-size:13px"><span style="flex:none;width:72px">公開方式</span>${this.privacyPicker('bt')}</div>
-        <label style="display:flex;gap:8px;align-items:center;font-size:13px;cursor:pointer"><input type="checkbox" id="btEmbed" checked style="width:16px;height:16px;margin:0">同時放到商品頁（同名各色全部）</label>
-        <div style="font-size:12px;color:var(--mute)">標題用 AI 產生的第一句；要改的那支之後點進去單獨改。</div>
-        <div style="max-height:200px;overflow:auto;font-size:12px;color:var(--mute);line-height:1.7">${sel.map(r=>'・'+esc(r.name)).join('<br>')}</div>
-      </div>
-      <div style="padding:14px 18px;border-top:1px solid var(--line3);display:flex;gap:10px;justify-content:flex-end"><button class="btn w" onclick="$('#modal').classList.remove('show')">取消</button><button class="btn k" onclick="app.batchUploadGo()">開始</button></div>`;
-    $('#modalBox').classList.remove('wide');$('#modal').classList.add('show'); setTimeout(()=>{ const s=$('#btPriv'); if(s){ s.value='schedule'; $('#btAt').style.display=''; } },0);
-  },
-  async batchUploadGo(){
-    const sel=(this.state.history||[]).filter(r=>this.doneSel.has(r.id)&&r.exported&&!r.youtube_id);
-    const opt={...this.pubOptions('bt'), embed:$('#btEmbed').checked};
-    if(opt.publish_at===''&&($('#btPriv')||{}).value==='schedule'){ this.toast('請選定時公開的時間',true); return; }
-    $('#modal').classList.remove('show');
-    const r=await this.call('batch_publish', sel.map(x=>({id:x.id})), opt); if(!r||!r.ok){ this.toast(r?r.error:'失敗',true); return; }
-    $('#progTitle').textContent=`批次上傳 0 / ${r.n}`; $('#progSub').textContent=''; $('#progBar').style.width='0%'; this.go('done');
-  },
-  async batchSync(){
-    const sel=(this.state.history||[]).filter(r=>this.doneSel.has(r.id)&&r.youtube_id&&!(r.embedded||[]).length);
-    if(!sel.length) return;
-    const r=await this.call('batch_publish', sel.map(x=>({id:x.id})), {embed:true}); if(!r||!r.ok){ this.toast(r?r.error:'失敗',true); return; }
-    $('#progTitle').textContent=`批次同步 0 / ${r.n}`; $('#progSub').textContent=''; $('#progBar').style.width='0%';
-  },
   async unpublish(id){
     if(!confirm('撤下：會從商品頁移除這支影片，並刪除 YouTube 上的影片。確定？')) return;
     $('#pubMsg').textContent='撤下中…';
@@ -868,7 +873,7 @@ const app = {
     const rec=this.state.history.find(x=>x.id===id); if(rec){ delete rec.youtube_id; delete rec.youtube_url; delete rec.youtube_title; rec.embedded=[]; }
     this.toast(r.msg||'已撤下'); this.renderHistory(); if(rec) this.showDetail(rec);
   },
-  async loadPublish(r){ this.loadTitles(r.id); this.loadProducts(r); },
+  async loadPublish(r){ this.loadPublishAt(r); this.loadTitles(r.id); this.loadProducts(r); },
   _titles:{},
   async loadTitles(id){
     const box=this._titles[id]||{list:[],i:-1};
@@ -898,10 +903,13 @@ const app = {
     const rec=this.state.history.find(x=>x.id===id);
     if(!rec.youtube_id && !title.trim()){ this.toast('請先填 YouTube 標題',true); return; }
     if(rec.youtube_id && !ids.length){ this.toast('請勾選要放的商品',true); return; }
+    const opt=rec.youtube_id?{}:this.pubOptions('pub');
+    if(opt.schedule&&!opt.publish_at){ this.toast('請選定時公開的時間',true); return; }
+    if(opt.schedule&&new Date(opt.publish_at)<=new Date()){ this.toast('定時公開的時間已經過了，請改晚一點',true); return; }
     const btn=$('#pubBtn'); if(btn) btn.disabled=true;
-    const r=await this.call('publish', id, title, ids, this.pubOptions('pub'));
+    const r=await this.call('publish', id, title, ids, opt);
     if(!r||!r.ok){ this.toast(r?r.error:'失敗',true); if(btn) btn.disabled=false; return; }
-    $('#pubMsg').textContent='開始…';
+    $('#pubMsg').textContent=r.queued?'排隊中，前一支傳完就開始':'開始…'; this.toast(r.queued?'已排隊，可以繼續做下一支':'開始上傳，可以繼續做下一支');
   },
 
   /* ---------- 待製作清單 ---------- */
@@ -923,12 +931,22 @@ const app = {
     if(!r||!r.ok){ this.todo=null; $('#todoMeta').textContent=''; $('#todoMonths').innerHTML=''; $('#todoChips').innerHTML='';
       $('#todoRows').innerHTML=`<div style="padding:30px;text-align:center;color:var(--mute);line-height:1.8">${esc(r?r.error:'無法讀取')}<br><button class="btn w sm" onclick="app.go('settings')">到設定</button></div>`; return; }
     this.todo=r;
-    if(!this.todoSel.size){ // 預設勾最新的兩個檔期
-      r.tabs.slice(0,2).forEach(t=>this.todoSel.add(t.code));
+    if(!this.todoSel.size){ // 預設只勾最新的檔期
+      r.tabs.slice(0,1).forEach(t=>this.todoSel.add(t.code));
     }
-    $('#todoMeta').textContent=`來源：${r.source==='shopline'?'Shopline 近 90 天商品':'上架排程試算表'}・${r.cached_at} 更新${r.error?'（'+esc(r.error)+'）':''}`;
+    $('#todoMeta').textContent=`來源：${r.source==='shopline'?'Shopline 近 90 天商品':'上架排程試算表'}・${r.cached_at} 更新${r.error?'（'+esc(r.error)+'）':''}${r.kind_ok?'':'・款別還沒接上（試算表的程式要更新）'}`;
     this.renderTodo();
   },
+  todoKind:'', _photos:{},
+  kindIs(it,k){ return k==='形象'?/形象/.test(it.kind||''):/特[別殊]|企[劃畫]/.test(it.kind||''); },
+  kindChips(k){ if(!k) return '<span style="color:var(--faint);font-size:12px">—</span>'; const x=[]; if(/形象/.test(k)) x.push('<span class="chip b" style="height:22px">形象款</span>'); if(/特[別殊]|企[劃畫]/.test(k)) x.push('<span class="chip o" style="height:22px">特殊企劃</span>'); return x.length?`<div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start">${x.join('')}</div>`:`<span class="chip w" style="height:22px">${esc(k)}</span>`; },
+  photoHtml(key){ const p=this._photos[key]; return p?`<img class="tph" src="${p}" alt="" onclick="app.photoBig(this.src)">`:`<div class="tph no">${p===''?'沒照片':'…'}</div>`; },
+  photoBig(src){ const b=$('#modalBox'); b.classList.remove('wide','pv'); b.innerHTML=`<img src="${src}" alt="" style="max-height:78vh;width:100%;object-fit:contain;background:#111;cursor:zoom-out" onclick="$('#modal').classList.remove('show')">`; $('#modal').classList.add('show'); },
+  async loadPhotos(){ if(this._phBusy) return; this._phBusy=true; try{ for(;;){
+      const need=(this._todoRows||[]).filter(it=>!((it.sku||it.name) in this._photos)).slice(0,6); if(!need.length) break;
+      const r=await this.call('todo_photos',need.map(it=>({sku:it.sku,name:it.name}))); if(!r) break;
+      need.forEach(it=>{ const k=it.sku||it.name; this._photos[k]=r[k]||''; }); document.querySelectorAll('#todoRows [data-ph]').forEach(e=>{ if(e.dataset.ph in r) e.innerHTML=this.photoHtml(e.dataset.ph); });
+    } } finally{ this._phBusy=false; } },
   todoStatus(it){
     const st=this.todo.status||{}; const s=st[it.sku]||st[it.name]||{};
     if(s.exported_at) return {k:'exported',t:'已匯出',cls:'g'};
@@ -946,21 +964,23 @@ const app = {
     let items=[]; T.tabs.filter(t=>this.todoSel.has(t.code)).forEach(t=>t.items.forEach(it=>items.push({...it,tab:t.tab,code:t.code,_st:null})));
     items.forEach(it=>it._st=this.todoStatus(it)); this._todoAllItems=items;
     const n={all:items.length,todo:items.filter(i=>i._st.k==='todo').length,draft:items.filter(i=>i._st.k==='draft').length,exported:items.filter(i=>i._st.k==='exported').length};
-    $('#todoChips').innerHTML=[['all','全部'],['todo','未製作'],['draft','已產草稿'],['exported','已匯出']].map(([k,t])=>`<span class="chip ${this.todoFilter===k?'k':'w'}" style="cursor:pointer" onclick="app.todoFilter='${k}';app.renderTodo()">${t} ${n[k]}</span>`).join('')+
+    $('#todoChips').innerHTML=[['all','全部'],['todo','未製作'],['draft','已產草稿'],['exported','已匯出']].map(([k,t])=>`<span class="chip ${this.todoFilter===k?'k':'w'}" style="cursor:pointer" onclick="app.todoFilter='${k}';app.renderTodo()">${t} ${n[k]}</span>`).join('')+(items.some(i=>i.kind)?`<span style="width:1px;height:20px;background:var(--line2)"></span>`+[['形象','形象款'],['企','特殊企劃']].map(([k,t])=>`<span class="chip ${this.todoKind===k?'k':'w'}" style="cursor:pointer" onclick="app.todoKind=app.todoKind==='${k}'?'':'${k}';app.renderTodo()">${t} ${items.filter(i=>this.kindIs(i,k)).length}</span>`).join(''):'')+
       `<div class="sp"></div><button class="btn w sm" onclick="app.todoMakeFolders()" ${this.todoChk.size?'':'disabled'}>建立資料夾（${this.todoChk.size}）</button>`;
     // 搜尋框是固定元素（#todoQ），不在重畫範圍內——輸入框放進 innerHTML 重畫區會每打一個字就失去焦點、中文選字跳掉
     if($('#todoQ').value!==this.todoQ) $('#todoQ').value=this.todoQ;
     const q=this.todoQ.trim().toLowerCase();
-    const rows=items.filter(it=>(this.todoFilter==='all'||it._st.k===this.todoFilter)&&(!q||(it.name+' '+it.sku).toLowerCase().includes(q)));
+    const rows=items.filter(it=>(this.todoFilter==='all'||it._st.k===this.todoFilter)&&(!this.todoKind||this.kindIs(it,this.todoKind))&&(!q||(it.name+' '+it.sku).toLowerCase().includes(q)));
     this._todoRows=rows;
-    $('#todoRows').innerHTML=rows.map((it,i)=>`<div class="tr" style="grid-template-columns:28px 110px 1fr 150px 180px 100px 96px;min-height:56px">
+    $('#todoRows').innerHTML=rows.map((it,i)=>`<div class="tr" style="grid-template-columns:28px 54px minmax(0,1fr) 110px 120px 170px 92px 92px;min-height:88px">
       <span><input type="checkbox" ${this.todoChk.has(it.sku||it.name)?'checked':''} onchange="app.todoCheck('${esc(it.sku||it.name)}',this.checked)"></span>
-      <span class="chip w" style="overflow:hidden;text-overflow:ellipsis;display:block;line-height:24px">${esc(it.tab)}</span>
-      <div><div style="font-weight:500;line-height:1.35">${esc(it.name)}</div><div style="font-size:12px;color:var(--faint)">${esc(it.sku)}${it.order?'・順序 '+esc(it.order):''}</div></div>
+      <div data-ph="${esc(it.sku||it.name)}">${this.photoHtml(it.sku||it.name)}</div>
+      <div><div style="font-weight:500;line-height:1.35">${esc(it.name)}</div><div style="font-size:12px;color:var(--faint)">${esc(it.sku)}${it.order?'・順序 '+esc(it.order):''}・${esc(it.tab)}</div></div>
+      ${this.kindChips(it.kind)}
       <span style="color:var(--mute);font-size:12.5px">${esc(it.colors.join('・'))}</span>
       <span style="color:var(--mute);font-size:12px;line-height:1.5">${it.features.map(esc).join('<br>')}</span>
       <span class="st ${it._st.cls}" style="background:var(--${it._st.cls==='g'?'green':it._st.cls==='b'?'blue':'orange'}-bg);color:var(--${it._st.cls==='g'?'green':it._st.cls==='b'?'blue':'orange'})"><i style="background:currentColor"></i>${it._st.t}</span>
       <button class="btn ${it._st.k==='todo'?'k':'w'} sm" onclick='app.startFromTodo(${JSON.stringify(it).replace(/'/g,"&#39;")})'>${it._st.k==='todo'?'開始製作':'再做一支'}</button></div>`).join('')||`<div style="padding:30px;text-align:center;color:var(--mute)">沒有符合的款式</div>`;
+    this.loadPhotos();
   },
   async startFromTodo(it){
     const ex=this.products.find(p=>p.name===it.name);
@@ -984,7 +1004,7 @@ const app = {
     if(m==='talk'&&P){ const first=P.clips.find(c=>c.use!==false); $('#talkMain').textContent=first?`${first.name}（${first.duration||'?'}s）${P.clips.filter(c=>c.use!==false).length>1?'・其餘片段這版先不用':''}`:'還沒放影片';
       const o=P.talk||(P.talk={retakes:true,cards:true,subtitles:false}); $('#talkRetake').classList.toggle('on',o.retakes!==false); $('#talkCards').classList.toggle('on',o.cards!==false); $('#talkSubs').classList.toggle('on',!!o.subtitles); $('#talkModelCard').classList.toggle('on',!!o.modelcard);
       if(o.target===undefined) o.target=90; if(!o.title) o.title='☆新品直播精華☆'; this.setTalkTitle(o.title,null,true); document.querySelectorAll('#talkTarget div').forEach(d=>d.classList.toggle('on',+d.dataset.v===+o.target)); $('#talkSubStyleRow').style.display=o.subtitles?'block':'none'; this.setSubStyle(o.sub_style||'huninn_orange',true);
-      const nb=P.clips.filter(c=>c.use!==false).length-1; $('#talkBroll').textContent=nb>0?`${nb} 支，卡片上可改標籤（近拍／背面／全身／另一色／下身）`:'第 2 支以後的片段，講到什麼插什麼';
+      const nb=P.clips.filter(c=>c.use!==false).length-1; $('#talkBroll').textContent=nb>0?`${nb} 支，點影片可改標籤（近拍／背面／全身／另一色／下身）`:'第 2 支以後的片段，講到什麼插什麼';
       $('#talkSttHint').style.display=(this.cloud&&this.cloud.ok&&!this.cloud.stt_ready)?'block':'none'; $('#optBeautyTalk').classList.toggle('on',this.state.settings.beauty!==false); } },
   toggleTalk(k,el){ const P=this.P(); P.talk=P.talk||{retakes:true,cards:true,subtitles:false}; const offByDefault=(k==='subtitles'||k==='modelcard'); P.talk[k]=!(offByDefault?!!P.talk[k]:(P.talk[k]!==false)); el.classList.toggle('on',P.talk[k]); if(k==='modelcard') this.renderGrid(); if(k==='subtitles') $('#talkSubStyleRow').style.display=P.talk[k]?'block':'none'; },
   async liveSplit(){ if(!this.liveDir) return; $('#liveMsg').textContent='切款中…'; const r=await this.call('live_split', this.liveDir); if(!r||!r.ok) this.toast(r?r.error:'失敗',true); },
@@ -1003,6 +1023,8 @@ const app = {
   setTalkOpt(k,v,el){ const P=this.P(); P.talk=P.talk||{retakes:true,cards:true,subtitles:false}; P.talk[k]=v; if(el){ el.parentElement.querySelectorAll('div').forEach(d=>d.classList.remove('on')); el.classList.add('on'); } },
   setTag(i,v){ const c=this.P().clips[i]; if(c){ c.tag=v; } },
   selectProduct(i) { this.cur=i; this.renderAll(); },
+  isMade(p){ return !!(p&&p.name)&&(this.state.history||[]).some(h=>h.ok&&(h.name===p.name||(p.sku&&h.sku===p.sku))); },
+  toggleList(on){ const el=$('#listPane'); const show=on===undefined?el.classList.contains('hide'):on; el.classList.toggle('hide',!show); this.fitGrid(); },
   removeProduct(i) { this.products.splice(i,1); if(!this.products.length) this.addProduct(); this.cur=Math.min(this.cur, this.products.length-1); this.renderAll(); },
   renameProduct(v) { this.P().name=v; this.renderList(); },
   P() { return this.products[this.cur]; },
@@ -1016,8 +1038,7 @@ const app = {
     if(!r.items.length){ $('#analyzing').textContent=''; this.toast('裡面沒有放影片的子資料夾',true); return; }
     // 版型：每 5 支 → 標準、版型、版型、標準、版型（40% 標準）；其他版型洗牌後輪流，同一批不連續重複
     const lays=(this.state.layouts||[]).map(l=>l.id); for(let i=lays.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [lays[i],lays[j]]=[lays[j],lays[i]]; }
-    const tracks=((this.state.music&&this.state.music.tracks)||[]).slice(); for(let i=tracks.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [tracks[i],tracks[j]]=[tracks[j],tracks[i]]; }
-    const pool=r.bg_pool||[]; let li=0, ti=0, bi=0; const slot=['','L','L','','L'];
+    const pool=r.bg_pool||[]; let li=0, bi=0; const slot=['','L','L','','L'];
     const cur=this.P(); const fresh=cur&&!cur.name&&!cur.clips.length; if(fresh) this.products.splice(this.cur,1);
     let unmatched=0;
     for(let i=0;i<r.items.length;i++){
@@ -1026,9 +1047,9 @@ const app = {
       const P={name:m?m.name:it.folder_name, sku:m?m.sku||'':'', colors:m?m.colors||[]:[], specs:m?m.specs||[]:[], features:m?m.features||[]:[], category:m?m.category||'':'', clips:[], music:null, musicStart:'', modelSizes:{}, unmatched:!m, folder:it.folder};
       if(m){ const one=(m.specs||[]).filter(Boolean).length===1?m.specs.filter(Boolean)[0]:''; (m.models||[]).forEach(x=>{ P.modelSizes[String(x.name||'').toUpperCase()]={size:x.size||one||'', fit:x.fit||''}; }); } else unmatched++;
       const lay=slot[i%5]==='L'&&lays.length?lays[li++%lays.length]:''; P.layout=lay;
-      if(tracks.length){ const t=tracks[ti++%tracks.length]; P.music={path:t.path,name:t.name}; }
       const needs=(this.state.layouts||[]).find(l=>l.id===lay); if(needs&&needs.needs_photo&&pool.length){ P.background=pool[bi++%pool.length].path; }
       this.products.push(P); this.cur=this.products.length-1;
+      await this.autoMusic(P);
       const res=await this.call('add_paths',it.videos); if(res) this.ingest(res);
     }
     $('#analyzing').textContent='';
@@ -1073,15 +1094,11 @@ const app = {
   },
   removeClip(i) { this.P().clips.splice(i,1); this.renderGrid(); },
   setFirst(i) { if(i===0) return; const cl=this.P().clips; const [c]=cl.splice(i,1); cl.unshift(c); this.renderGrid(); this.toast('已設為第一卡'); },
-  async autoMusic(P){
-    // 沒選音樂就隨機帶一首：同一批（本次製作清單）不重複，用完才重複
-    const used=new Set(this.products.filter(x=>x!==P&&x.music).map(x=>x.music.path));
-    const tracks=((this.state.music&&this.state.music.tracks)||[]).filter(t=>!used.has(t.path));
-    const pool=tracks.length?tracks:((this.state.music&&this.state.music.tracks)||[]);
-    if(!pool.length) return;
-    const t=pool[Math.floor(Math.random()*pool.length)];
-    P.music={path:t.path, name:t.name, auto:true}; if(this.P()===P){ this.renderMusicSel(); this.renderList(); this.renderEstimate(); }
-  },
+  async autoMusic(P){   // 用最少、最久沒用的先；還沒做的其他商品已經分到的先避開
+    if(P._mu) return; P._mu=true;
+    try{ const used=this.products.filter(x=>x!==P&&x.music&&!this.isMade(x)).map(x=>x.music.path); const t=await this.call('music_pick','least_used',used);
+      if(t&&!P.music){ P.music={path:t.path, name:t.name, auto:true}; if(this.P()===P){ this.renderMusicSel(); this.renderEstimate(); } this.renderList(); }
+    } finally{ delete P._mu; } },
   scrub(el,e){ const r=el.getBoundingClientRect(); const k=Math.max(0,Math.min(5,Math.floor((e.clientX-r.left)/r.width*6))); el.style.backgroundPosition=`${k*20}% 0`; const b=el.querySelector('b'); if(b) b.style.marginLeft=`${k*16.6}%`; },
   setClip(i, k, v) { const c=this.P().clips[i]; if(k==='use'){ c.use=(v===true||v==='true'); this.renderGrid(); return; } c[k]=v; if(k==='closeup'||k==='multi'){ if(v){ c.model=''; c.size=''; if(k==='closeup') c.multi=false; else c.closeup=false; } else {c.model=c.model||this.state.models[0]?.name||''; c.size=c.size||'大碼';} this.renderGrid(); } else { if(k==='model'){ this.state.settings.last_model=v; c.autoFace=false; const sh=(this.P().modelSizes||{})[String(v).toUpperCase()]; if(sh&&sh.size){ c.size=sh.size; if(sh.fit) c.fit=sh.fit; this.renderGrid(); return; } } if(k==='size') this.state.settings.last_size=v; this.renderCounts(); } },
   applyToRest(i) { const src=this.P().clips[i]; this.P().clips.forEach((c,j)=>{ if(j>i && !c.closeup && !c.multi){c.model=src.model;c.size=src.size;c.fit=src.fit;} }); this.renderGrid(); this.toast('已套用到後面的片段'); },
@@ -1097,12 +1114,14 @@ const app = {
     this.call('session_save', {products:this.products, cur:this.cur});
   },
   renderList() {
-    $('#prodCount').textContent=this.products.length;
-    $('#plist').innerHTML=this.products.map((p,i)=>{
+    const made=this.products.map(p=>this.isMade(p)); const left=made.filter(x=>!x).length, done=made.length-left;
+    $('#prodCount').textContent=`${left} 個還沒做`; $('#listBtn').textContent=`☰ 商品${left?` ${left}`:''}`;
+    const row=(p,i)=>{
       const n=p.clips.filter(c=>!c.closeup&&!c.multi).length, k=p.clips.filter(c=>c.closeup).length;
       const m=p.music?'音樂 ✓':'<span style="color:var(--red)">缺音樂</span>';
-      return `<div class="pitem ${i===this.cur?'on':''}" onclick="app.selectProduct(${i})"><div class="n">${esc(p.name)||'<span style="color:var(--faint)">未命名</span>'}${p.unmatched?' <span style="color:var(--red);font-size:11px">未配對</span>':''}</div><div class="m">${p.clips.length?`${n} 段實穿・${k} 段近拍・${m}`:'尚未放入影片'}${this.products.length>1?` <a href="#" onclick="event.stopPropagation();app.removeProduct(${i});return false" style="float:right;color:var(--faint);text-decoration:none">✕</a>`:''}</div></div>`;
-    }).join('');
+      return `<div class="pitem ${i===this.cur?'on':''}" onclick="app.selectProduct(${i})"><div class="n">${esc(p.name)||'<span style="color:var(--faint)">未命名</span>'}${p.unmatched?' <span style="color:var(--red);font-size:11px">未配對</span>':''}</div><div class="m">${made[i]?'<span style="color:var(--green)">已做過</span>・':''}${p.clips.length?`${n} 段實穿・${k} 段近拍・${m}`:'尚未放入影片'}${this.products.length>1?` <a href="#" onclick="event.stopPropagation();app.removeProduct(${i});return false" style="float:right;color:var(--faint);text-decoration:none">✕</a>`:''}</div></div>`;
+    };
+    $('#plist').innerHTML=this.products.map((p,i)=>made[i]&&i!==this.cur?'':row(p,i)).join('')+(done?`<a href="#" style="font-size:12px;color:var(--mute);padding:10px 12px" onclick="app._showMade=!app._showMade;app.renderList();return false">${this._showMade?'收起':'顯示'}做過的 ${done} 個</a>`:'')+(this._showMade?this.products.map((p,i)=>made[i]&&i!==this.cur?row(p,i):'').join(''):'');
   },
   renderCounts() { if(document.body.classList.contains('talkmode')) this.renderMode();
     const cl=this.P().clips; const byM={};
@@ -1130,53 +1149,95 @@ const app = {
       $('#estUse').textContent=x.skipped.length?`這次沒放：${x.skipped.join('、')}`:'選入的全部放入';
     }, 250);
   },
+  side:'op',
+  setSide(t){ this.side=t; this.selClip=null; this.renderGrid(); },
+  renderSide(){
+    const c=this.selClip, op=this.side==='op';
+    $('#clipBox').style.display=c?'flex':'none'; $('#clBack').style.display=c?'':'none'; $('#sideBox').style.display=c?'none':'flex';
+    $('#opPrevWrap').style.display=op?'':'none'; $('#cdPrevWrap').style.display=op?'none':''; $('#pkOp').style.display=op?'':'none'; $('#pkCd').style.display=op?'none':'';
+    document.querySelectorAll('#sideSeg button').forEach(b=>b.classList.toggle('on',b.dataset.t===this.side));
+    if(c) this.renderClipBox(); else { const v=$('#clVid'); if(v.getAttribute('src')){ v.pause(); v.removeAttribute('src'); v.load(); } }
+  },
+  setZoom(z){ this.state.settings.clip_zoom=z; this.call('save_settings',{clip_zoom:z}); this.fitGrid(); },
+  fitGrid(){ // 「放滿」＝找出不用捲動也放得下的最大縮圖
+    const g=$('#grid'); if(!g||!g.clientHeight||!g.children.length) return; const z=+this.state.settings.clip_zoom||0;
+    document.querySelectorAll('#zoomSeg button').forEach(b=>b.classList.toggle('on',+b.dataset.z===z));
+    const set=w=>g.style.setProperty('--cw',w+'px'); if(z){ set(z); return; }
+    let lo=88, hi=300; while(lo<hi){ const m=Math.ceil((lo+hi)/2); set(m); if(g.scrollHeight<=g.clientHeight) lo=m; else hi=m-1; } set(lo);
+  },
+  selectClip(c){ this.selClip=c; document.querySelectorAll('#grid .cl').forEach(e=>e.classList.toggle('on',!!c&&this.P().clips[+e.dataset.i]===c)); this.renderSide(); },
+  renderClipBox(){
+    const P=this.P(), c=this.selClip, i=P.clips.indexOf(c); if(i<0) return; const talk=P.mode==='talk', first=P.clips.find(x=>x.use!==false);
+    $('#clTitle').textContent=`第 ${i+1} 支・${c.closeup?'近拍':c.multi?'多人':(c.model||'未指定模特')}`; $('#clName').textContent=c.name||'';
+    $('#clImg').src=c.thumb||''; $('#clImg').style.display=c.thumb?'':'none';
+    const v=$('#clVid'), src='/media?p='+encodeURIComponent(c.path||''); if(v.getAttribute('src')!==src){ v.style.display='none'; v.onloadeddata=()=>{ v.style.display=''; }; v.onerror=()=>{ v.style.display='none'; }; v.src=src; v.onloadedmetadata=()=>{ v.currentTime=+c.start||0.5; }; }
+    $('#clTl').style.backgroundImage=c.strip?`url(${c.strip})`:'none';
+    const r=$('#clStart'); r.max=Math.max(0.1,Math.floor(((c.duration||1)-1)*10)/10); r.value=c.start===''||c.start==null?0:c.start; this.clipStartTxt();
+    $('#clFirst').disabled=i===0; $('#clFirst').textContent=i===0?'已是第一支':'設為第一支'; $('#clClose').classList.toggle('on',!!c.closeup); $('#clMulti').classList.toggle('on',!!c.multi);
+    const plain=!c.closeup&&!c.multi&&(!talk||(c===first&&(P.talk||{}).modelcard)); $('#clWear').style.display=plain?'':'none';
+    const opts=(l,x,ph)=>(l.includes(x)?'':`<option value="${esc(x||'')}" selected>${esc(x||ph)}</option>`)+l.map(o=>`<option ${o===x?'selected':''}>${esc(o)}</option>`).join('');
+    $('#clModel').innerHTML=opts(this.state.models.map(m=>m.name),c.model,'選模特'); $('#clSize').innerHTML=opts(SIZES,c.size,'尺碼'); if($('#clFit').value!==(c.fit||'')) $('#clFit').value=c.fit||'';
+    const x2=plain&&(P.extras||[]).length>0; $('#clX2').style.display=x2?'':'none'; if(x2) $('#clSize2').innerHTML=opts(SIZES,c.size2,'?');
+    const tg=talk&&c!==first; $('#clTagRow').style.display=tg?'':'none'; if(tg) $('#clTag').innerHTML=opts(['近拍','背面','全身','另一色','下身','細節'],c.tag||(c.closeup?'近拍':'全身'),'');
+    $('#clUse').textContent=c.use===false?'選用這支':'不選這支';
+  },
+  clipStartTxt(){ const c=this.selClip; const auto=c.start===''||c.start==null; $('#clStartTxt').textContent=auto?'從第幾秒：自動':`從第 ${(+c.start).toFixed(1)} 秒開始`; $('#clAuto').style.visibility=auto?'hidden':''; },
+  clipStart(val){ const c=this.selClip; if(!c) return; c.start=val===''?'':String(val); if(val==='') $('#clStart').value=0; const v=$('#clVid'); if(v.readyState) v.currentTime=+val||0.5; this.clipStartTxt(); this.renderEstimate(); },
+  clipToggle(){ const v=$('#clVid'); if(!v.readyState) return; if(v.paused){ v.loop=true; v.play().catch(()=>{}); } else v.pause(); },
+  clipSet(k,v){ const c=this.selClip, i=this.P().clips.indexOf(c); if(i<0) return; this.setClip(i,k,v); if(k==='fit'){ this.renderCounts(); return; } this.renderGrid(); },
+  clipDo(a){ const c=this.selClip, i=this.P().clips.indexOf(c); if(i<0) return; if(a==='first') this.setFirst(i); else if(a==='use') this.setClip(i,'use',c.use===false); else this.setClip(i,a,!c[a]); },
+  groupKey(c){ return c.closeup?'__close':(c.multi?'__multi':(c.model||'__none')); },
+  dropTo(from,to,key){ // 拖到別的框＝換成那位模特（或近拍／多人）
+    const a=this.P().clips, c=a[from]; if(!c) return;
+    if(key!==this.groupKey(c)&&key!=='__none'){
+      if(key==='__close'||key==='__multi'){ c.closeup=key==='__close'; c.multi=key==='__multi'; c.model=''; c.size=''; }
+      else { const ref=a.find(x=>x!==c&&this.groupKey(x)===key)||{}; const sh=(this.P().modelSizes||{})[key.toUpperCase()]||{}; c.closeup=false; c.multi=false; c.model=key; c.size=ref.size||sh.size||''; c.fit=ref.fit||sh.fit||c.fit||''; if(ref.size2) c.size2=ref.size2; }
+      c.autoFace=false;
+    }
+    if(to!=null){ if(from<to) to--; a.splice(from,1); a.splice(to,0,c); }
+    this.renderGrid();
+  },
   renderGrid() {
     if(this.renderOpening&&$('#opPrev')) setTimeout(()=>this.renderOpening(),0);
     if(this.renderCard&&$('#cdPrev')&&this.P()&&this.P().card) setTimeout(()=>this.cardPreviews(true),0);
-    const P=this.P(); const g=$('#grid'); const ms=this.state.models;
-    $('#emptyHint').style.display=P.clips.length?'none':'flex'; g.style.display=P.clips.length?'grid':'none';
+    const P=this.P(); const g=$('#grid');
+    if(this.selClip&&!P.clips.includes(this.selClip)) this.selClip=null;
+    $('#emptyHint').style.display=P.clips.length?'none':'flex'; g.style.display=P.clips.length?'flex':'none';
     const seen={}; P.clips.forEach(c=>{ seen[c.path]=(seen[c.path]||0)+1; });
     const groups=[]; const idxOf={};
-    P.clips.forEach((c,i)=>{ const k=c.closeup?'__close':(c.multi?'__multi':(c.model||'__none')); if(!(k in idxOf)){ idxOf[k]=groups.length; groups.push({k,items:[]}); } groups[idxOf[k]].items.push(i); });
+    P.clips.forEach((c,i)=>{ const k=this.groupKey(c); if(!(k in idxOf)){ idxOf[k]=groups.length; groups.push({k,items:[]}); } groups[idxOf[k]].items.push(i); });
     const rank=k=>k==='__multi'?-1:(k==='__close'?1:0); groups.sort((a,b)=>rank(a.k)-rank(b.k));
-    const card=(c,i)=>{
-      const sh=(P.modelSizes||{})[(c.model||'').toUpperCase()]; const noModel=!c.closeup&&!c.multi&&!c.model; const noSize=!c.closeup&&!c.multi&&c.model&&!(sh&&sh.size);
+    const ex=(P.extras||[]).length>0;
+    const card=(c,i,first)=>{
       const warn=(c.duration&&c.duration<2.5)?'太短':(seen[c.path]>1?'重複':'');
-      const edit=c._edit;
-      return `<div class="card clip ${c.closeup?'closeup':''} ${c.multi?'multi':''} ${c.use===false?'unused':''}" draggable="true" data-i="${i}">
-        <div class="thumb">${c.thumb?`<img src="${c.thumb}" alt="">`:''}<div class="use ${c.use===false?'':'on'}" title="選入／不選入" onclick="app.setClip(${i},'use',${c.use===false?'true':'false'})">${c.use===false?'':'✓'}</div>${c.strip?`<div class="strip" style="background-image:url(${c.strip})" onmousemove="app.scrub(this,event)"><i><b></b></i></div>`:''}<div class="num">${i+1}</div><div class="dur">${c.duration}s</div><div class="cu ${c.closeup?'on':''}" title="${c.closeup?'近拍（點一下改滿版）':'標為近拍'}" onclick="app.setClip(${i},'closeup',${!c.closeup})"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.2-4.2"/></svg></div><div class="mu ${c.multi?'on':''}" title="${c.multi?'多人（點一下改滿版）':'標為多人'}" onclick="app.setClip(${i},'multi',${!c.multi})"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M2.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><path d="M14 18.5c.3-2.4 1.6-3.7 4-3.7 2 0 3.5 1.2 3.5 3.2"/></svg></div><div class="fi ${i===0?'on':''}" title="${i===0?'第一卡（開頭用這支）':'設為第一卡'}" onclick="app.setFirst(${i})"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16"/><path d="M6 10l6-6 6 6"/></svg></div>${warn?`<span class="warnchip">${warn}</span>`:''}<button class="del" onclick="app.removeClip(${i})" title="移除">✕</button></div>
-        ${c.closeup?`<div class="pill" style="color:var(--orange);border-color:var(--orange)">近拍 CLOSE UP</div>`:(c.multi?`<div class="pill" style="color:#b9a6ff;border-color:#7a5cff">多人 ALL SIZES</div>`:(edit?`
-        <div class="two">
-          <select class="sel" onchange="app.setClip(${i},'model',this.value)">${ms.map(m=>`<option ${m.name===c.model?'selected':''}>${esc(m.name)}</option>`).join('')}${ms.some(m=>m.name===c.model)?'':`<option selected>${esc(c.model||'選模特')}</option>`}</select>
-          <select class="sel" onchange="app.setClip(${i},'size',this.value)">${SIZES.map(s=>`<option ${s===c.size?'selected':''}>${s}</option>`).join('')}</select>
-        </div>
-        ${(P.extras||[]).length?`<div class="two"><span style="font-size:12px;color:var(--mute);align-self:center">搭配件尺碼</span><select class="sel" onchange="app.setClip(${i},'size2',this.value)">${SIZES.map(s=>`<option ${s===c.size2?'selected':''}>${s}</option>`).join('')}${SIZES.includes(c.size2)?'':`<option selected>${esc(c.size2||'?')}</option>`}</select></div>`:''}
-        <div class="two"><input class="ipt" value="${esc(c.fit)}" placeholder="舒適" oninput="app.setClip(${i},'fit',this.value)"><button class="btn l sm" onclick="app.editDone(${i})">完成</button></div>
-        <div style="display:flex;gap:8px;font-size:12px"><a href="#" onclick="app.applySame(${i});return false">套用到其他 ${P.clips.filter((x,j)=>j!==i&&!x.closeup&&x.model===c.model).length} 支${esc(c.model||'')}</a><div class="sp"></div><a href="#" style="color:var(--mute)" onclick="app.setClip(${i},'closeup',true);return false">改成近拍</a><a href="#" style="color:var(--mute)" onclick="app.setClip(${i},'multi',true);return false">改成多人</a></div>`:`
-        ${(P.mode==='talk'&&c!==P.clips.find(x=>x.use!==false))?`<select class="sel" style="height:34px" onchange="app.setTag(${i},this.value)">${['近拍','背面','全身','另一色','下身','細節'].map(t=>`<option ${(c.tag||(c.closeup?'近拍':'全身'))===t?'selected':''}>${t}</option>`).join('')}</select>`:''}
-        <div class="pill ${noModel?'bad':(noSize?'warn':'')}" style="${(P.mode==='talk'&&(c!==P.clips.find(x=>x.use!==false)||!(P.talk||{}).modelcard))?'display:none':''}" onclick="app.editOpen(${i})" title="${c.autoFace?'人臉辨識自動填入，點一下可改':(c.face_guess?'人臉辨識：'+esc(c.face_guess)+'（點一下選）':'點一下編輯')}">${c.autoFace?'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="color:var(--green);flex:none"><circle cx="12" cy="9" r="4"/><path d="M5 20c0-3.5 3-6 7-6s7 2.5 7 6"/></svg>':''}${noModel?'選模特':esc(c.model)+'・'+((P.extras||[]).length?esc(this.setSizeText(P,c)):esc(c.size||'?')+'・'+esc(c.fit||''))}</div>`))}
-        <div class="row" style="min-height:22px"><span style="color:var(--mute);font-size:12px">從第幾秒</span><input class="ipt" style="width:64px;height:22px;font-size:12px" placeholder="自動" value="${esc(c.start)}" oninput="app.setClip(${i},'start',this.value)"></div>
-      </div>`;
+      const diff=!c.closeup&&!c.multi&&c.model&&(c.size!==first.size||(c.fit||'')!==(first.fit||'')||(ex&&c.size2!==first.size2));
+      const bd=diff?(ex?this.setSizeText(P,c):`${c.size||'?'}・${c.fit||''}`):(c.start!==''&&c.start!=null?`${c.start}s 起`:'');
+      return `<div class="cl ${this.selClip===c?'on':''} ${c.use===false?'unused':''}" draggable="true" data-i="${i}" title="${esc(c.name)}"><div class="thumb">${c.thumb?`<img src="${c.thumb}" alt="">`:''}${c.strip?`<div class="strip" style="background-image:url(${c.strip})" onmousemove="app.scrub(this,event)"><i><b></b></i></div>`:''}<div class="num">${i+1}</div><div class="use ${c.use===false?'':'on'}" title="選入／不選入">${c.use===false?'':'✓'}</div>${warn?`<div class="warnchip">${warn}</div>`:''}${bd?`<div class="bd">${esc(bd)}</div>`:''}<div class="dur">${c.duration}s</div><div class="del" title="從這支移除">✕</div></div></div>`;
     };
-    g.innerHTML=groups.map(gr=>{ const items=gr.items; const first=P.clips[items[0]]; const sh=gr.k!=='__close'&&gr.k!=='__none'&&gr.k!=='__multi'?(P.modelSizes||{})[gr.k.toUpperCase()]:null;
-      const gk=gr.k, ge=this._groupEdit===gk;
-      const head=gk==='__close'?`<b>近拍</b><span style="color:var(--mute)">${items.length} 支</span>`:(gk==='__multi'?`<b>多人</b><span style="color:var(--mute)">${items.length} 支・第一支放最前面、其餘放最後</span>`:(gk==='__none'?((P.mode==='talk'&&!(P.talk||{}).modelcard)?`<b>片段</b><span style="color:var(--mute)">${items.length} 支・第一支主講，其餘穿插</span>`:`<b style="color:var(--red)">未指定模特</b><span style="color:var(--mute)">${items.length} 支</span>`):
-        `<b>${esc(gk)}</b><span style="color:var(--mute)">${items.length} 支</span>`+(ge?
-        `<select class="sel" style="height:28px;width:auto" id="ge-size">${SIZES.map(x=>`<option ${x===first.size?'selected':''}>${x}</option>`).join('')}</select><input class="ipt" id="ge-fit" style="width:80px;height:28px" value="${esc(first.fit||'')}" placeholder="舒適"><button class="btn k sm" onclick="app.groupApply('${esc(gk)}')">套用到 ${items.length} 支</button><button class="btn l sm" onclick="app._groupEdit=null;app.renderGrid()">取消</button>`:
-        `<span class="pill" style="height:26px" title="點一下改這位模特全部的尺寸" onclick="app._groupEdit='${esc(gk)}';app.renderGrid()">${esc(first.size||'?')}・${esc(first.fit||'')}${sh&&sh.size&&sh.size!==first.size?`<span style="color:var(--orange)">（商品表 ${esc(sh.size)}）</span>`:''}</span>`)));
-      return `<div class="mgrp">${head}</div>`+items.map(i=>card(P.clips[i],i)).join(''); }).join('');
-    g.querySelectorAll('.clip').forEach(el=>{
-      el.addEventListener('dragstart',e=>{ if(e.target.closest('input,select')) {e.preventDefault();return;} e.dataTransfer.setData('text/plain',el.dataset.i); el.classList.add('ghost'); e.dataTransfer.effectAllowed='move'; });
-      el.addEventListener('dragend',()=>el.classList.remove('ghost'));
-      el.addEventListener('dragover',e=>{ if(e.dataTransfer.types.includes('text/plain')){ e.preventDefault(); const r=el.getBoundingClientRect(); const right=(e.clientX-r.left)>r.width/2; el.classList.toggle('ins-left',!right); el.classList.toggle('ins-right',right); } });
+    g.innerHTML=groups.map(gr=>{ const items=gr.items; const first=P.clips[items[0]]; const gk=gr.k, plain=!gk.startsWith('__'); const sh=plain?(P.modelSizes||{})[gk.toUpperCase()]:null, ge=this._groupEdit===gk;
+      const cnt=`<span style="color:var(--mute);font-size:12px">${items.length} 支</span>`;
+      const head=gk==='__close'?`<b>近拍</b>${cnt}`:gk==='__multi'?`<b>多人</b>${cnt}`:gk==='__none'?((P.mode==='talk'&&!(P.talk||{}).modelcard)?`<b>片段</b>${cnt}<span style="color:var(--mute);font-size:12px">第一支主講，其餘穿插</span>`:`<b style="color:var(--red)">未指定模特</b>${cnt}`):
+        `<b>${esc(gk)}</b>`+(ge?
+        `<select class="sel" style="height:28px;width:auto" id="ge-size">${SIZES.includes(first.size)?'':`<option selected>${esc(first.size||'')}</option>`}${SIZES.map(x=>`<option ${x===first.size?'selected':''}>${x}</option>`).join('')}</select><input class="ipt" id="ge-fit" style="width:72px;height:28px" value="${esc(first.fit||'')}" placeholder="舒適"><button class="btn k sm" data-ge="ok">套用</button><button class="btn l sm" data-ge="no">取消</button>`:
+        `<span class="pill ${first.size?'':'warn'}" style="height:26px" title="點一下改這位模特全部的尺碼" data-ge="edit">${ex?esc(this.setSizeText(P,first)):esc(first.size||'?')+'・'+esc(first.fit||'')}${sh&&sh.size&&sh.size!==first.size?`<span style="color:var(--orange)">（商品表 ${esc(sh.size)}）</span>`:''} ▾</span>`)+cnt;
+      return `<div class="gp" data-k="${esc(gk)}"><div class="gh">${head}</div><div class="gc">${items.map(i=>card(P.clips[i],i,first)).join('')}</div></div>`; }).join('');
+    g.onclick=e=>{ const gp=e.target.closest('.gp'), b=e.target.closest('[data-ge]'), el=e.target.closest('.cl');
+      if(b){ const k=gp.dataset.k; if(b.dataset.ge==='ok') this.groupApply(k); else { this._groupEdit=b.dataset.ge==='edit'?k:null; this.renderGrid(); } return; }
+      if(!el) return; const i=+el.dataset.i, c=P.clips[i]; if(e.target.closest('.use')) this.setClip(i,'use',c.use===false); else if(e.target.closest('.del')) this.removeClip(i); else this.selectClip(this.selClip===c?null:c); };
+    const isClip=e=>e.dataTransfer.types.includes('text/plain')&&!e.dataTransfer.types.includes('Files');
+    g.querySelectorAll('.cl').forEach(el=>{
+      el.addEventListener('dragstart',e=>{ e.dataTransfer.setData('text/plain',el.dataset.i); el.classList.add('ghost'); e.dataTransfer.effectAllowed='move'; });
+      el.addEventListener('dragend',()=>{ el.classList.remove('ghost'); g.querySelectorAll('.hot').forEach(x=>x.classList.remove('hot')); });
+      el.addEventListener('dragover',e=>{ if(isClip(e)){ e.preventDefault(); const r=el.getBoundingClientRect(); const right=(e.clientX-r.left)>r.width/2; el.classList.toggle('ins-left',!right); el.classList.toggle('ins-right',right); } });
       el.addEventListener('dragleave',()=>el.classList.remove('ins-left','ins-right'));
-      el.addEventListener('drop',e=>{ const from=+e.dataTransfer.getData('text/plain'); if(!isNaN(from)){ e.preventDefault(); e.stopPropagation(); const right=el.classList.contains('ins-right'); el.classList.remove('ins-left','ins-right'); let to=+el.dataset.i+(right?1:0); if(from<to) to--; if(to!==from) this.move(from,to); } });
     });
-    this.renderCounts();
+    g.querySelectorAll('.gp').forEach(gp=>{
+      gp.addEventListener('dragover',e=>{ if(isClip(e)){ e.preventDefault(); gp.classList.add('hot'); } });
+      gp.addEventListener('dragleave',e=>{ if(!gp.contains(e.relatedTarget)) gp.classList.remove('hot'); });
+      gp.addEventListener('drop',e=>{ if(!isClip(e)) return; const from=parseInt(e.dataTransfer.getData('text/plain'),10); if(isNaN(from)) return; e.preventDefault(); e.stopPropagation(); const el=e.target.closest('.cl'); this.dropTo(from, el?(+el.dataset.i+(el.classList.contains('ins-right')?1:0)):null, gp.dataset.k); });
+    });
+    this.renderCounts(); this.fitGrid(); this.renderSide();
   },
-  editOpen(i){ this.P().clips.forEach(c=>c._edit=false); this.P().clips[i]._edit=true; this.renderGrid(); },
-  editDone(i){ this.P().clips[i]._edit=false; this.renderGrid(); },
-  applySame(i){ const src=this.P().clips[i]; let n=0; this.P().clips.forEach((c,j)=>{ if(j!==i&&!c.closeup&&c.model===src.model){ c.size=src.size; c.fit=src.fit; n++; } }); src._edit=false; this.renderGrid(); this.toast(`已套用到 ${n} 支 ${src.model}`); },
   groupApply(model){ const P=this.P(); const size=($('#ge-size')||{}).value, fit=(($('#ge-fit')||{}).value||'').trim(); let n=0; P.clips.forEach(c=>{ if(!c.closeup&&c.model===model){ if(size) c.size=size; c.fit=fit; n++; } }); this._groupEdit=null; this.renderGrid(); this.toast(`${model} ${n} 支已改為 ${size}・${fit}`); },
 
   /* ---------- music player ---------- */
@@ -1238,18 +1299,18 @@ const app = {
   renderMusicSel() {
     const P=this.P?this.P():null; const tracks=(this.state.music&&this.state.music.tracks)||[];
     const sel=$('#musicSel'); const cur=P&&P.music?P.music.path:'';
-    if(P&&!P.music&&(P.clips||[]).length&&tracks.length){ this.autoMusic(P); return; }   // 一定要有音樂：沒選就隨機帶一首
-    let opts=`<option value="">— 產生時隨機 —</option>`+tracks.map(t=>`<option value="${esc(t.path)}" ${t.path===cur?'selected':''}>${esc(t.name)}</option>`).join('');
+    if(P&&!P.music&&(P.clips||[]).length&&tracks.length){ this.autoMusic(P); return; }   // 一定要有音樂：沒選就帶用最少的一首
+    let opts=`<option value="">— 產生時自動挑 —</option>`+tracks.map(t=>`<option value="${esc(t.path)}" ${t.path===cur?'selected':''}>${esc(t.name)}（${t.uses?'用過 '+t.uses:'沒用過'}${t.uses>=(this.state.music.max_uses||5)?'・已滿':''}）</option>`).join('');
     if (cur && !tracks.some(t=>t.path===cur)) opts+=`<option value="${esc(cur)}" selected>${esc(P.music.name)}（資料夾內）</option>`;
     sel.innerHTML=opts; $('#musicStart').value=P?P.musicStart:'';
     const t=tracks.find(x=>x.path===cur);
-    $('#musicMeta').innerHTML=t?`${P&&P.music&&P.music.auto?'<span class="chip b" style="height:20px;margin-right:6px">自動挑選</span>':''}${t.bpm?t.bpm+' BPM':'尚未分析'}・用過 ${t.uses} 次${t.last_use?'・上次 '+t.last_use.date.slice(5):''}`:(cur?'來自商品資料夾':'');
+    $('#musicMeta').innerHTML=t?`${P&&P.music&&P.music.auto?'<span class="chip b" style="height:20px;margin-right:6px">自動挑選</span>':''}用過 ${t.uses} 次${t.uses>=(this.state.music.max_uses||5)?'（已滿，不再自動挑）':''}${t.last_use?'・上次 '+t.last_use.date.slice(5):''}`:(cur?'來自商品資料夾':'');
     if(!tracks.length) $('#musicMeta').innerHTML=`<a href="#" onclick="app.go('music');return false">還沒設定音樂庫</a>`;
     this.musicLoad(cur);
   },
   setMusic(path) { const P=this.P(); const t=(this.state.music.tracks||[]).find(x=>x.path===path); P.music=path?{path, name:t?t.name:path, auto:false}:null; this.renderMusicSel(); this.renderList(); this.renderEstimate(); },
   setMusicStart(v) { this.P().musicStart=v; this.musicDraw(); this.renderEstimate(); },
-  async pickMusic(mode) { const t=await this.call('music_pick', mode, this.P().music?this.P().music.path:null); if(!t){this.toast('音樂庫是空的',true);return;} this.setMusic(t.path); },
+  async pickMusic(mode) { const P=this.P(); const used=this.products.filter(x=>x===P||!this.isMade(x)).map(x=>x.music&&x.music.path).filter(Boolean); const t=await this.call('music_pick', mode, used); if(!t){this.toast('音樂庫是空的',true);return;} this.setMusic(t.path); },
   async reloadMusic() { this.state.music=await this.call('music_list')||this.state.music; this.renderMusic(); this.renderMusicSel(); },
   async musicFolder() { const p=await this.call('choose_folder'); if(!p) return; this.state.music=await this.call('music_set_folder',p); this.state.settings.music_folder=p; this.renderMusic(); this.renderSettings(); this.musicAnalyze(); },
   async musicAnalyze() { $('#mAnalyzing').textContent='分析中…'; this.state.music=await this.call('music_analyze')||this.state.music; this.renderMusic(); this.renderMusicSel(); },
@@ -1314,8 +1375,8 @@ const app = {
       options:{retakes:o.retakes!==false, cards:o.cards!==false, subtitles:!!o.subtitles, sub_style:o.sub_style||'huninn_orange', title:(o.title||'☆新品直播精華☆'), modelcard:!!o.modelcard, target:(o.target===undefined?90:+o.target), beauty:this.state.settings.beauty!==false} }; }
     return { name:P.name||'未命名', extras:(P.extras||[]).map(e=>({name:e.name, sku:e.sku||''})), clips:P.clips.filter(c=>c.use!==false).map((c,i)=>({path:c.path, source:c.source||'', name:c.name, model:(c.closeup||c.multi)?'':c.model, size_text:(c.closeup||c.multi)?'':((P.extras||[]).length?this.setSizeText(P,c):('著'+c.size+(c.fit||''))), closeup:!!c.closeup, multi:!!c.multi, start:c.start===''?null:+c.start, order:i})), music:P.music?{path:P.music.path, start:P.musicStart===''?null:+P.musicStart}:null, colors:P.colors||[], sku:P.sku||'', features:P.features||[], category:P.category||'', background:P.background||'', layout:P.layout||'', opening:(P.opening===undefined?'random':P.opening), card:this.cardPayload(P), options:{length_mode:P.lengthMode||this.state.settings.length_mode||'20'} }; },
   setLength(m){ const P=this.P(); if(!P) return; P.lengthMode=m; this.state.settings.length_mode=m; this.call('save_settings',{length_mode:m}); this.renderEstimate(); },
-  async generate(all){
-    const list=all?this.products:[this.P()];
+  async generate(){
+    const list=[this.P()];
     const bad=list.filter(p=>!p.clips.length); if(bad.length){ this.toast('有商品還沒放影片',true); return; }
     const noname=list.filter(p=>!p.name.trim()); if(noname.length){ this.toast('請輸入商品名稱',true); return; }
     const talkBad=list.filter(p=>p.mode==='talk'&&(p.talk||{}).modelcard).map(p=>p.clips.find(c=>c.use!==false)).filter(c=>c&&!c.multi&&(!c.model||!c.size)); if(talkBad.length){ this.toast('有開 MODEL 卡，主講片段要選模特和尺碼',true); return; }
@@ -1328,28 +1389,19 @@ const app = {
   },
   progress(job,i,n,name){ $('#progTitle').textContent=`產生中 ${job+1} / ${this._jobsN||job+1}`; $('#progSub').textContent=name||''; $('#progBar').style.width=Math.round(i/Math.max(1,n)*100)+'%'; },
   fmtTime(iso){ if(!iso) return ''; const d=new Date(iso); if(isNaN(d)) return iso; const p=n=>String(n).padStart(2,'0'); const now=new Date(); const sameDay=d.toDateString()===now.toDateString(); return (sameDay?'今天 ':`${d.getMonth()+1}/${d.getDate()} `)+`${p(d.getHours())}:${p(d.getMinutes())}`; },
-  doneSel:new Set(),
   ytLabel(r){ if(!r.youtube_id) return 'YouTube'; if(r.publish_at) return 'YouTube 定時 '+this.fmtTime(r.publish_at); if(r.privacy==='private') return 'YouTube 私人'; if(r.privacy==='unlisted') return 'YouTube 不公開'; return 'YouTube ✓'; },
   renderHistory(){
-    const all=(this.state.history||[]).filter(r=>r.ok);
     const h=[...(this.state.history||[])].reverse().slice(0,40);
-    const ids=new Set(all.map(r=>r.id)); [...this.doneSel].forEach(id=>{ if(!ids.has(id)) this.doneSel.delete(id); });
     $('#doneList').innerHTML=h.map(r=>`<div class="li" style="cursor:pointer;gap:10px" onclick="app.showDetailId('${r.id}')">
-      ${r.ok?`<input type="checkbox" ${this.doneSel.has(r.id)?'checked':''} onclick="event.stopPropagation()" onchange="app.doneCheck('${r.id}',this.checked)" style="width:16px;height:16px;margin:0;flex:none">`:'<div class="chip r">✕</div>'}
+      ${r.ok?'':'<div class="chip r">✕</div>'}
       <div style="flex:1;min-width:0"><div style="font-weight:500;line-height:1.3">${esc(r.name)}</div>
         <div style="font-size:12px;color:var(--mute);margin-top:2px">${this.fmtTime(r.created)}${r.layout_name?'・'+esc(r.layout_name):''}${r.total_sec?'・'+r.total_sec+' 秒':''}${r.draft_name&&r.draft_name!==r.name?'・草稿「'+esc(r.draft_name)+'」':''}</div>
         ${r.ok?`<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
           <span class="st3 click ${r.exported?'on g':''}" onclick="event.stopPropagation();app.markExported('${r.id}',${!r.exported},null)" title="點一下切換">已匯出</span>
-          <span class="st3 ${r.youtube_id?'on b':''}">${this.ytLabel(r)}</span>
+          <span class="st3 ${r.youtube_id||this.uploads.some(x=>x.id===r.id)?'on b':''}">${this.uploads.some(x=>x.id===r.id)?'上傳中':this.ytLabel(r)}</span>
           <span class="st3 ${(r.embedded||[]).length?'on r':''}">Shopline${(r.embedded||[]).length?' ✓ '+(r.embedded||[]).length:''}</span></div>`:''}
       </div>
       <a href="#" title="刪除這筆紀錄" onclick="event.stopPropagation();app.deleteHistory('${r.id}');return false" style="color:var(--faint);text-decoration:none;padding:0 4px;font-size:14px">✕</a></div>`).join('')||`<div style="padding:24px;text-align:center;color:var(--mute)">還沒有產生過草稿</div>`;
-    const sel=all.filter(r=>this.doneSel.has(r.id));
-    const canUp=sel.filter(r=>r.exported&&!r.youtube_id).length, canSync=sel.filter(r=>r.youtube_id&&!(r.embedded||[]).length).length;
-    const ready=all.filter(r=>r.exported&&!r.youtube_id).length;
-    $('#doneBar').innerHTML=`<a href="#" onclick="app.doneSelectReady();return false" style="font-size:12px;color:var(--mute)">全選可上傳（${ready}）</a>${sel.length?`<a href="#" onclick="app.doneSel.clear();app.renderHistory();return false" style="font-size:12px;color:var(--mute)">取消選取</a>`:''}<div class="sp"></div>
-      <button class="btn k sm" ${canUp?'':'disabled'} onclick="app.batchUploadOpen()">批次上傳 YouTube（${canUp}）</button>
-      <button class="btn w sm" ${canSync?'':'disabled'} onclick="app.batchSync()">批次同步 Shopline（${canSync}）</button>`;
     const stale=(this.state.history||[]).filter(r=>!r.exported&&!r.youtube_id).length;
     if(stale>1) $('#doneList').insertAdjacentHTML('beforeend',`<div style="padding:10px 14px;text-align:right"><a href="#" onclick="app.clearHistory();return false" style="font-size:12px;color:var(--mute)">清除未匯出的 ${stale} 筆紀錄</a></div>`);
   },
@@ -1379,6 +1431,7 @@ const app = {
       <div style="padding:10px 18px 0;font-size:12px;color:var(--mute)">草稿裡的順序</div><div style="overflow:auto;flex:1">${rows}</div>
       ${this.publishBox(r)}
       <div style="padding:12px 18px;border-top:1px solid var(--line3);display:flex;gap:10px;align-items:center"><span style="font-size:12px;color:var(--mute);flex:1;line-height:1.5">${r.skipped?`略過 ${r.skipped} 段以控制長度　`:''}${r.exported?'':'<b style="color:var(--text)">CapCut 匯出設定</b>　1080P・30fps・碼率「推薦」・MP4／H.264・檔名維持商品名稱'}</span><button class="btn w" onclick="app.go('work')">回去調整</button><button class="btn k" onclick="app.openCapCut()">打開 CapCut</button></div>`;
+    if(this.uploads.some(x=>x.id===r.id)) return;
     if(r.exported && !r.youtube_id) this.loadPublish(r);
     else if(r.youtube_id) this.loadProducts(r);
   },
