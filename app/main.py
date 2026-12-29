@@ -147,6 +147,7 @@ MUSIC_INDEX_NAME = "音樂庫索引.json"
 BG_INDEX_NAME = "底圖庫索引.json"
 BG_SUBDIR = "空景"
 OPENING_SUBDIR = "開頭動畫"      # 官網部門\開頭動畫\*.mov（帶透明的開頭動畫）
+OPENING_OFF_SUBDIR = "停用"      # 開頭動畫\停用：放進這裡的款不列出、也不再從雲端載回來
 IMAGE_EXT = (".jpg", ".jpeg", ".png", ".webp")
 VIDEO_EXT = (".mp4", ".mov", ".m4v")
 AUDIO_EXT = (".mp3", ".m4a", ".wav", ".aac")
@@ -2282,6 +2283,22 @@ class Api:
         p = os.path.join(root, OPENING_SUBDIR) if root else ""
         return p if p and os.path.isdir(p) else ""
 
+    @staticmethod
+    def _opening_disabled(root):
+        """停用資料夾裡有 .mov 的款（只看編號，例如 02.mov → "02"）。移回上層就恢復"""
+        try:
+            files = os.listdir(os.path.join(root, OPENING_OFF_SUBDIR))
+        except FileNotFoundError:
+            return set()
+        return {os.path.splitext(f)[0].lower() for f in files
+                if f.lower().endswith(".mov") and not f.lower().endswith("_top.mov")}
+
+    @staticmethod
+    def _opening_id(name):
+        """檔名 → 款的編號：02.mov／02.webm／02_top.mov 都是 02"""
+        stem = os.path.splitext(name)[0].lower()
+        return stem[:-4] if stem.endswith("_top") else stem
+
     def _opening_thumb(self, fp):
         """開頭動畫縮圖：60% 處那一格疊在深灰底上（用 PIL 合成，透明一定看得到字）"""
         try:
@@ -2334,8 +2351,15 @@ class Api:
             files = sorted(os.listdir(root), key=lambda f: (0, int(re.match(r"\d+", f).group(0)), f) if re.match(r"\d+", f) else (1, 0, f))
         except Exception:
             files = []
+        try:
+            off = self._opening_disabled(root)     # 舊版工具可能又把停用的款載回上層，一樣不列
+        except Exception as e:
+            print(f"[開頭動畫] 讀不到停用資料夾：{e}")
+            off = set()
         for f in files:
             if not f.lower().endswith(".mov") or f.startswith(".") or f.lower().endswith("_top.mov"):
+                continue
+            if self._opening_id(f) in off:
                 continue
             fp = os.path.join(root, f)
             name = os.path.splitext(f)[0]
@@ -2367,6 +2391,8 @@ class Api:
                 j = json.loads(resp.read().decode("utf-8"))
             got = 0
             assets = [a for a in j.get("assets", []) if (a.get("name") or "").lower().endswith((".mov", ".webm", ".json", ".png"))]
+            off = self._opening_disabled(root)      # 停用的款不下載（讀不到停用資料夾就整次不載，免得又載回來）
+            assets = [a for a in assets if self._opening_id(a["name"]) not in off]
             self._opening_sync_state["total"] = len(assets)
             for a in assets:
                 name = a.get("name") or ""
