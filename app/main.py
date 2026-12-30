@@ -155,6 +155,8 @@ AUDIO_EXT = (".mp3", ".m4a", ".wav", ".aac")
 # 公司共用音樂庫（Dropbox 團隊資料夾，每台電腦的使用者名稱不同，所以用家目錄組出來）
 SHARED_MUSIC = os.path.join(os.path.expanduser("~"), "VV DOUBLE TEAM Dropbox", "「VV DOUBLE TEAM 」團隊資料夾",
                             "官網部門", "剪輯音樂庫")
+# 模特的人臉樣本和身高體重是個資，只放公司 Dropbox，不放進程式和公開的 GitHub
+PRIVATE_DIR = os.path.join(os.path.dirname(SHARED_MUSIC), "剪輯工具資料")
 
 DEFAULT_SETTINGS = {
     "draft_folder": g.DRAFT_FOLDER,
@@ -535,7 +537,7 @@ class Api:
         self._window = None
         self.settings = {**DEFAULT_SETTINGS, **_load_json(SETTINGS_FILE, {})}
         self.models = _load_json(MODELS_FILE, None)
-        if self.models is None:
+        if not self.models:                    # 新電腦：從公司 Dropbox 帶入（上次 Dropbox 還沒同步好也會再試）
             self.models = self._migrate_models_csv()
         self.history = _load_json(HISTORY_FILE, [])
         self._faces = None
@@ -544,8 +546,8 @@ class Api:
         if face is not None and face.available():
             try:
                 self._faces = face.Gallery(FACES_FILE)
-                seed = _load_json(os.path.join(CORE, "faces_seed.json"), {}).get("people", {})
-                for name, vs in seed.items():          # 內建樣本：只在這台還沒有這個人的樣本時補進去
+                seed = _load_json(os.path.join(PRIVATE_DIR, "faces_seed.json"), {}).get("people", {})
+                for name, vs in seed.items():          # 共用樣本：只在這台還沒有這個人的樣本時補進去
                     if vs and not self._faces.data.get(name):
                         self._faces.add(name, vs, check=False)
                 self._faces.save()
@@ -587,7 +589,7 @@ class Api:
 
     def _migrate_models_csv(self):
         models = []
-        for cand in (os.path.join(CORE, "模特資料.csv"), os.path.join(HERE, "模特資料.csv")):
+        for cand in (os.path.join(PRIVATE_DIR, "模特資料.csv"), os.path.join(HERE, "模特資料.csv")):
             if os.path.exists(cand):
                 for enc in ("utf-8-sig", "cp950"):
                     try:
@@ -601,7 +603,8 @@ class Api:
                     except UnicodeDecodeError:
                         continue
                 break
-        _save_json(MODELS_FILE, models)
+        if models:                              # 找不到檔案就不存空名單，下次開啟再試
+            _save_json(MODELS_FILE, models)
         return models
 
     def _models_map(self):

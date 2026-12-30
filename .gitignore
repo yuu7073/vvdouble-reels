@@ -2,3 +2,7 @@ __pycache__/
 dist/
 build/work/
 *.pyc
+
+# 個資：只放公司 Dropbox
+faces_seed.json
+模特資料.csv
