@@ -140,6 +140,8 @@ SETTINGS_FILE = os.path.join(DATA_DIR, "settings.json")
 SESSION_FILE = os.path.join(DATA_DIR, "session.json")     # 上次關掉時製作頁的內容（商品、影片、設定），下次打開自動帶回
 MODELS_FILE = os.path.join(DATA_DIR, "models.json")
 HISTORY_FILE = os.path.join(DATA_DIR, "history.json")
+EXT_FILE = os.path.join(DATA_DIR, "external_uploads.json")     # 「上傳其他影片」的紀錄（和草稿紀錄分開）
+QUEUE_DIR = os.path.join(DATA_DIR, "upload_queue")             # 放 .json 進來就排隊上傳（直播精華用）
 FACES_FILE = os.path.join(DATA_DIR, "faces.json")          # 人臉名單（每位模特多個特徵向量，不是照片）
 THUMB_DIR = os.path.join(DATA_DIR, "thumbs")
 os.makedirs(THUMB_DIR, exist_ok=True)
@@ -559,6 +561,11 @@ class Api:
         self._busy = False             # 製作草稿／直播切款
         self._pub_jobs = []            # 上傳排隊：[{id, name, ...}]，第一個是正在傳的；和製作互不影響
         self._pub_lock = threading.Lock()
+        self.ext = _load_json(EXT_FILE, [])
+        self._ext_picked = set()       # 只有用選檔視窗選過的檔案，介面才能要求上傳
+        for x in self.ext:             # 上次傳到一半就關掉：不自動重傳，避免重複上架
+            if x.get("state") == "uploading":
+                x.update(state="failed", error="上次上傳中途關掉了，請先到 YouTube 確認沒有重複，再重傳")
         self._sheet_busy = False
         self._events = []
         self._lock = threading.Lock()
@@ -2179,6 +2186,88 @@ class Api:
             threading.Thread(target=self._publish_worker, daemon=True).start()
         return {"ok": True, "queued": not start}
 
+    # ---------- 上傳其他影片（直播精華等不是這個程式做的影片） ----------
+    def ext_list(self):
+        return self.ext[-60:][::-1]
+
+    def ext_pick(self):
+        import webview
+        r = self._window.create_file_dialog(webview.FileDialog.OPEN, allow_multiple=False, file_types=("影片 (*.mp4;*.mov;*.m4v)",))
+        if not r:
+            return {"ok": False, "cancel": True}
+        self._ext_picked.add(os.path.normcase(os.path.abspath(r[0])))
+        return {"ok": True, "path": r[0], "name": os.path.splitext(os.path.basename(r[0]))[0], "mb": round(os.path.getsize(r[0]) / 1e6)}
+
+    def ext_upload(self, job):
+        """介面用：只收剛剛用選檔視窗選的檔案"""
+        path = os.path.normcase(os.path.abspath((job or {}).get("path") or ""))
+        if path not in self._ext_picked:
+            return {"ok": False, "error": "請先按「選影片」"}
+        return self._ext_add(job)
+
+    def _ext_add(self, job):
+        """檢查後排進同一條上傳佇列。沒寫公開方式一律私人，不會不小心公開"""
+        path, title = str(job.get("path") or ""), str(job.get("title") or "").strip()
+        privacy, at = str(job.get("privacy") or "private"), str(job.get("publish_at") or "").strip()
+        if not path.lower().endswith((".mp4", ".mov", ".m4v")) or not os.path.isfile(path):
+            return {"ok": False, "error": "找不到影片檔"}
+        if not title:
+            return {"ok": False, "error": "請填 YouTube 標題"}
+        if len(title) > 100:
+            return {"ok": False, "error": f"標題 {len(title)} 個字，YouTube 最多 100 個字"}
+        if "<" in title or ">" in title:
+            return {"ok": False, "error": "標題不能有 < 或 >"}
+        if privacy not in ("public", "private", "unlisted"):
+            return {"ok": False, "error": "公開方式不對"}
+        if at:
+            try:
+                if dt.datetime.fromisoformat(_to_rfc3339(at).replace("Z", "+00:00")) <= dt.datetime.now(dt.timezone.utc):
+                    return {"ok": False, "error": "定時公開的時間已經過了"}
+            except ValueError:
+                return {"ok": False, "error": "定時公開的時間格式不對"}
+        with self._pub_lock:
+            if any(os.path.normcase(j["path"]) == os.path.normcase(path) for j in self._pub_jobs):
+                return {"ok": False, "error": "這支已經在上傳或排隊中"}
+            import uuid
+            rec = {"id": "x" + uuid.uuid4().hex[:10], "external": True, "name": str(job.get("name") or title), "sku": str(job.get("sku") or ""),
+                   "title": title, "description": str(job.get("description") or ""), "file": path, "state": "uploading", "error": "",
+                   "created": dt.datetime.now().isoformat(timespec="seconds"), "privacy": "private" if at else privacy, "publish_at": at}
+            self.ext.append(rec)
+            _save_json(EXT_FILE, self.ext)
+            self._pub_jobs.append({"id": rec["id"], "rec": rec, "path": path, "title": title, "ids": [],
+                                   "options": {"privacy": privacy, "publish_at": at}, "pct": 0, "msg": "排隊中"})
+            start = len(self._pub_jobs) == 1
+        if start:
+            threading.Thread(target=self._publish_worker, daemon=True).start()
+        return {"ok": True, "queued": not start, "id": rec["id"]}
+
+    def _queue_scan(self):
+        """看一次 upload_queue：每個 .json 是一支影片；先改名再處理，同一份不會傳兩次"""
+        os.makedirs(QUEUE_DIR, exist_ok=True)
+        for n in sorted(os.listdir(QUEUE_DIR)):
+            if not n.lower().endswith(".json"):
+                continue
+            src = os.path.join(QUEUE_DIR, n)
+            taken = src + ".taken"
+            os.replace(src, taken)
+            try:
+                with open(taken, encoding="utf-8-sig") as f:
+                    job = json.load(f)
+                r = self._ext_add(job) if isinstance(job, dict) else {"ok": False, "error": "格式不對"}
+            except Exception as e:
+                r = {"ok": False, "error": str(e)}
+            _save_json(src + ".result", r)
+            print(f"[upload_queue] {n} {json.dumps(r, ensure_ascii=False)}")
+
+    def _queue_watch(self):
+        while True:
+            try:
+                if _auth["refresh"]:
+                    self._queue_scan()
+            except Exception:
+                traceback.print_exc()
+            time.sleep(5)
+
     def _uploads(self):
         with self._pub_lock:
             return [{"id": j["id"], "name": j["rec"].get("name", ""), "pct": j.get("pct") or 0, "msg": j.get("msg") or ""} for j in self._pub_jobs]
@@ -2189,7 +2278,7 @@ class Api:
 
     def yt_set_status(self, hist_id, privacy="public", publish_at=""):
         """改單支的公開狀態（立即公開／私人／定時公開）"""
-        rec = next((h for h in self.history if h.get("id") == hist_id), None)
+        rec = next((h for h in self.history + self.ext if h.get("id") == hist_id), None)
         if not rec or not rec.get("youtube_id"):
             return {"ok": False, "error": "這支還沒上傳 YouTube"}
         try:
@@ -2198,7 +2287,7 @@ class Api:
             if r.get("ok"):
                 rec["privacy"] = "private" if publish_at else privacy
                 rec["publish_at"] = publish_at or ""
-                _save_json(HISTORY_FILE, self.history)
+                self._save_rec(rec)
             return {**r, "record": rec}
         except Exception as e:
             return {"ok": False, "error": str(e)}
@@ -2277,13 +2366,22 @@ class Api:
                     return
                 j = self._pub_jobs[0]
             try:
-                self._publish_one(j["rec"], j["path"], j["title"], j["ids"], j["options"], job=j)
+                ok = self._publish_one(j["rec"], j["path"], j["title"], j["ids"], j["options"], job=j)
+                if j["rec"].get("external"):
+                    j["rec"].update(state="done" if ok else "failed", error="" if ok else (j.get("error") or "上傳失敗"))
+                    _save_json(EXT_FILE, self.ext)
             except Exception:
                 traceback.print_exc()
             with self._pub_lock:
                 self._pub_jobs.pop(0)
                 if not self._pub_jobs:
                     return
+
+    def _save_rec(self, rec):
+        if rec.get("external"):
+            _save_json(EXT_FILE, self.ext)
+        else:
+            _save_json(HISTORY_FILE, self.history)
 
     def _publish_one(self, rec, path, title, product_ids, options, job=None):
         """上傳 YouTube（可選 公開／私人／定時公開）＋放到商品頁；回傳成功與否，事件照舊發 pub_progress／pub_done"""
@@ -2304,7 +2402,7 @@ class Api:
                 meta = {
                     "snippet": {
                         "title": (title or rec["name"])[:100],
-                        "description": self._yt_description(rec, product_ids),
+                        "description": rec["description"][:4900] if rec.get("external") else self._yt_description(rec, product_ids),
                         "categoryId": "22",
                         "defaultLanguage": "zh-Hant",
                     },
@@ -2358,7 +2456,7 @@ class Api:
                 rec["youtube_id"] = video["id"]
                 rec["youtube_title"] = meta["snippet"]["title"]
                 rec["youtube_url"] = "https://youtu.be/" + video["id"]
-                _save_json(HISTORY_FILE, self.history)
+                self._save_rec(rec)
                 try:
                     self._cloud("ytLog", {"videoId": video["id"], "title": meta["snippet"]["title"], "product": rec["name"],
                                           "sku": rec.get("sku", ""), "by": os.environ.get("COMPUTERNAME", "")})
@@ -2373,13 +2471,16 @@ class Api:
                                                "title": rec.get("youtube_title") or title, "by": os.environ.get("COMPUTERNAME", "")}, timeout=110)
                 results = r.get("results", [])
                 rec["embedded"] = sorted(set((rec.get("embedded") or []) + [x["id"] for x in results if x.get("ok")]))
-                _save_json(HISTORY_FILE, self.history)
-            self._status_set_rec(rec, {"youtube": rec["youtube_url"], "embedded": rec.get("embedded", [])})
+                self._save_rec(rec)
+            if not rec.get("external"):
+                self._status_set_rec(rec, {"youtube": rec["youtube_url"], "embedded": rec.get("embedded", [])})
             self._emit("pub_done", {"id": hid, "ok": True, "youtube_url": rec["youtube_url"], "results": results, "record": rec})
             self._cloud_event("upload", rec.get("name", ""), rec.get("youtube_url", ""))
             return True
         except Exception as e:
             traceback.print_exc()
+            if job is not None:
+                job["error"] = str(e)
             self._emit("pub_done", {"id": hid, "ok": False, "error": str(e), "record": rec})
             self._report_error(f"上傳：{rec.get('name', '')}", e, traceback.format_exc())
             return False
@@ -3240,6 +3341,7 @@ def main():
     win.events.loaded += _hook_drop
     threading.Timer(3.0, api._warm_todo).start()
     threading.Thread(target=api._watch_exports, daemon=True).start()
+    threading.Thread(target=api._queue_watch, daemon=True).start()
     threading.Thread(target=_prune_transcode, daemon=True).start()     # 開機順便清轉檔快取
     threading.Timer(20.0, api._face_learn_history).start()             # 開機 20 秒後背景從完成紀錄學人臉
     def _opening_sync_loop():

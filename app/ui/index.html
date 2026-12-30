@@ -505,7 +505,7 @@ const app = {
   state: null, products: [], cur: 0, view: 'work', busy: false, results: [],
   api() { return window.pywebview && window.pywebview.api; },
   async call(name, ...args) {
-    if (name==='choose_folder' || name==='choose_videos' || name==='pick_export_file') {
+    if (name==='choose_folder' || name==='choose_videos' || name==='ext_pick' || name==='pick_export_file') {
       const a = this.api(); if (!a) { this.toast('視窗尚未就緒，請再試一次', true); return null; }
       try { return await a[name](...args); } catch (e) { this.toast(String(e), true); return null; }
     }
@@ -549,7 +549,7 @@ const app = {
   setUploads(u){ const was=this.uploads.map(x=>x.id).join(); this.uploads=u; const c=$('#upChip'); c.style.display=u.length?'':'none';
     if(u.length) c.textContent=`上傳中 ${Math.round((u[0].pct||0)*100)}%${u.length>1?`・還有 ${u.length-1} 支排隊`:''}・可以繼續製作`;
     if(was!==u.map(x=>x.id).join()) this.renderHistory(); },
-  upShow(){ if(!this.uploads.length) return; this.go('done'); this.showDetailId(this.uploads[0].id); },
+  upShow(){ if(!this.uploads.length) return; if(this.uploads[0].id[0]==='x'){ this.extOpen(); return; } this.go('done'); this.showDetailId(this.uploads[0].id); },
   async reloadUses(){ const r=await this.call('layout_uses'); if(!r) return; this.state.uses=r; this.renderOpening(); this.renderCard(); },
   async poll() {
     if (this._polling) return; this._polling=true;
@@ -573,6 +573,7 @@ const app = {
     else if (ev==='update_progress') { const m=$('#updMsg'); if(m) m.textContent=p.msg; }
     else if (ev==='pub_progress') { const b=$('#pubBox'); if(b&&b.dataset.id===p.id){ $('#pubMsg').textContent=p.msg; if(p.pct!=null) $('#pubBar').style.width=Math.round(p.pct*100)+'%'; } }
     else if (ev==='sheet_synced') { if(this.todo){ Object.keys(this._photos).forEach(k=>{ if(!this._photos[k]) delete this._photos[k]; }); this.loadTodo(); } }
+    else if (ev==='pub_done' && p.record && p.record.external) { this.uploads=this.uploads.filter(x=>x.id!==p.id); this.toast(p.ok?'已上傳 YouTube':p.error,!p.ok); if($('#extList')) setTimeout(()=>this.extList(),800); }
     else if (ev==='pub_done') { this.uploads=this.uploads.filter(x=>x.id!==p.id); const rec=this.state.history.find(x=>x.id===p.id); if(rec&&p.record) Object.assign(rec,p.record); if(p.ok){ this.toast('已上傳 YouTube'+(p.results&&p.results.length?`，放到 ${p.results.filter(x=>x.ok).length} 個商品頁`:'')); } else this.toast(p.error,true); this.renderHistory(); if(rec&&$('#detail').dataset.id===rec.id) this.showDetail(rec); }
     else if (ev==='music_analyzing') { $('#mAnalyzing').textContent = p.i<p.n ? `分析 ${p.i+1}/${p.n}　${p.name}` : ''; if (p.i>=p.n) this.reloadMusic(); }
   },
@@ -842,6 +843,37 @@ const app = {
     el.innerHTML=r.items.map(it=>`<div style="padding:6px 0;border-bottom:1px solid var(--line)"><div><b style="color:var(--text)">${esc(it.computer||it.user||'')}</b>　${esc((it.at||'').replace('T',' ').slice(0,16))}　v${esc(it.version||'')}</div><div style="display:flex;gap:8px;align-items:flex-start"><div style="color:var(--red);flex:1">${esc(it.context||'')}：${esc(it.error||'')}</div><button class="btn w sm" onclick="app.dismissErrors(${JSON.stringify(it.id||'').replace(/"/g,'&quot;')})">清除</button></div></div>`).join(''); },
   async dismissErrors(id){ const r=await this.call('error_dismiss',id||''); if(!r||!r.ok){ this.toast(r?r.error:'清除失敗',true); return; } this.toast(id?'已清除':'已全部清除'); this.loadErrors(); },
   async errorReport(){ const r=await this.call('error_report'); if(!r) return; this.toast(r.ok?'已複製最近的紀錄，貼給 Vivian 即可':'複製失敗，紀錄檔在 '+r.file, !r.ok); },
+
+  /* ---------- 上傳其他影片 ---------- */
+  ext:null,
+  async extOpen(){
+    this.ext=null;
+    $('#modalBox').innerHTML=`<div style="padding:18px;border-bottom:1px solid var(--line3);font-weight:700">上傳其他影片到 YouTube</div>
+      <div style="padding:18px;display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;gap:10px;align-items:center"><button class="btn w sm" onclick="app.extPick()">選影片</button><span id="extFile" style="font-size:13px;color:var(--mute)">還沒選</span></div>
+        <input class="ipt" id="extTitle" maxlength="100" placeholder="YouTube 標題">
+        <textarea class="ipt" id="extDesc" style="height:90px;padding:8px 10px;resize:vertical" placeholder="說明欄（可留空）"></textarea>
+        <div style="display:flex;gap:8px;align-items:center;font-size:12px;color:var(--mute)"><span style="flex:none">公開方式</span>${this.privacyPicker('ext')}</div>
+        <div id="extList" style="max-height:140px;overflow:auto;border-top:1px solid var(--line3);font-size:13px"></div>
+      </div>
+      <div style="padding:14px 18px;border-top:1px solid var(--line3);display:flex;gap:10px;justify-content:flex-end"><button class="btn w" onclick="$('#modal').classList.remove('show')">關閉</button><button class="btn k" id="extBtn" onclick="app.extSend()">上傳</button></div>`;
+    $('#extPriv').value='private'; $('#extAt').style.display='none';
+    $('#modalBox').classList.remove('wide'); $('#modal').classList.add('show'); this.extList();
+  },
+  async extPick(){ const r=await this.call('ext_pick'); if(!r||!r.ok) return; this.ext=r; $('#extFile').textContent=`${r.name}（${r.mb} MB）`; if(!$('#extTitle').value) $('#extTitle').value=r.name.slice(0,100); },
+  async extSend(){
+    if(!this.ext){ this.toast('請先選影片',true); return; }
+    const o=this.pubOptions('ext'); if(o.schedule&&!o.publish_at){ this.toast('請選定時公開的時間',true); return; }
+    $('#extBtn').disabled=true;
+    const r=await this.call('ext_upload',{path:this.ext.path,title:$('#extTitle').value,description:$('#extDesc').value,privacy:o.privacy,publish_at:o.publish_at});
+    $('#extBtn').disabled=false; if(!r||!r.ok){ if(r) this.toast(r.error,true); return; }
+    this.toast(r.queued?'已排隊':'開始上傳'); this.ext=null; $('#extFile').textContent='還沒選'; $('#extTitle').value=''; $('#extDesc').value=''; this.extList();
+  },
+  async extList(){
+    const l=await this.call('ext_list'); const el=$('#extList'); if(!el||!l) return;
+    el.innerHTML=l.map(r=>`<div class="li" style="gap:10px"><div style="flex:1;min-width:0"><div>${esc(r.title)}</div><div style="font-size:12px;color:${r.state==='failed'?'var(--red)':'var(--mute)'}">${this.fmtTime(r.created)}・${r.state==='failed'?esc(r.error):r.state==='uploading'?'上傳中或排隊中':esc(this.ytLabel(r))}</div></div>${r.youtube_id?`<button class="btn w sm" onclick="app.call('open_url','${esc(r.youtube_url)}')">看影片</button><button class="btn l sm" onclick="app.extStatus('${esc(r.id)}','${r.privacy==='public'?'private':'public'}')">${r.privacy==='public'?'改私人':'立即公開'}</button>`:''}</div>`).join('');
+  },
+  async extStatus(id,p){ if(p==='public'&&!confirm('現在公開這支影片？')) return; const r=await this.call('yt_set_status',id,p,''); if(!r||!r.ok){ this.toast(r?r.error:'失敗',true); return; } this.toast(p==='public'?'已公開':'已改為私人'); this.extList(); },
 
   /* ---------- YouTube ＋ 商品頁 ---------- */
   publishBox(r){
@@ -1392,7 +1424,7 @@ const app = {
   ytLabel(r){ if(!r.youtube_id) return 'YouTube'; if(r.publish_at) return 'YouTube 定時 '+this.fmtTime(r.publish_at); if(r.privacy==='private') return 'YouTube 私人'; if(r.privacy==='unlisted') return 'YouTube 不公開'; return 'YouTube ✓'; },
   renderHistory(){
     const h=[...(this.state.history||[])].reverse().slice(0,40);
-    $('#doneList').innerHTML=h.map(r=>`<div class="li" style="cursor:pointer;gap:10px" onclick="app.showDetailId('${r.id}')">
+    $('#doneList').innerHTML=`<div style="padding:10px 14px;border-bottom:1px solid var(--line3);text-align:right"><button class="btn w sm" onclick="app.extOpen()">上傳其他影片</button></div>`+(h.map(r=>`<div class="li" style="cursor:pointer;gap:10px" onclick="app.showDetailId('${r.id}')">
       ${r.ok?'':'<div class="chip r">✕</div>'}
       <div style="flex:1;min-width:0"><div style="font-weight:500;line-height:1.3">${esc(r.name)}</div>
         <div style="font-size:12px;color:var(--mute);margin-top:2px">${this.fmtTime(r.created)}${r.layout_name?'・'+esc(r.layout_name):''}${r.total_sec?'・'+r.total_sec+' 秒':''}${r.draft_name&&r.draft_name!==r.name?'・草稿「'+esc(r.draft_name)+'」':''}</div>
@@ -1401,7 +1433,7 @@ const app = {
           <span class="st3 ${r.youtube_id||this.uploads.some(x=>x.id===r.id)?'on b':''}">${this.uploads.some(x=>x.id===r.id)?'上傳中':this.ytLabel(r)}</span>
           <span class="st3 ${(r.embedded||[]).length?'on r':''}">Shopline${(r.embedded||[]).length?' ✓ '+(r.embedded||[]).length:''}</span></div>`:''}
       </div>
-      <a href="#" title="刪除這筆紀錄" onclick="event.stopPropagation();app.deleteHistory('${r.id}');return false" style="color:var(--faint);text-decoration:none;padding:0 4px;font-size:14px">✕</a></div>`).join('')||`<div style="padding:24px;text-align:center;color:var(--mute)">還沒有產生過草稿</div>`;
+      <a href="#" title="刪除這筆紀錄" onclick="event.stopPropagation();app.deleteHistory('${r.id}');return false" style="color:var(--faint);text-decoration:none;padding:0 4px;font-size:14px">✕</a></div>`).join('')||`<div style="padding:24px;text-align:center;color:var(--mute)">還沒有產生過草稿</div>`);
     const stale=(this.state.history||[]).filter(r=>!r.exported&&!r.youtube_id).length;
     if(stale>1) $('#doneList').insertAdjacentHTML('beforeend',`<div style="padding:10px 14px;text-align:right"><a href="#" onclick="app.clearHistory();return false" style="font-size:12px;color:var(--mute)">清除未匯出的 ${stale} 筆紀錄</a></div>`);
   },
